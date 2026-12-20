@@ -2046,6 +2046,223 @@ body.gate-locked {
   }
 }
 
+/* Quiz File Browser & Dedicated Creator */
+.quiz-browser-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quiz-browser-head {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 2px;
+}
+
+.create-quiz-cta {
+  margin-top: 0;
+  min-height: 38px;
+  padding: 7px 14px;
+  font-size: 12.5px;
+}
+
+.breadcrumb-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: var(--surface-subtle);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.crumb-btn {
+  min-height: 0;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--duo-blue-dark);
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.crumb-btn:hover {
+  text-decoration: underline;
+  background: transparent !important;
+}
+
+.crumb-sep {
+  color: var(--muted);
+}
+
+.crumb-current {
+  color: var(--fg-strong);
+}
+
+.grid-folders {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.folder-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin: 0;
+  padding: 15px 16px;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  background: var(--surface);
+  color: var(--fg-strong);
+  border: 2px solid var(--border);
+  border-bottom: 5px solid var(--border-strong);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: transform 90ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.folder-card:hover {
+  background: var(--duo-blue-soft) !important;
+  border-color: var(--duo-blue) !important;
+  border-bottom-color: var(--duo-blue-dark) !important;
+  transform: translateY(-2px);
+}
+
+.folder-card:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.folder-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--peach-soft);
+  border: 2px solid var(--peach-border);
+  color: var(--brand-maroon);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.folder-icon-sub {
+  background: var(--duo-blue-soft);
+  border-color: var(--duo-blue-border);
+  color: var(--duo-blue-dark);
+}
+
+.folder-icon svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+  stroke: none;
+}
+
+.folder-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.folder-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--fg-strong);
+  line-height: 1.25;
+}
+
+.folder-meta {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.folder-arrow {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--muted);
+  line-height: 1;
+}
+
+.ungrouped-span {
+  grid-column: 1 / -1;
+}
+
+.create-quiz-wrap {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.create-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.create-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.create-actions-row > button {
+  flex: 1;
+  min-width: 150px;
+}
+
+/* Fixed Full-Screen Quiz & Arena Focus Overlay */
+body.quiz-focus-locked {
+  overflow: hidden;
+}
+
+.quiz-focus-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow-y: auto;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 16px calc(36px + env(safe-area-inset-bottom));
+  animation: fadeIn 180ms var(--ease-out) both;
+}
+
+.quiz-focus-overlay > .card-surface {
+  width: 100%;
+  max-width: 680px;
+  margin: auto 0;
+}
+
+@media (min-width: 640px) {
+  .grid-folders,
+  .create-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .quiz-focus-overlay {
+    padding: 32px 24px;
+  }
+}
+
+@media (min-width: 960px) {
+  .grid-folders {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 /* Animations */
 @keyframes panelIn {
   from { opacity: 0; transform: translateY(6px); }

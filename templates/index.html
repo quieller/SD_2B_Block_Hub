@@ -183,9 +183,6 @@
             </div>
           </div>
 
-          <div id="arena-stage" class="hidden"></div>
-          <div id="quiz-runner" class="hidden"></div>
-
           <div class="arena-hub card-surface">
             <div class="arena-hub-head">
               <div>
@@ -223,32 +220,45 @@
             <div id="leaderboard-list" class="lb-list"></div>
           </div>
 
-          <div class="quizzes-layout">
-            <div class="quizzes-main">
-              <div class="section-header-row">
-                <h2 class="section-title">Quiz Stages</h2>
+          <div class="quiz-browser-section">
+            <div class="section-header-row quiz-browser-head">
+              <div>
+                <h2 class="section-title">Quiz Library</h2>
                 <span id="quizzes-count" class="meta count-label"></span>
               </div>
-              <div id="quizzes-list" class="grid-quizzes"></div>
-
-              <div class="card-surface scores-panel">
-                <div class="section-header-row" style="margin-bottom:6px;">
-                  <h2 class="section-title">Recent Runs</h2>
-                </div>
-                <div id="scores-list"></div>
-              </div>
+              <button type="button" id="open-create-quiz-btn" class="game-btn game-btn-maroon create-quiz-cta">+ Create Quiz</button>
             </div>
+            <div id="quiz-breadcrumb" class="breadcrumb-bar hidden"></div>
+            <div id="quizzes-list" class="grid-folders"></div>
+          </div>
 
-            <div class="card-surface builder-panel game-builder">
+          <div class="card-surface scores-panel">
+            <div class="section-header-row" style="margin-bottom:6px;">
+              <h2 class="section-title">Recent Runs</h2>
+            </div>
+            <div id="scores-list"></div>
+          </div>
+        </section>
+
+        <section id="tab-quiz-create" class="tab-panel hidden">
+          <div class="create-quiz-wrap">
+            <button type="button" id="back-from-create-btn" class="secondary back-btn">← Back to Quizzes</button>
+            <div class="card-surface game-builder">
               <div class="panel-heading">
                 <span class="game-tag">CREATE STAGE</span>
-                <h2 style="margin-top:4px;">New Quiz</h2>
+                <h2 style="margin-top:6px;">New Quiz</h2>
                 <p class="meta">Draft questions offline; they sync automatically when online.</p>
               </div>
-              <label class="field-label" for="quiz-title">Quiz Title</label>
-              <input id="quiz-title" placeholder="e.g., DBMS Prelim Review" maxlength="140" />
-              <label class="field-label" for="quiz-course">Course</label>
-              <input id="quiz-course" placeholder="e.g., IT 2206" maxlength="40" />
+              <div class="create-meta-grid">
+                <div>
+                  <label class="field-label" for="quiz-title">Quiz Title</label>
+                  <input id="quiz-title" placeholder="e.g., DBMS Prelim Review" maxlength="140" />
+                </div>
+                <div>
+                  <label class="field-label" for="quiz-course">Course / Folder</label>
+                  <input id="quiz-course" placeholder="e.g., IT 2206" maxlength="40" />
+                </div>
+              </div>
 
               <div class="builder-divider">
                 <label class="field-label" for="q-prompt">Question Prompt</label>
@@ -263,9 +273,11 @@
               </div>
 
               <div id="draft-list"></div>
-              <div id="draft-count" class="meta" style="margin-top:10px;">0 question(s) added</div>
-              <button type="button" id="add-question-btn" class="secondary full-btn">+ Add Question</button>
-              <button type="button" id="save-quiz-btn" class="game-btn game-btn-maroon full-btn">Save Quiz Stage</button>
+              <div id="draft-count" class="meta" style="margin-top:12px;">0 question(s) added</div>
+              <div class="create-actions-row">
+                <button type="button" id="add-question-btn" class="secondary">+ Add Question</button>
+                <button type="button" id="save-quiz-btn" class="game-btn game-btn-maroon" style="margin-top:0;">Save Quiz Stage</button>
+              </div>
             </div>
           </div>
         </section>
@@ -359,6 +371,9 @@
       <span>Me</span>
     </button>
   </nav>
+
+  <div id="arena-stage" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Live Quiz Arena"></div>
+  <div id="quiz-runner" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Quiz Runner"></div>
 
   <script src="/static/app.js"></script>
 </body>

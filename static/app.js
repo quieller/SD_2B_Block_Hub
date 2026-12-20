@@ -11,6 +11,7 @@ const TAB_TITLES = {
   schedule: "Schedule",
   modules: "Modules",
   quizzes: "Quizzes",
+  "quiz-create": "New Quiz",
   profile: "Profile",
 };
 
@@ -79,6 +80,12 @@ let arenaRoom = null;
 let arenaPollTimer = null;
 let arenaTickTimer = null;
 let soloState = null;
+let quizFolderCourse = null;
+let quizFolderModule = null;
+
+function setQuizFocusLocked(locked) {
+  document.body.classList.toggle("quiz-focus-locked", locked);
+}
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -367,8 +374,9 @@ async function syncNow(manual = false) {
 }
 
 function showTab(tab) {
-  ["home", "subjects", "schedule", "modules", "quizzes", "profile"].forEach((t) => {
+  ["home", "subjects", "schedule", "modules", "quizzes", "quiz-create", "profile"].forEach((t) => {
     const panel = document.getElementById(`tab-${t}`);
+    if (!panel) return;
     const isTarget = t === tab;
     if (isTarget) {
       panel.classList.remove("hidden");
@@ -380,8 +388,9 @@ function showTab(tab) {
     }
   });
 
+  const navTab = tab === "quiz-create" ? "quizzes" : tab;
   document.querySelectorAll("[data-tab]").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.tab === tab);
+    btn.classList.toggle("active", btn.dataset.tab === navTab);
   });
 
   const titleEl = document.getElementById("page-title");
@@ -701,10 +710,47 @@ function renderModules() {
     .join("");
 }
 
+function parseQuizModule(title) {
+  const m = String(title || "").match(/^(M\d+)\s*[·\-:]\s*(.+)$/i);
+  if (m) return { modKey: m[1].toUpperCase(), modLabel: `Module ${m[1].slice(1)}`, shortTitle: m[2].trim() };
+  return { modKey: "", modLabel: "", shortTitle: String(title || "") };
+}
+
+function renderQuizStageCard(q, idx, showCourse = true) {
+  const count = (q.questions || []).length;
+  const author = q.source === "bot" ? "2Byte Quiz Bank" : q.created_by || "Classmate";
+  const myBest = (cache.attempts || [])
+    .filter(
+      (a) =>
+        a.quiz_id === q.id &&
+        String(a.member_name || "").toLowerCase() === String(localStorage.getItem(NAME_KEY) || "").toLowerCase()
+    )
+    .reduce((best, a) => Math.max(best, Number(a.score) || 0), -1);
+  const badgeBest = myBest >= 0 ? `<span class="best-pill">BEST ${myBest}/${count}</span>` : "";
+  const { shortTitle } = parseQuizModule(q.title);
+  return `<article class="card card-animate stage-card" style="--i:${idx}">
+    <div class="card-top">
+      <span class="pill ${q.source === "bot" ? "pill-ann" : "pill-task"}">${escapeHtml(author)}</span>
+      <div class="card-actions-inline">
+        ${badgeBest}
+        <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
+        ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="quiz" data-id="${escapeHtml(q.id)}">Delete</button>` : ""}
+      </div>
+    </div>
+    <h3>${escapeHtml(showCourse ? q.title : shortTitle)}</h3>
+    ${showCourse ? `<div class="meta">${escapeHtml(q.course_code || "SD-2B")}</div>` : ""}
+    <div class="stage-actions">
+      <button type="button" class="game-btn game-btn-maroon start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}">▶ Play Solo</button>
+      <button type="button" class="game-btn game-btn-mint host-stage-btn" data-host-quiz-id="${escapeHtml(q.id)}">⚡ Battle</button>
+    </div>
+  </article>`;
+}
+
 function renderQuizzes() {
   const quizzes = cache.quizzes || [];
   const qCountEl = document.getElementById("quizzes-count");
-  if (qCountEl) qCountEl.textContent = `${quizzes.length} stage${quizzes.length === 1 ? "" : "s"}`;
+  const breadcrumbEl = document.getElementById("quiz-breadcrumb");
+  const listEl = document.getElementById("quizzes-list");
 
   // Populate Arena quiz selector & Leaderboard filter while preserving selection
   const arenaSelect = document.getElementById("arena-quiz-select");
@@ -734,39 +780,109 @@ function renderQuizzes() {
     lbFilter.value = prev && quizzes.some((q) => q.id === prev) ? prev : "";
   }
 
-  const listEl = document.getElementById("quizzes-list");
-  listEl.innerHTML = quizzes.length
-    ? quizzes
-        .map((q, idx) => {
-          const count = (q.questions || []).length;
-          const author = q.source === "bot" ? "2Byte Quiz Bank" : q.created_by || "Classmate";
-          const myBest = (cache.attempts || [])
-            .filter(
-              (a) =>
-                a.quiz_id === q.id &&
-                String(a.member_name || "").toLowerCase() === String(localStorage.getItem(NAME_KEY) || "").toLowerCase()
-            )
-            .reduce((best, a) => Math.max(best, Number(a.score) || 0), -1);
-          const badgeBest = myBest >= 0 ? `<span class="best-pill">BEST ${myBest}/${count}</span>` : "";
-          return `<article class="card card-animate stage-card" style="--i:${idx}">
-            <div class="card-top">
-              <span class="pill ${q.source === "bot" ? "pill-ann" : "pill-task"}">${escapeHtml(author)}</span>
-              <div class="card-actions-inline">
-                ${badgeBest}
-                <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
-                ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="quiz" data-id="${escapeHtml(q.id)}">Delete</button>` : ""}
-              </div>
+  // File-browser style folders: Root (Courses) -> Modules -> Quizzes
+  const courseMap = new Map();
+  for (const q of quizzes) {
+    const course = String(q.course_code || "SD-2B").trim() || "SD-2B";
+    if (!courseMap.has(course)) courseMap.set(course, []);
+    courseMap.get(course).push(q);
+  }
+  const courses = [...courseMap.keys()].sort((a, b) => a.localeCompare(b));
+
+  if (quizFolderCourse && !courseMap.has(quizFolderCourse)) {
+    quizFolderCourse = null;
+    quizFolderModule = null;
+  }
+
+  if (!quizzes.length) {
+    if (qCountEl) qCountEl.textContent = "0 folders";
+    if (breadcrumbEl) breadcrumbEl.classList.add("hidden");
+    listEl.className = "grid-folders";
+    listEl.innerHTML = `<div class="empty-state">No quizzes yet. Tap <strong>+ Create Quiz</strong> to make the first folder!</div>`;
+  } else if (!quizFolderCourse) {
+    // Level 1: Course folders
+    if (qCountEl) qCountEl.textContent = `${courses.length} folder${courses.length === 1 ? "" : "s"} · ${quizzes.length} quizzes`;
+    if (breadcrumbEl) breadcrumbEl.classList.add("hidden");
+    listEl.className = "grid-folders";
+    listEl.innerHTML = courses
+      .map((course, idx) => {
+        const items = courseMap.get(course);
+        const totalQs = items.reduce((sum, q) => sum + (q.questions || []).length, 0);
+        const modSet = new Set(items.map((q) => parseQuizModule(q.title).modKey).filter(Boolean));
+        const subInfo = modSet.size
+          ? `${modSet.size} module${modSet.size === 1 ? "" : "s"} · ${items.length} quiz${items.length === 1 ? "" : "zes"}`
+          : `${items.length} quiz${items.length === 1 ? "" : "zes"} · ${totalQs} Qs`;
+        return `<button type="button" class="folder-card card-animate" style="--i:${idx}" data-open-quiz-course="${escapeHtml(course)}">
+          <div class="folder-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4.1l2 2h6.9A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
+          </div>
+          <div class="folder-body">
+            <div class="folder-title">${escapeHtml(course)}</div>
+            <div class="folder-meta">${escapeHtml(subInfo)}</div>
+          </div>
+          <span class="folder-arrow" aria-hidden="true">›</span>
+        </button>`;
+      })
+      .join("");
+  } else {
+    const items = courseMap.get(quizFolderCourse) || [];
+    const modMap = new Map();
+    const ungrouped = [];
+    for (const q of items) {
+      const parsed = parseQuizModule(q.title);
+      if (parsed.modKey) {
+        if (!modMap.has(parsed.modKey)) modMap.set(parsed.modKey, { label: parsed.modLabel, items: [] });
+        modMap.get(parsed.modKey).items.push(q);
+      } else {
+        ungrouped.push(q);
+      }
+    }
+
+    if (quizFolderModule && !modMap.has(quizFolderModule)) quizFolderModule = null;
+
+    if (breadcrumbEl) {
+      breadcrumbEl.classList.remove("hidden");
+      const parts = [
+        `<button type="button" class="crumb-btn" data-crumb="root">All Folders</button>`,
+        `<span class="crumb-sep">/</span>`,
+        quizFolderModule
+          ? `<button type="button" class="crumb-btn" data-crumb="course">${escapeHtml(quizFolderCourse)}</button><span class="crumb-sep">/</span><span class="crumb-current">${escapeHtml(modMap.get(quizFolderModule).label)}</span>`
+          : `<span class="crumb-current">${escapeHtml(quizFolderCourse)}</span>`,
+      ];
+      breadcrumbEl.innerHTML = parts.join("");
+    }
+
+    if (!quizFolderModule && modMap.size > 0) {
+      // Level 2: Module subfolders (+ any ungrouped quizzes)
+      const modKeys = [...modMap.keys()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      if (qCountEl) qCountEl.textContent = `${modKeys.length} module${modKeys.length === 1 ? "" : "s"}`;
+      listEl.className = "grid-folders";
+      const foldersHtml = modKeys
+        .map((mk, idx) => {
+          const entry = modMap.get(mk);
+          const totalQs = entry.items.reduce((sum, q) => sum + (q.questions || []).length, 0);
+          return `<button type="button" class="folder-card folder-sub card-animate" style="--i:${idx}" data-open-quiz-module="${escapeHtml(mk)}">
+            <div class="folder-icon folder-icon-sub" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4.1l2 2h6.9A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
             </div>
-            <h3>${escapeHtml(q.title)}</h3>
-            <div class="meta">${escapeHtml(q.course_code || "SD-2B")}</div>
-            <div class="stage-actions">
-              <button type="button" class="game-btn game-btn-maroon start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}">▶ Play Solo</button>
-              <button type="button" class="game-btn game-btn-mint host-stage-btn" data-host-quiz-id="${escapeHtml(q.id)}">⚡ Battle</button>
+            <div class="folder-body">
+              <div class="folder-title">${escapeHtml(entry.label)}</div>
+              <div class="folder-meta">${entry.items.length} lesson${entry.items.length === 1 ? "" : "s"} · ${totalQs} Qs</div>
             </div>
-          </article>`;
+            <span class="folder-arrow" aria-hidden="true">›</span>
+          </button>`;
         })
-        .join("")
-    : `<div class="empty-state">No quizzes available yet.</div>`;
+        .join("");
+      const ungroupedHtml = ungrouped.map((q, idx) => renderQuizStageCard(q, idx, false)).join("");
+      listEl.innerHTML = foldersHtml + (ungroupedHtml ? `<div class="grid-quizzes ungrouped-span">${ungroupedHtml}</div>` : "");
+    } else {
+      // Level 3: Individual quiz files
+      const showList = quizFolderModule ? modMap.get(quizFolderModule).items : items;
+      if (qCountEl) qCountEl.textContent = `${showList.length} quiz${showList.length === 1 ? "" : "zes"}`;
+      listEl.className = "grid-quizzes";
+      listEl.innerHTML = showList.map((q, idx) => renderQuizStageCard(q, idx, false)).join("");
+    }
+  }
 
   const draftListEl = document.getElementById("draft-list");
   draftListEl.innerHTML = draftQuestions
@@ -1104,9 +1220,11 @@ function renderArenaStage() {
   if (!arenaRoom) {
     stage.classList.add("hidden");
     stage.innerHTML = "";
+    if (!activeQuiz) setQuizFocusLocked(false);
     return;
   }
   stage.classList.remove("hidden");
+  setQuizFocusLocked(true);
   const r = arenaRoom;
   const letters = ["A", "B", "C", "D", "E", "F"];
 
@@ -1527,10 +1645,13 @@ function saveQuizBuilder() {
   outbox.quizzes = [...(outbox.quizzes || []), newQuiz];
   draftQuestions = [];
   document.getElementById("quiz-title").value = "";
+  quizFolderCourse = course;
+  quizFolderModule = null;
   saveLocal();
   renderQuizzes();
   updateStatus();
-  toast("Quiz saved. Syncing...");
+  showTab("quizzes");
+  toast("Quiz saved to " + course + "!");
   syncNow();
 }
 
@@ -1563,13 +1684,14 @@ function startQuiz(quizId) {
     review: [],
   };
   renderSoloQuestion();
-  document.getElementById("quiz-runner").scrollIntoView({ behavior: "smooth", block: "start" });
+  setQuizFocusLocked(true);
 }
 
 function renderSoloQuestion() {
   const runner = document.getElementById("quiz-runner");
   if (!activeQuiz || !soloState) return;
   runner.classList.remove("hidden");
+  setQuizFocusLocked(true);
 
   const total = activeQuiz.questions.length;
   const q = activeQuiz.questions[soloState.index];
@@ -1731,6 +1853,7 @@ function closeQuizRunner() {
   const runner = document.getElementById("quiz-runner");
   runner.classList.add("hidden");
   runner.innerHTML = "";
+  if (!arenaRoom) setQuizFocusLocked(false);
 }
 
 function animateScoreValue(el, target) {
@@ -2016,7 +2139,22 @@ function bindEvents() {
     }
   });
 
+  document.getElementById("open-create-quiz-btn").addEventListener("click", () => showTab("quiz-create"));
+  document.getElementById("back-from-create-btn").addEventListener("click", () => showTab("quizzes"));
   document.getElementById("quizzes-list").addEventListener("click", (e) => {
+    const courseBtn = e.target.closest("[data-open-quiz-course]");
+    if (courseBtn) {
+      quizFolderCourse = courseBtn.dataset.openQuizCourse;
+      quizFolderModule = null;
+      renderQuizzes();
+      return;
+    }
+    const modBtn = e.target.closest("[data-open-quiz-module]");
+    if (modBtn) {
+      quizFolderModule = modBtn.dataset.openQuizModule;
+      renderQuizzes();
+      return;
+    }
     const startBtn = e.target.closest(".start-quiz-btn");
     if (startBtn) {
       startQuiz(startBtn.dataset.quizId);
@@ -2024,6 +2162,18 @@ function bindEvents() {
     }
     const hostBtn = e.target.closest(".host-stage-btn");
     if (hostBtn) createArenaRoom(hostBtn.dataset.hostQuizId);
+  });
+
+  document.getElementById("quiz-breadcrumb").addEventListener("click", (e) => {
+    const crumb = e.target.closest("[data-crumb]");
+    if (!crumb) return;
+    if (crumb.dataset.crumb === "root") {
+      quizFolderCourse = null;
+      quizFolderModule = null;
+    } else if (crumb.dataset.crumb === "course") {
+      quizFolderModule = null;
+    }
+    renderQuizzes();
   });
 
   document.getElementById("arena-stage").addEventListener("click", (e) => {
