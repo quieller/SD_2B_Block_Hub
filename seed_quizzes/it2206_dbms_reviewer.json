@@ -1,0 +1,2424 @@
+{
+  "course_code": "IT 2206 (DBMS)",
+  "title": "Database Management System (PC 2207) Reviewer",
+  "modules": [
+    {
+      "moduleId": 1,
+      "title": "Accessing Data in Multiple Tables",
+      "lessons": [
+        {
+          "lessonId": "m1-l1",
+          "title": "Introduction to Joins",
+          "questions": [
+            {
+              "id": "m1-l1-q1",
+              "question": "In a normalized relational database, what is the primary purpose of defining a join condition in a SELECT, UPDATE, or DELETE statement?",
+              "options": [
+                "To permanently merge two separate tables into a single table structure",
+                "To link together two or more tables so related data can be accessed as an integrated result set",
+                "To duplicate records across tables for faster backup recovery",
+                "To remove foreign key constraints during query execution"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q2",
+              "question": "What is produced when you perform a complete join between two tables without any ON, USING, or WHERE join condition?",
+              "options": [
+                "An empty result set",
+                "A natural join matching identically named columns",
+                "A Cartesian product containing all possible row combinations",
+                "A syntax error in MySQL"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q3",
+              "question": "If Table A has 100 rows and Table B has 200 rows, how many rows are returned by an unrestricted Cartesian product join between them?",
+              "options": [
+                "300 rows",
+                "100 rows",
+                "200 rows",
+                "20,000 rows"
+              ],
+              "correctIndex": 3,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q4",
+              "question": "Which clause allows you to specify a join condition when the matched columns have the exact same name in both tables and are compared with the = operator?",
+              "options": [
+                "ON",
+                "USING",
+                "GROUP BY",
+                "HAVING"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q5",
+              "question": "When writing a query with `SELECT * FROM artist INNER JOIN painting USING (a_id);`, how many instances of the `a_id` column appear in the result set?",
+              "options": [
+                "Two instances, one from each table",
+                "Only one instance",
+                "Zero instances, as join columns are hidden",
+                "One instance per matching row count"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q6",
+              "question": "In the updated SELECT statement syntax, the FROM clause can contain either a `<table reference>` or what other element when referencing multiple tables?",
+              "options": [
+                "<join definition>",
+                "<subquery block>",
+                "<alias mapping>",
+                "<index filter>"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q7",
+              "question": "Why are table qualifiers (such as `artist.a_id = painting.a_id`) required in a WHERE or ON clause when joining tables with identically named columns?",
+              "options": [
+                "To enable AUTO_INCREMENT on the foreign key",
+                "To make it clear which table's column values are being compared",
+                "To bypass the UNIQUE constraint on the primary key",
+                "To force MySQL to execute a LEFT JOIN instead of an INNER JOIN"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q8",
+              "question": "Which of the following is NOT listed as a valid join keyword in the `<join definition>` syntax?",
+              "options": [
+                "STRAIGHT_JOIN",
+                "CROSS JOIN",
+                "NATURAL JOIN",
+                "REVERSE JOIN"
+              ],
+              "correctIndex": 3,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q9",
+              "question": "In the sample `artist` (5 rows) and `painting` (6 rows) tables, how many rows are returned by `SELECT * FROM artist, painting;`?",
+              "options": [
+                "11 rows",
+                "6 rows",
+                "30 rows",
+                "5 rows"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q10",
+              "question": "When selecting all columns from a specific joined table without selecting columns from the other joined tables, what notation is used in the output column list?",
+              "options": [
+                "tbl_name.*",
+                "*.tbl_name",
+                "ALL(tbl_name)",
+                "SELECT(tbl_name)"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l2",
+          "title": "Inner Join",
+          "questions": [
+            {
+              "id": "m1-l2-q1",
+              "question": "How does the INNER JOIN clause determine whether to include a combined row from tables t1 and t2 in the result set?",
+              "options": [
+                "It includes every row from t1 regardless of whether a match exists in t2",
+                "It includes a row only if the join condition evaluates to TRUE for rows from both tables",
+                "It includes rows where at least one table contains a NULL value",
+                "It includes all rows from both tables and removes duplicates afterward"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q2",
+              "question": "What does an INNER JOIN return if no rows between the joined tables cause the join condition to evaluate to TRUE?",
+              "options": [
+                "All rows from the main table with NULLs for the joined table",
+                "A Cartesian product of both tables",
+                "An empty result set",
+                "A warning message with Error 1050"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q3",
+              "question": "In the `members` (John, Jane, Mary, David, Amelia) and `committees` (John, Mary, Amelia, Joe) example, which rows are returned by an INNER JOIN on `name`?",
+              "options": [
+                "John, Jane, Mary, David, Amelia",
+                "John, Mary, Amelia",
+                "Jane, David, Joe",
+                "John, Mary, Amelia, Joe"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q4",
+              "question": "In a Venn diagram representing an INNER JOIN between T1 and T2, which region is shaded?",
+              "options": [
+                "The entire T1 circle",
+                "The entire T2 circle",
+                "Only the overlapping intersection between T1 and T2",
+                "Both circles excluding the intersection"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q5",
+              "question": "In the `products` and `productlines` relationship where `products.productLine` references `productlines.productLine`, what is `productLine` in the `products` table called?",
+              "options": [
+                "Candidate key",
+                "Foreign key column",
+                "Composite key",
+                "Superkey"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q6",
+              "question": "Where does the INNER JOIN clause appear in a standard SELECT statement?",
+              "options": [
+                "Before the SELECT keyword",
+                "Immediately after the FROM clause",
+                "Immediately after the ORDER BY clause",
+                "Inside the HAVING clause"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q7",
+              "question": "When joining three tables (`t1`, `t2`, `t3`) using INNER JOIN, what is required for each additional joined table?",
+              "options": [
+                "A separate SELECT statement connected by UNION",
+                "Its own join condition specified after the ON or USING keyword",
+                "A GROUP BY clause on the primary key of t1",
+                "At least one NULL value in the foreign key column"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q8",
+              "question": "In the `orders` and `orderdetails` query that calculates `SUM(quantityOrdered * priceEach) as total`, which clause is combined with INNER JOIN to aggregate sales per order?",
+              "options": [
+                "DISTINCT",
+                "GROUP BY orderNumber",
+                "LIMIT 10",
+                "WITH CHECK OPTION"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q9",
+              "question": "Which statement correctly compares the `ON` and `USING` clauses in an INNER JOIN when both tables share the exact same join column name?",
+              "options": [
+                "USING can only be used with inequality operators like < or >",
+                "ON is shorter and cleaner than USING",
+                "USING is shorter and cleaner, and requires no table qualifiers for the join column",
+                "USING returns a Cartesian product while ON filters it"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q10",
+              "question": "If you use `FROM members as m INNER JOIN committees as c ON c.name = m.name`, what is the role of `m` and `c`?",
+              "options": [
+                "Primary keys of the tables",
+                "Column names created in the output",
+                "Table aliases",
+                "Stored procedure parameters"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l3",
+          "title": "Left Join",
+          "questions": [
+            {
+              "id": "m1-l3-q1",
+              "question": "When performing a LEFT JOIN between a left table (t1) and a right table (t2), which rows are guaranteed to be included in the result set?",
+              "options": [
+                "Only rows that match in both t1 and t2",
+                "All rows from the left table (t1), regardless of whether they have a match in t2",
+                "All rows from the right table (t2), regardless of whether they have a match in t1",
+                "Only rows in t1 that do not match any row in t2"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q2",
+              "question": "In a LEFT JOIN, what values are placed in the columns of the right table (t2) when a row from the left table (t1) has no matching row in t2?",
+              "options": [
+                "Zero (0) or empty strings",
+                "The values from the previous matched row",
+                "NULL",
+                "The row is omitted from the result set"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q3",
+              "question": "How do you modify a LEFT JOIN query to find ONLY the rows in the left table (`members`) that do NOT have a matching row in the right table (`committees`)?",
+              "options": [
+                "Add `WHERE c.committee_id IS NOT NULL`",
+                "Add `WHERE c.committee_id IS NULL`",
+                "Replace `LEFT JOIN` with `INNER JOIN`",
+                "Add `GROUP BY m.member_id`"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q4",
+              "question": "In the `members` LEFT JOIN `committees` example, which members have NULL values for `committee_id` and `committee`?",
+              "options": [
+                "John, Mary, and Amelia",
+                "Jane and David",
+                "Joe only",
+                "John and Joe"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q5",
+              "question": "In the `customers` and `orders` LEFT JOIN example, what does a NULL value in `orderNumber` and `status` indicate for a customer row?",
+              "options": [
+                "The customer has cancelled their account",
+                "The customer has not placed any orders",
+                "The order has already been shipped",
+                "The customer record is corrupted"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q6",
+              "question": "In a Venn diagram representing a standard LEFT JOIN (`T1 LEFT JOIN T2`), which region is shaded?",
+              "options": [
+                "The entire T1 circle (including its overlap with T2)",
+                "Only the non-overlapping part of T1",
+                "Only the overlapping intersection",
+                "The entire T2 circle"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q7",
+              "question": "In the syntax `SELECT ... FROM t1 LEFT JOIN t2 ON join_condition;`, which table is considered the left table?",
+              "options": [
+                "t2",
+                "t1",
+                "The table with fewer rows",
+                "The table with the primary key"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q8",
+              "question": "If both `customers` and `orders` share the column name `customerNumber` and are joined with equality, which clause can replace `ON orders.customerNumber = customers.customerNumber`?",
+              "options": [
+                "USING (customerNumber)",
+                "MATCH (customerNumber)",
+                "KEY (customerNumber)",
+                "LINK (customerNumber)"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q9",
+              "question": "In a Venn diagram representing `members LEFT JOIN committees USING(name) WHERE c.committee_id IS NULL`, which region is shaded?",
+              "options": [
+                "The entire members circle",
+                "Only the intersection of members and committees",
+                "Only the part of the members circle that does not overlap with committees",
+                "Only the part of the committees circle that does not overlap with members"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q10",
+              "question": "Which statement about the `Joe` record in the `committees` table is true when executing `SELECT ... FROM members m LEFT JOIN committees c USING(name);`?",
+              "options": [
+                "Joe appears with NULL for member_id and member",
+                "Joe is excluded from the result set because he is not in the left table (`members`)",
+                "Joe is matched to Jane and David",
+                "MySQL raises a foreign key violation error"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l4",
+          "title": "MySQL RIGHT JOIN clause",
+          "questions": [
+            {
+              "id": "m1-l4-q1",
+              "question": "How does a RIGHT JOIN differ from a LEFT JOIN in MySQL?",
+              "options": [
+                "It only returns rows that match in both tables",
+                "It reverses the treatment of tables, starting selection from the right table and returning all its rows",
+                "It sorts the final result set in descending order automatically",
+                "It cannot be used with the USING clause"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l4-q2",
+              "question": "Which keyword is a synonym for `RIGHT JOIN` in MySQL?",
+              "options": [
+                "RIGHT INNER JOIN",
+                "RIGHT OUTER JOIN",
+                "FULL RIGHT JOIN",
+                "REVERSE JOIN"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l4-q3",
+              "question": "If a row from the right table does not have a matching row in the left table during a RIGHT JOIN, what values appear for the left table's columns?",
+              "options": [
+                "NULL",
+                "Default column values",
+                "Empty strings",
+                "The row is dropped"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l4-q4",
+              "question": "Which statement is true regarding the functional equivalence of RIGHT JOIN and LEFT JOIN?",
+              "options": [
+                "They can never produce the same result set",
+                "They are functionally equivalent and can replace each other as long as the table order is reversed",
+                "RIGHT JOIN is equivalent to INNER JOIN when reversed",
+                "LEFT JOIN can only replace RIGHT JOIN if there are no NULL values"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l4-q5",
+              "question": "In the `members RIGHT JOIN committees` example, which record appears with NULL values for `member_id` and `member`?",
+              "options": [
+                "Jane",
+                "David",
+                "Joe",
+                "Amelia"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l4-q6",
+              "question": "In the `customers` and `employees` RIGHT JOIN query, what does a NULL `customerNumber` mean for an `employeeNumber` row?",
+              "options": [
+                "The employee is not in charge of any customers",
+                "The customer has no assigned order",
+                "The employee record has been deleted",
+                "The customer has paid in full"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l4-q7",
+              "question": "To find employees who are NOT in charge of any customers using `customers RIGHT JOIN employees ON salesRepEmployeeNumber = employeeNumber`, which WHERE clause is added?",
+              "options": [
+                "WHERE employeeNumber IS NULL",
+                "WHERE customerNumber IS NULL",
+                "WHERE salesRepEmployeeNumber IS NOT NULL",
+                "WHERE customerNumber = 0"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l4-q8",
+              "question": "In the `customers` and `employees` schema, what is the relationship between `salesRepEmployeeNumber` and `employeeNumber`?",
+              "options": [
+                "An employee can be in charge of zero or more customers, and each customer has zero or one sales representative",
+                "Every employee must have at least one customer",
+                "Every customer must have multiple sales representatives",
+                "They are unrelated tables joined by a Cartesian product"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l4-q9",
+              "question": "If you write `FROM customers RIGHT JOIN employees ON salesRepEmployeeNumber = employeeNumber`, which table is treated as the main table whose rows are all returned?",
+              "options": [
+                "customers",
+                "employees",
+                "orders",
+                "Neither; only matched rows are returned"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l4-q10",
+              "question": "In a RIGHT JOIN using `SELECT ... FROM t1 RIGHT JOIN t2 USING(column_name);`, what conditions must be met to use `USING`?",
+              "options": [
+                "Both tables must have the same number of rows",
+                "The join condition must use the `=` operator and the joined columns must have the same name in both tables",
+                "Both columns must be primary keys",
+                "t1 must have no NULL values"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 2,
+      "title": "Database Normalization",
+      "lessons": [
+        {
+          "lessonId": "m2-l1",
+          "title": "Anomalies in an Unnormalized Relational Model",
+          "questions": [
+            {
+              "id": "m2-l1-q1",
+              "question": "What is the primary goal of database normalization?",
+              "options": [
+                "To increase data redundancy for faster reporting",
+                "To ensure relations do not contain redundant data and to prevent insertion, deletion, and update anomalies",
+                "To combine all entities into a single large table",
+                "To eliminate the need for primary and foreign keys"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q2",
+              "question": "Which three types of anomalies may arise when working with an unnormalized relational model?",
+              "options": [
+                "Insertion, deletion, and update anomalies",
+                "Read, write, and lock anomalies",
+                "Syntax, logical, and runtime anomalies",
+                "Primary, foreign, and candidate anomalies"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q3",
+              "question": "In the unnormalized `SUPPLIES` table (primary key: `SUPNR`, `PRODNR`), why is it difficult to insert a new product that has no suppliers yet?",
+              "options": [
+                "Because product names cannot be duplicated",
+                "Because the primary key requires both SUPNR and PRODNR, which cannot be NULL (entity integrity constraint)",
+                "Because SQL does not allow INSERT statements on tables with more than five columns",
+                "Because supplier addresses must be updated first"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q4",
+              "question": "What happens in a deletion anomaly when you delete a particular supplier from the unnormalized `SUPPLIES` relation?",
+              "options": [
+                "The supplier's address is updated to NULL",
+                "All corresponding product data associated with that supplier may be unintentionally lost as well",
+                "Only the primary key is deleted while other columns remain",
+                "The entire database is rolled back"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q5",
+              "question": "What causes an update anomaly in an unnormalized relational model?",
+              "options": [
+                "Changing a single piece of information (like a supplier's address) requires multiple updates across redundant rows, risking inconsistency",
+                "Updating a primary key automatically deletes foreign key tables",
+                "MySQL prevents UPDATE statements on tables without indexes",
+                "Users lack SELECT privileges on the table"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q6",
+              "question": "In the normalized version of the purchase order model (Figure 2.2), how many updates are needed to change a supplier's address?",
+              "options": [
+                "One update per product supplied",
+                "One single update in the SUPPLIER table",
+                "Two updates: one in SUPPLIER and one in PO_LINE",
+                "Updates are not allowed in a normalized model"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q7",
+              "question": "In the normalized model (Figure 2.2), which relations separate supplier and product details from the purchase price and delivery period?",
+              "options": [
+                "SUPPLIER, PRODUCT, and SUPPLIES",
+                "SUPPLIES and PO_LINE only",
+                "CUSTOMER and ORDER",
+                "DEPARTMENT and DEP-LOCATION"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q8",
+              "question": "Why does deleting a tuple from the `SUPPLIER` table in the normalized model NOT cause a deletion anomaly for products?",
+              "options": [
+                "Because product details are stored separately in the PRODUCT relation",
+                "Because SUPPLIER does not have a primary key",
+                "Because MySQL blocks DELETE statements on normalized tables",
+                "Because all products are duplicated in PO_LINE"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q9",
+              "question": "Which characteristic identifies the `SUPPLIES` table in Figure 2.1 as an unnormalized relation?",
+              "options": [
+                "It has a composite primary key",
+                "It repeats all supplier and product information for every tuple, creating redundant data",
+                "It contains numeric columns for prices",
+                "It is linked to PO_LINE"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q10",
+              "question": "In an unnormalized `SUPPLIES` table, if you need to add a new supplier who does not supply any products yet, what type of anomaly prevents this?",
+              "options": [
+                "Update anomaly",
+                "Deletion anomaly",
+                "Insertion anomaly",
+                "Transitive anomaly"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l2",
+          "title": "Functional Dependencies and Prime Attribute Types",
+          "questions": [
+            {
+              "id": "m2-l2-q1",
+              "question": "What does a functional dependency X -> Y imply between two sets of attribute types X and Y?",
+              "options": [
+                "A value of Y uniquely determines a value of X",
+                "A value of X uniquely determines a value of Y",
+                "X and Y must have the same data type",
+                "X is always a foreign key referencing Y"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q2",
+              "question": "In the employee relation, why does `SSN -> ENAME` hold, while `ENAME -> SSN` does not necessarily hold?",
+              "options": [
+                "Because SSN is a text field and ENAME is numeric",
+                "Because each SSN uniquely identifies one employee name, whereas multiple employees can share the same name",
+                "Because ENAME is a prime attribute",
+                "Because SSN can contain NULL values"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q3",
+              "question": "What is a prime attribute type?",
+              "options": [
+                "Any attribute that has a numeric data type",
+                "An attribute type that is part of a candidate key",
+                "Any attribute that does not belong to any key",
+                "The first column defined in a table"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q4",
+              "question": "In the relation `R1(SSN, PNUMBER, PNAME, HOURS)` where the key is `{SSN, PNUMBER}`, which attributes are non-prime attribute types?",
+              "options": [
+                "SSN and PNUMBER",
+                "PNAME and HOURS",
+                "SSN and HOURS",
+                "PNUMBER and PNAME"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q5",
+              "question": "What is the closure of a set of functional dependencies F, denoted as F+?",
+              "options": [
+                "The set of all functional dependencies logically implied by F",
+                "The set of all attributes that are not part of a candidate key",
+                "The smallest subset of F with no trivial dependencies",
+                "The list of deleted attributes after normalization"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q6",
+              "question": "Which of Armstrong's Axioms states that if alpha is a set of attributes and beta is a subset of alpha, then alpha -> beta holds?",
+              "options": [
+                "Augmentation rule",
+                "Transitivity rule",
+                "Reflexive rule",
+                "Decomposition rule"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q7",
+              "question": "Which of Armstrong's Axioms states that if a -> b holds and y is an attribute set, then ay -> by also holds?",
+              "options": [
+                "Reflexive rule",
+                "Augmentation rule",
+                "Transitivity rule",
+                "Redundancy rule"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q8",
+              "question": "Which rule states that if a -> b holds and b -> c holds, then a -> c also holds?",
+              "options": [
+                "Reflexive rule",
+                "Augmentation rule",
+                "Transitivity rule",
+                "Trivial rule"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q9",
+              "question": "When is a functional dependency X -> Y called a trivial functional dependency?",
+              "options": [
+                "When Y is a subset of X",
+                "When X and Y have no attributes in common",
+                "When X is not a candidate key",
+                "When Y contains multi-valued attributes"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q10",
+              "question": "When is a functional dependency X -> Y considered completely non-trivial?",
+              "options": [
+                "When Y is a subset of X",
+                "When the intersection of X and Y is empty",
+                "When X contains only non-prime attributes",
+                "When Y is a superkey"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l3",
+          "title": "First Normal Form (1 NF)",
+          "questions": [
+            {
+              "id": "m2-l3-q1",
+              "question": "What is the core requirement for a relation to be in First Normal Form (1 NF)?",
+              "options": [
+                "No non-prime attribute can depend on a partial key",
+                "Every attribute type must be atomic and single-valued (no composite or multi-valued attributes)",
+                "No transitive dependencies may exist",
+                "Every determinant must be a superkey"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q2",
+              "question": "How do you bring `SUPPLIER(SUPNR, NAME(FIRST_NAME, LAST_NAME), SUPSTATUS)` into 1 NF?",
+              "options": [
+                "Decompose the composite attribute NAME into FIRST_NAME and LAST_NAME",
+                "Delete SUPSTATUS from the relation",
+                "Merge SUPNR and SUPSTATUS into one column",
+                "Move NAME to a separate table without a foreign key"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q3",
+              "question": "In `DEPARTMENT(DNUMBER, DLOCATION, DMGRSSN)` where a department can have multiple locations, how do you normalize the multi-valued `DLOCATION` attribute into 1 NF?",
+              "options": [
+                "Store all locations separated by commas in one row",
+                "Remove DLOCATION and place it in a new relation `DEP-LOCATION(DNUMBER, DLOCATION)` with both forming the composite primary key",
+                "Add columns DLOCATION1, DLOCATION2, DLOCATION3",
+                "Set DMGRSSN as the primary key"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q4",
+              "question": "Which rule of First Normal Form states that each column must hold values of the same kind or type (e.g., only dates of birth in a `dob` column)?",
+              "options": [
+                "Single Valued Attributes",
+                "Attribute Domain should not change",
+                "Unique name for Attributes/Columns",
+                "Order doesn't matter"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q5",
+              "question": "Why does 1 NF require unique names for every attribute/column in a table?",
+              "options": [
+                "To avoid confusion in the DBMS when retrieving data or performing operations",
+                "To reduce storage space on disk",
+                "To enforce alphabetical ordering of rows",
+                "To prevent composite primary keys"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q6",
+              "question": "What does Rule 4 of First Normal Form ('Order doesn't matter') state?",
+              "options": [
+                "Columns must be ordered by data type",
+                "The order in which data rows are stored in the table does not matter",
+                "Primary keys must be ordered sequentially",
+                "Queries cannot use ORDER BY"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q7",
+              "question": "In `R1(SSN, ENAME, DNUMBER, DNAME, PROJECT(PNUMBER, PNAME, HOURS))`, why does `PROJECT` violate 1 NF?",
+              "options": [
+                "It is a non-prime attribute",
+                "It is a multi-valued composite attribute type",
+                "It creates a transitive dependency on DNUMBER",
+                "It has a foreign key constraint"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q8",
+              "question": "When normalizing `R1` above into `R11(SSN, ENAME, DNUMBER, DNAME)` and `R12(SSN, PNUMBER, PNAME, HOURS)`, what is the primary key of `R12`?",
+              "options": [
+                "SSN alone",
+                "PNUMBER alone",
+                "The combination of SSN and PNUMBER",
+                "HOURS"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q9",
+              "question": "If a column `DLOCATION` stores `{New York, San Francisco}` in a single cell, which 1 NF rule is violated?",
+              "options": [
+                "Unique name for Attributes",
+                "Single Valued Attributes (atomicity)",
+                "Order doesn't matter",
+                "Attribute Domain should not change"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q10",
+              "question": "When moving a multi-valued attribute into a new table for 1 NF, which attribute from the original table is included in the new table as a foreign key?",
+              "options": [
+                "The primary key of the original table",
+                "Any non-prime text attribute",
+                "The last column of the original table",
+                "No attribute from the original table is needed"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l4",
+          "title": "Second Normal Form (2 NF)",
+          "questions": [
+            {
+              "id": "m2-l4-q1",
+              "question": "What two conditions must a relation satisfy to be in Second Normal Form (2 NF)?",
+              "options": [
+                "It must be in 1 NF and have no transitive dependencies",
+                "It must be in 1 NF and have no partial dependencies (every non-prime attribute is fully functionally dependent on any key)",
+                "It must be in 3 NF and have a single-column primary key",
+                "It must have no foreign keys and no NULL values"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l4-q2",
+              "question": "When is a functional dependency X -> Y a full functional dependency?",
+              "options": [
+                "When removing any attribute A from X means the dependency no longer holds",
+                "When removing an attribute from X still preserves the dependency",
+                "When Y is a subset of X",
+                "When X contains only non-prime attributes"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l4-q3",
+              "question": "When is a functional dependency X -> Y a partial dependency?",
+              "options": [
+                "When all attributes in X are needed to determine Y",
+                "When an attribute A can be removed from X and the dependency still holds",
+                "When Y determines X",
+                "When X is a non-key attribute"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l4-q4",
+              "question": "In `R1(SSN, PNUMBER, PNAME, HOURS)` with composite key `{SSN, PNUMBER}`, which attribute exhibits a partial dependency?",
+              "options": [
+                "HOURS, because it depends on both SSN and PNUMBER",
+                "PNAME, because it depends only on PNUMBER and not on SSN",
+                "SSN, because it is part of the key",
+                "None; the table is already in 2 NF"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l4-q5",
+              "question": "In `R1(SSN, PNUMBER, PNAME, HOURS)`, why is `HOURS` fully functionally dependent on `{SSN, PNUMBER}`?",
+              "options": [
+                "Because it depends only on SSN",
+                "Because it depends only on PNUMBER",
+                "Because knowing how many hours were worked requires both the employee's SSN and the project number",
+                "Because HOURS is a prime attribute"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l4-q6",
+              "question": "How is `R1(SSN, PNUMBER, PNAME, HOURS)` decomposed to achieve 2 NF?",
+              "options": [
+                "WORKS-ON(SSN, PNUMBER, HOURS) and PROJECT(PNUMBER, PNAME)",
+                "EMP(SSN, PNAME) and PROJ(PNUMBER, HOURS)",
+                "WORKS-ON(SSN, HOURS) and PROJECT(PNUMBER, PNAME)",
+                "No decomposition is needed"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l4-q7",
+              "question": "In Figure 2.4, what redundancy problem existed in the unnormalized `R1` table before converting to 2 NF?",
+              "options": [
+                "The project name 'Hadoop' was repeated multiple times, requiring multiple updates if renamed",
+                "Employee SSNs could not be stored",
+                "HOURS contained multi-valued sets",
+                "PNUMBER had duplicate column names"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l4-q8",
+              "question": "If a relation in 1 NF has a single-attribute primary key, can it have a partial dependency on that primary key?",
+              "options": [
+                "Yes, if it has more than three non-prime attributes",
+                "No, because a single attribute cannot be partially reduced",
+                "Yes, if it contains a foreign key",
+                "Only if it is in BCNF"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l4-q9",
+              "question": "When a relation is not in 2 NF, how should you decompose it?",
+              "options": [
+                "Delete all partial keys from the database",
+                "Set up a new relation for each partial key with its dependent attributes, and keep a relation with the original primary key and its fully dependent attributes",
+                "Merge all non-prime attributes into one column",
+                "Add a surrogate integer key without removing redundancy"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l4-q10",
+              "question": "In `WORKS-ON(SSN, PNUMBER, HOURS)` and `PROJECT(PNUMBER, PNAME)`, if you update 'Hadoop' to 'Big Data', how many updates are required?",
+              "options": [
+                "One update per employee working on Hadoop",
+                "One single update in the PROJECT table",
+                "Two updates across both tables",
+                "Zero updates"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l5",
+          "title": "Third Normal Form (3 NF)",
+          "questions": [
+            {
+              "id": "m2-l5-q1",
+              "question": "What two conditions must a relation satisfy to be in Third Normal Form (3 NF)?",
+              "options": [
+                "It must be in 1 NF and have no composite attributes",
+                "It must be in 2 NF and have no transitive dependency of non-prime attributes on the primary key",
+                "It must be in BCNF and have only one candidate key",
+                "It must have no foreign keys"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l5-q2",
+              "question": "When is a functional dependency X -> Y a transitive dependency in relation R?",
+              "options": [
+                "When Y is a subset of X",
+                "When there is a set of attributes Z that is neither a candidate key nor a subset of any key, such that X -> Z and Z -> Y hold",
+                "When X is a composite key and Y depends on part of X",
+                "When X and Y are both prime attributes"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l5-q3",
+              "question": "In `R1(SSN, ENAME, DNUMBER, DNAME, DMGRSSN)` with primary key `SSN`, why is the relation NOT in 3 NF?",
+              "options": [
+                "ENAME is a composite attribute",
+                "DNAME and DMGRSSN are transitively dependent on SSN via DNUMBER",
+                "SSN and DNUMBER form a partial dependency",
+                "There are no foreign keys defined"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l5-q4",
+              "question": "In `R1(SSN, ENAME, DNUMBER, DNAME, DMGRSSN)`, which attribute acts as the intermediate non-key determinant Z?",
+              "options": [
+                "ENAME",
+                "DNUMBER",
+                "DNAME",
+                "DMGRSSN"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l5-q5",
+              "question": "How is `R1(SSN, ENAME, DNUMBER, DNAME, DMGRSSN)` decomposed into 3 NF?",
+              "options": [
+                "EMPLOYEE(SSN, ENAME, DNUMBER) and DEPARTMENT(DNUMBER, DNAME, DMGRSSN)",
+                "EMPLOYEE(SSN, ENAME) and DEPARTMENT(DNUMBER, DNAME, DMGRSSN)",
+                "EMPLOYEE(SSN, ENAME, DNAME) and MANAGER(DNUMBER, DMGRSSN)",
+                "No decomposition is needed"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l5-q6",
+              "question": "In the 3 NF decomposition `EMPLOYEE(SSN, ENAME, DNUMBER)` and `DEPARTMENT(DNUMBER, DNAME, DMGRSSN)`, what is the role of `DNUMBER` in `EMPLOYEE`?",
+              "options": [
+                "Primary key of EMPLOYEE",
+                "Foreign key referencing DEPARTMENT",
+                "Composite key with ENAME",
+                "Non-prime transitive attribute"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l5-q7",
+              "question": "In Figure 2.5, what redundancy is eliminated by moving `DNAME` and `DMGRSSN` to the `DEPARTMENT` relation?",
+              "options": [
+                "Repeated employee names",
+                "Repeated department names (like 'Marketing') and manager SSNs (like '210') for every employee in the same department",
+                "Repeated employee SSNs",
+                "Null values in primary keys"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l5-q8",
+              "question": "True or False: Every relation that is in 3 NF is automatically in 2 NF and 1 NF as well.",
+              "options": [
+                "True",
+                "False, 3 NF replaces 2 NF completely",
+                "False, 3 NF only requires 1 NF",
+                "True, only if it has a single-column key"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l5-q9",
+              "question": "Which normal form is described as an upgrade to 2 NF that eliminates transitive dependencies?",
+              "options": [
+                "1 NF",
+                "3 NF",
+                "UNF",
+                "0 NF"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l5-q10",
+              "question": "In `R1(SSN, ENAME, DNUMBER, DNAME, DMGRSSN)`, why is `DNUMBER` NOT a candidate key or subset of a key?",
+              "options": [
+                "Because multiple employees can work in the same department, so DNUMBER does not uniquely identify an employee row",
+                "Because DNUMBER is a string value",
+                "Because DNUMBER is always NULL",
+                "Because DNUMBER is functionally dependent on DNAME"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l6",
+          "title": "Boyce-Codd Normal Form (BCNF)",
+          "questions": [
+            {
+              "id": "m2-l6-q1",
+              "question": "What is Boyce-Codd Normal Form (BCNF) also referred to as?",
+              "options": [
+                "2.5 NF",
+                "3.5 NF",
+                "4 NF",
+                "5 NF"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l6-q2",
+              "question": "When is a relation R in BCNF?",
+              "options": [
+                "When for every non-trivial functional dependency X -> Y, X is a superkey (a candidate key or superset thereof)",
+                "When every attribute is atomic",
+                "When there are no composite keys",
+                "When every table has exactly two columns"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l6-q3",
+              "question": "Which statement correctly describes the relationship between BCNF and 3 NF?",
+              "options": [
+                "Every relation in 3 NF is automatically in BCNF",
+                "BCNF is stricter than 3 NF: every relation in BCNF is in 3 NF, but a relation in 3 NF is not necessarily in BCNF",
+                "3 NF is stricter than BCNF",
+                "They are completely identical"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l6-q4",
+              "question": "Which of the following is an example of a trivial functional dependency?",
+              "options": [
+                "SSN -> ENAME",
+                "SSN, NAME -> SSN",
+                "DNUMBER -> DNAME",
+                "SUPNR -> SUPNAME"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l6-q5",
+              "question": "In `R1(SUPNR, SUPNAME, PRODNR, QUANTITY)` where `{SUPNR, PRODNR}` is a superkey and `SUPNR -> SUPNAME` holds, why is R1 NOT in BCNF?",
+              "options": [
+                "Because QUANTITY is not atomic",
+                "Because SUPNR determines SUPNAME (non-trivial FD), yet SUPNR alone is not a superkey of R1",
+                "Because PRODNR is a foreign key",
+                "Because SUPNAME is a number"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l6-q6",
+              "question": "How do you decompose `R1(SUPNR, SUPNAME, PRODNR, QUANTITY)` to bring it into BCNF?",
+              "options": [
+                "SUPPLIES(SUPNR, PRODNR, QUANTITY) and SUPPLIER(SUPNR, SUPNAME)",
+                "SUPPLIES(PRODNR, QUANTITY) and SUPPLIER(SUPNR, SUPNAME)",
+                "SUPPLIES(SUPNR, QUANTITY) and PRODUCT(PRODNR, SUPNAME)",
+                "It cannot be decomposed into BCNF"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l6-q7",
+              "question": "What defines a 'superkey' in the context of BCNF?",
+              "options": [
+                "A column with an AUTO_INCREMENT constraint",
+                "A candidate key or a superset of a candidate key",
+                "Any non-prime attribute",
+                "A foreign key that references two tables"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l6-q8",
+              "question": "In `SSN, NAME -> SSN`, why does BCNF ignore this dependency when checking for violations?",
+              "options": [
+                "Because it is a trivial functional dependency where the right-hand side is a subset of the left-hand side",
+                "Because NAME is always unique",
+                "Because SSN is a foreign key",
+                "Because BCNF only checks single-attribute dependencies"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l6-q9",
+              "question": "After decomposing `R1` into `SUPPLIES(SUPNR, PRODNR, QUANTITY)` and `SUPPLIER(SUPNR, SUPNAME)`, what is the primary key of `SUPPLIER`?",
+              "options": [
+                "SUPNAME",
+                "SUPNR",
+                "PRODNR",
+                "QUANTITY"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l6-q10",
+              "question": "In `R1(SUPNR, SUPNAME, PRODNR, QUANTITY)`, which assumption ensures `SUPNR` and `PRODNR` together form a superkey?",
+              "options": [
+                "A supplier can supply multiple products and a product can be supplied by multiple suppliers",
+                "Each supplier supplies only one product",
+                "Each product is supplied by only one supplier",
+                "Suppliers do not have unique names"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 3,
+      "title": "Transactions and Concurrency Control",
+      "lessons": [
+        {
+          "lessonId": "m3-l1",
+          "title": "Transaction",
+          "questions": [
+            {
+              "id": "m3-l1-q1",
+              "question": "Which ACID property states that either ALL operations within a transaction are completed, or NONE are?",
+              "options": [
+                "Atomicity",
+                "Consistency",
+                "Isolation",
+                "Durability"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q2",
+              "question": "Which ACID property guarantees that changes made by a successfully completed transaction remain permanent even in the event of a system crash?",
+              "options": [
+                "Atomicity",
+                "Consistency",
+                "Isolation",
+                "Durability"
+              ],
+              "correctIndex": 3,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q3",
+              "question": "Which ACID property ensures that during concurrent execution, each transaction appears unaware of other transactions running at the same time?",
+              "options": [
+                "Atomicity",
+                "Consistency",
+                "Isolation",
+                "Durability"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q4",
+              "question": "What is the initial state of a transaction while its statements are actively executing?",
+              "options": [
+                "Active state",
+                "Partially committed",
+                "Committed",
+                "Failed"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q5",
+              "question": "When is a transaction in the 'Partially committed' state?",
+              "options": [
+                "Before the first statement executes",
+                "When all statements within the transaction have executed, but the transaction is not yet committed",
+                "After a system failure forces a rollback",
+                "Once changes are permanently written to disk"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q6",
+              "question": "If the database state S1 after concurrent execution of transactions matches the database state S2 after serial (one-by-one) execution, what property is maintained?",
+              "options": [
+                "Atomicity",
+                "Serializability",
+                "Normalization",
+                "Deadlock prevention"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q7",
+              "question": "What is the process of undoing the effects of a failed transaction to maintain database atomicity called?",
+              "options": [
+                "Commit",
+                "Rollback",
+                "Serialization",
+                "Escalation"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q8",
+              "question": "What occurs during a 'cascading rollback'?",
+              "options": [
+                "A single transaction commits twice",
+                "When transaction Ti depends on data updated by Tj, and Tj fails, Ti must also be rolled back",
+                "All database tables are dropped automatically",
+                "A lock is downgraded from exclusive to shared"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q9",
+              "question": "In Figure 3.2 (Cascading rollback), why must T2 be rolled back when T1 fails?",
+              "options": [
+                "T2 read the value of C that was written/updated by T1",
+                "T2 started before T1",
+                "T2 updated A before T1 read B",
+                "T2 held a shared lock on C"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q10",
+              "question": "When a transaction cannot proceed further due to an error or failure, which state does it enter before being aborted?",
+              "options": [
+                "Active",
+                "Failed",
+                "Committed",
+                "Partially committed"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l2",
+          "title": "Why Concurrency Control is Needed?",
+          "questions": [
+            {
+              "id": "m3-l2-q1",
+              "question": "What are the three classic problems associated with uncontrolled concurrent execution of transactions?",
+              "options": [
+                "Lost update, uncommitted dependency, and inconsistent analysis",
+                "Insertion, deletion, and update anomalies",
+                "Deadlock, starvation, and livelock",
+                "Primary, foreign, and transitive errors"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q2",
+              "question": "In the Lost Update Problem, how does an update made by transaction Ti get lost?",
+              "options": [
+                "Ti fails to commit before the system shuts down",
+                "Tj updates the same variable v using an old value read earlier, overwriting Ti's update",
+                "Ti reads a variable that does not exist",
+                "Tj holds a shared lock indefinitely"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q3",
+              "question": "When does the Uncommitted Dependency Problem (dirty read/write) arise?",
+              "options": [
+                "When Ti reads or updates a variable v that was updated by Tj, and Tj subsequently rolls back due to failure",
+                "When two transactions only perform SELECT queries",
+                "When a transaction updates a primary key",
+                "When a transaction commits before reading data"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q4",
+              "question": "In Figure 3.5 (Inconsistent Analysis Problem), Ti reads `a=10`, then Tj updates `a=50` and commits, then Ti reads `b=20` and computes `a+b`. What wrong result does Ti get?",
+              "options": [
+                "60 instead of 30",
+                "30 instead of 60 (or 70)",
+                "50 instead of 10",
+                "20 instead of 50"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q5",
+              "question": "Why is concurrent execution of transactions needed in a DBMS?",
+              "options": [
+                "To make the system efficient and save time by executing multiple transactions simultaneously",
+                "To avoid having to use primary keys",
+                "To intentionally cause rollbacks for testing",
+                "To replace SQL joins"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q6",
+              "question": "In Figure 3.3 (Lost Update Problem), at what point does Tj overwrite Ti's update?",
+              "options": [
+                "At t1 when Ti reads v",
+                "At t2 when Tj reads v",
+                "At t4 when Tj updates v without seeing Ti's update from t3",
+                "After both transactions commit"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q7",
+              "question": "In the Uncommitted Dependency Problem (Figure 3.4), why is the result produced by Ti wrong?",
+              "options": [
+                "Because it was based on an uncommitted change from Tj that was later rolled back",
+                "Because Ti read variable v twice",
+                "Because Tj committed too quickly",
+                "Because the database ran out of memory"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q8",
+              "question": "Which problem occurs when one transaction calculates a summary (like a sum of balances) while another transaction is midway through modifying the underlying values?",
+              "options": [
+                "Lost Update Problem",
+                "Uncommitted Dependency Problem",
+                "Inconsistent Analysis Problem",
+                "Cascading Deadlock"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q9",
+              "question": "In the Lost Update Problem, if Ti and Tj both read `v` before either writes, what happens at t3 and t4?",
+              "options": [
+                "The DBMS merges both updates automatically",
+                "Ti updates `v` at t3, and Tj blindly overwrites it at t4",
+                "Tj is blocked forever",
+                "Both transactions abort"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q10",
+              "question": "What is needed to avoid concurrency-related problems and maintain database consistency?",
+              "options": [
+                "Concurrency control rules (protocols)",
+                "Disabling all UPDATE statements",
+                "Denormalizing every table to 0 NF",
+                "Increasing disk page size to 64K"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l3",
+          "title": "Concurrency Control Techniques",
+          "questions": [
+            {
+              "id": "m3-l3-q1",
+              "question": "What is 'locking granularity' in a database management system?",
+              "options": [
+                "The speed at which a lock is granted",
+                "The size of data items (database, table, page, record, or field) that the data manager locks at one time",
+                "The number of transactions allowed to run concurrently",
+                "The encryption algorithm used on locked rows"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l3-q2",
+              "question": "What is the tradeoff associated with Coarse Granularity (table or database) locking?",
+              "options": [
+                "High overhead and high concurrency",
+                "Low overhead, but low concurrency because large chunks of unneeded data are locked",
+                "Moderate overhead and moderate concurrency",
+                "Zero overhead and unlimited concurrency"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l3-q3",
+              "question": "Which locking granularity is most frequently used in multi-user DBMSs because it offers moderate concurrency with moderate overhead?",
+              "options": [
+                "Coarse granularity (Database locks)",
+                "Intermediate granularity (Page locks)",
+                "Fine granularity (Field locks)",
+                "No locking"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l3-q4",
+              "question": "What is the difference between a Shared (S) lock and an Exclusive (X) lock?",
+              "options": [
+                "Shared is Read-Only; Exclusive is Read-Write",
+                "Shared is Read-Write; Exclusive is Read-Only",
+                "Shared locks the entire database; Exclusive locks one row",
+                "Shared locks are permanent; Exclusive locks expire after 1 second"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l3-q5",
+              "question": "According to the lock compatibility matrix (Figure 3.6), which combination of locks on the same data item by two different transactions is POSSIBLE?",
+              "options": [
+                "Shared (S) and Shared (S)",
+                "Shared (S) and Exclusive (X)",
+                "Exclusive (X) and Shared (S)",
+                "Exclusive (X) and Exclusive (X)"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l3-q6",
+              "question": "In the Two-Phase Locking (2PL) protocol, what can a transaction do during the Growing Phase?",
+              "options": [
+                "Obtain new locks, but cannot release any lock",
+                "Release locks, but cannot obtain new locks",
+                "Both obtain and release locks freely",
+                "Commit without acquiring locks"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l3-q7",
+              "question": "In Strict Two-Phase Locking (Strict 2PL), when are exclusive locks released?",
+              "options": [
+                "Immediately after each write operation",
+                "Only at the end of the transaction or until the transaction commits/aborts",
+                "During the read phase",
+                "Before the lock point is reached"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l3-q8",
+              "question": "What is the conversion of a Shared lock to an Exclusive lock called?",
+              "options": [
+                "Downgrade",
+                "Upgrade",
+                "Preemption",
+                "Rollback"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l3-q9",
+              "question": "What is a major advantage of Graph-Based (Tree) protocols over Basic Two-Phase Locking?",
+              "options": [
+                "There is no deadlock",
+                "They require no locking overhead",
+                "They never need to lock parent nodes",
+                "They work without partial ordering"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l3-q10",
+              "question": "What are the three phases of a transaction in Validation-Based (Optimistic) Protocols?",
+              "options": [
+                "Lock, Execute, Unlock",
+                "Read, Validation, Write",
+                "Active, Failed, Aborted",
+                "Growing, Shrinking, Commit"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l4",
+          "title": "Deadlocks",
+          "questions": [
+            {
+              "id": "m3-l4-q1",
+              "question": "When is a database system in a deadlock state?",
+              "options": [
+                "When a single transaction fails validation",
+                "When a set of transactions are all waiting for resources held by other transactions in that same set",
+                "When the CPU reaches 100% utilization",
+                "When a table is locked in Shared mode by two readers"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l4-q2",
+              "question": "Which of the following is NOT one of the four necessary conditions for a deadlock?",
+              "options": [
+                "Hold and wait",
+                "Mutual exclusion",
+                "No preemption",
+                "Cascading rollback"
+              ],
+              "correctIndex": 3,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l4-q3",
+              "question": "In the 'Wait-die' deadlock prevention technique (non-preemptive), if Ti needs a resource held by Tj, when does Ti wait?",
+              "options": [
+                "Only if TS(Ti) < TS(Tj) (i.e., Ti is older than Tj); otherwise Ti is rolled back",
+                "Only if TS(Ti) > TS(Tj) (i.e., Ti is younger than Tj)",
+                "Always, regardless of timestamps",
+                "Never; Tj is always rolled back"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l4-q4",
+              "question": "How does the 'Wound-wait' technique differ from 'Wait-die'?",
+              "options": [
+                "Wound-wait is preemptive: if an older transaction Ti needs a resource held by a younger Tj, Tj is rolled back",
+                "Wound-wait does not use timestamps",
+                "Wound-wait prevents all rollbacks",
+                "Wound-wait is only used with Read-Only transactions"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l4-q5",
+              "question": "How is a deadlock detected using a Wait-for Graph?",
+              "options": [
+                "When there is a cycle in the wait-for graph",
+                "When the graph has more than 3 nodes",
+                "When the graph is acyclic",
+                "When a node has no outgoing edges"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l4-q6",
+              "question": "In a Wait-for Graph, what does a directed edge Ti -> Tj represent?",
+              "options": [
+                "Ti is waiting for a data item currently held by Tj",
+                "Ti finished executing before Tj",
+                "Tj is waiting for Ti",
+                "Ti and Tj share a read lock"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l4-q7",
+              "question": "When recovering from a deadlock, what is the transaction selected to be rolled back in order to break the cycle called?",
+              "options": [
+                "The victim",
+                "The lock point",
+                "The coordinator",
+                "The root"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l4-q8",
+              "question": "What is the difference between Total Rollback and Partial Rollback in deadlock recovery?",
+              "options": [
+                "Total rollback aborts the entire victim transaction; partial rollback rolls it back only far enough to break the deadlock",
+                "Total rollback affects all transactions; partial rollback affects only one",
+                "Partial rollback requires no extra state information",
+                "Total rollback is impossible in SQL"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l4-q9",
+              "question": "How can a DBMS prevent 'starvation' of a transaction that is repeatedly chosen as a deadlock victim?",
+              "options": [
+                "By limiting the number of times the same transaction can be rolled back and factoring rollback count into the victim cost",
+                "By disabling deadlock detection",
+                "By giving all transactions the same timestamp",
+                "By using only Exclusive locks"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l4-q10",
+              "question": "What happens in a Timeout-based scheme when a transaction waits longer than a fixed time period for a resource?",
+              "options": [
+                "It is granted an Exclusive lock automatically",
+                "It times out, is rolled back, and restarts after some time",
+                "It pauses until an administrator unlocks it",
+                "It commits with partial data"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 4,
+      "title": "MySQL Views",
+      "lessons": [
+        {
+          "lessonId": "m4-l1",
+          "title": "Defining Views",
+          "questions": [
+            {
+              "id": "m4-l1-q1",
+              "question": "What is a view in MySQL?",
+              "options": [
+                "A physically stored backup copy of a table",
+                "A dynamic virtual table defined by an SQL SELECT statement",
+                "A temporary index created during a join",
+                "A stored procedure that runs on a schedule"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l1-q2",
+              "question": "Which command helps you distinguish whether an object in the database is a `BASE TABLE` or a `VIEW`?",
+              "options": [
+                "SHOW TABLES",
+                "SHOW FULL TABLES",
+                "DESCRIBE DATABASE",
+                "SELECT * FROM mysql.user"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l1-q3",
+              "question": "What happens if you execute `CREATE VIEW staff_list AS SELECT 1;` when `staff_list` already exists?",
+              "options": [
+                "It overwrites the existing view silently",
+                "It throws ERROR 1050: Table 'staff_list' already exists",
+                "It creates a copy named staff_list_2",
+                "It drops the base table"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l1-q4",
+              "question": "Which statement modifies an existing view's definition without throwing an error if the view already exists?",
+              "options": [
+                "MODIFY VIEW",
+                "CREATE OR REPLACE VIEW",
+                "UPDATE VIEW DEFINITION",
+                "RENAME VIEW"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l1-q5",
+              "question": "What is the behavior of `DROP VIEW IF EXISTS viewname;` when the view does not exist?",
+              "options": [
+                "It throws a fatal ERROR 1051",
+                "It executes without error and issues a warning/note",
+                "It drops the underlying base table",
+                "It creates an empty view"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l1-q6",
+              "question": "For a view, what is `SHOW CREATE TABLE viewname` an alias for?",
+              "options": [
+                "SHOW CREATE VIEW viewname",
+                "SHOW FULL TABLES",
+                "EXPLAIN viewname",
+                "CHECK TABLE viewname"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l1-q7",
+              "question": "In which INFORMATION_SCHEMA table do views appear alongside regular tables?",
+              "options": [
+                "INFORMATION_SCHEMA.COLUMNS",
+                "INFORMATION_SCHEMA.TABLES",
+                "INFORMATION_SCHEMA.ROUTINES",
+                "INFORMATION_SCHEMA.INDEXES"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l1-q8",
+              "question": "Can a view definition include unions and multi-table joins in its SELECT statement?",
+              "options": [
+                "No, views can only select from one table",
+                "Yes, the SELECT statement in a view definition can be almost any SELECT query, including unions and multi-table joins",
+                "Only if it uses RIGHT JOIN",
+                "Only if it has no WHERE clause"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l1-q9",
+              "question": "In the `sakila` sample database example, what type of object is `staff` compared to `staff_list`?",
+              "options": [
+                "staff is a BASE TABLE and staff_list is a VIEW",
+                "Both are VIEWs",
+                "staff is a VIEW and staff_list is a BASE TABLE",
+                "Both are TEMPORARY tables"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l1-q10",
+              "question": "What is the simplest syntax for creating a view in MySQL?",
+              "options": [
+                "CREATE [OR REPLACE] VIEW viewname AS <SELECT statement>",
+                "NEW VIEW viewname FROM <SELECT statement>",
+                "MAKE VIEW viewname = <SELECT statement>",
+                "DEFINE VIEW viewname (<SELECT statement>)"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m4-l2",
+          "title": "View definition limitations and unexpected behavior",
+          "questions": [
+            {
+              "id": "m4-l2-q1",
+              "question": "Which of the following is NOT allowed inside the SELECT statement of a MySQL view definition?",
+              "options": [
+                "An INNER JOIN",
+                "A derived table (subquery in the FROM clause)",
+                "A CONCAT() function",
+                "A WHERE filter"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l2-q2",
+              "question": "Can a MySQL view definition refer to a TEMPORARY table?",
+              "options": [
+                "Yes, if the user has SUPER privileges",
+                "No, views are not allowed to refer to TEMPORARY tables",
+                "Yes, but only with ALGORITHM=MERGE",
+                "Yes, if it is read-only"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l2-q3",
+              "question": "What happens if you drop an underlying base table that a view refers to?",
+              "options": [
+                "MySQL prevents the DROP TABLE statement from running",
+                "The DROP succeeds without error, and any subsequent attempt to use the view results in an error",
+                "The view is automatically dropped as well",
+                "The view continues to serve cached data permanently"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l2-q4",
+              "question": "Which statement can be run on a view to reveal if a referenced base table or view no longer exists?",
+              "options": [
+                "CHECK TABLE viewname",
+                "REPAIR TABLE viewname",
+                "SHOW WARNINGS",
+                "OPTIMIZE VIEW viewname"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l2-q5",
+              "question": "If a view definition contains an `ORDER BY` clause, and a query against that view also has its own `ORDER BY` clause, what happens?",
+              "options": [
+                "MySQL throws a syntax error",
+                "The query's ORDER BY overrides the view definition's ORDER BY",
+                "The view's ORDER BY takes precedence",
+                "Both ORDER BY clauses are ignored"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l2-q6",
+              "question": "Are view definitions allowed to access user variables, system variables, local variables, or prepared statement parameters?",
+              "options": [
+                "Yes, always",
+                "No, none of those are allowed in a view definition",
+                "Only user variables starting with @",
+                "Only prepared statement parameters"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l2-q7",
+              "question": "Which MySQL security setting causes a view to be executed with the access permissions of the user querying (invoking) the view?",
+              "options": [
+                "SQL SECURITY DEFINER",
+                "SQL SECURITY INVOKER",
+                "SQL SECURITY ADMIN",
+                "SQL SECURITY PUBLIC"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l2-q8",
+              "question": "Which SQL SECURITY setting is the default in MySQL and applies the access settings of the user who created the view?",
+              "options": [
+                "SQL SECURITY INVOKER",
+                "SQL SECURITY DEFINER",
+                "SQL SECURITY CURRENT",
+                "SQL SECURITY ROOT"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l2-q9",
+              "question": "How did Ziesel allow Benjamin to view staff mailing addresses and phone numbers without letting him see staff email addresses or password hashes?",
+              "options": [
+                "By granting him full SELECT access to the staff table",
+                "By creating a `staff_list` view excluding those sensitive columns with `SQL SECURITY DEFINER`",
+                "By duplicating the staff table every day",
+                "By setting a password on individual columns"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l2-q10",
+              "question": "Which of the following SELECT options may produce unexpected behavior when used in both a view definition and a query referencing that view?",
+              "options": [
+                "DISTINCT, FOR UPDATE, and LOCK IN SHARE MODE",
+                "AS and ON",
+                "INNER JOIN and LEFT JOIN",
+                "PRIMARY KEY and UNIQUE"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m4-l3",
+          "title": "Specify a view's definer",
+          "questions": [
+            {
+              "id": "m4-l3-q1",
+              "question": "What is the default value of the `DEFINER` clause when creating a view in MySQL?",
+              "options": [
+                "root@localhost",
+                "CURRENT_USER",
+                "INVOKER",
+                "NULL"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l3-q2",
+              "question": "Which privilege is required for a user to specify a `DEFINER` other than themselves?",
+              "options": [
+                "CREATE VIEW",
+                "SELECT",
+                "SUPER",
+                "INDEX"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l3-q3",
+              "question": "If a view is created with `DEFINER=rachel@localhost` and `SQL SECURITY DEFINER`, whose permissions are used when Benjamin queries the view?",
+              "options": [
+                "Benjamin's permissions",
+                "rachel@localhost's permissions",
+                "No permissions are checked",
+                "Guest permissions"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l3-q4",
+              "question": "What happens if you specify a `DEFINER` user (like `rachel@localhost`) who does not currently exist in MySQL?",
+              "options": [
+                "The CREATE VIEW statement fails with a fatal error",
+                "The view is still created, and a warning (Note 1449) is generated",
+                "MySQL automatically creates the user account",
+                "The DEFINER defaults to anonymous"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l3-q5",
+              "question": "What effect does specifying a different `DEFINER` have on a view that is defined with `SQL SECURITY INVOKER`?",
+              "options": [
+                "It overrides the invoker's permissions",
+                "It has no effect when executing the view",
+                "It doubles the query execution speed",
+                "It drops the view on execution"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l3-q6",
+              "question": "Which command lets you inspect the warning message after creating a view with a non-existent definer?",
+              "options": [
+                "SHOW WARNINGS;",
+                "CHECK VIEW;",
+                "SHOW DEFINERS;",
+                "EXPLAIN VIEW;"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l3-q7",
+              "question": "In the view creation syntax, where is the `DEFINER = user` clause placed?",
+              "options": [
+                "After the WHERE clause",
+                "Between CREATE and VIEW",
+                "At the very end after WITH CHECK OPTION",
+                "Inside the SELECT column list"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l3-q8",
+              "question": "Why might a database administrator set `DEFINER` to a specific administrative account when using `SQL SECURITY DEFINER`?",
+              "options": [
+                "So anyone invoking the view executes it with that specific account's permissions rather than the creator's",
+                "To make the view invisible in SHOW TABLES",
+                "To allow temporary tables inside the view",
+                "To enable derived tables in the FROM clause"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l3-q9",
+              "question": "What warning code is returned when the specified DEFINER user is not registered in MySQL?",
+              "options": [
+                "1050",
+                "1051",
+                "1369",
+                "1449"
+              ],
+              "correctIndex": 3,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l3-q10",
+              "question": "Who is allowed to `ALTER` an existing view in MySQL?",
+              "options": [
+                "Any user with SELECT privilege on the view",
+                "Only the view's definer or a user with the SUPER privilege",
+                "Only root@localhost",
+                "Only the user who created the base table"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m4-l4",
+          "title": "Abstraction and simplification",
+          "questions": [
+            {
+              "id": "m4-l4-q1",
+              "question": "What is a major benefit of using views for end-users and procedural programmers?",
+              "options": [
+                "Views permanently store cached copies of all table data",
+                "Views abstract and simplify complex multi-table joins into a simple `SELECT * FROM view_name` query",
+                "Views automatically create missing indexes on base tables",
+                "Views bypass SQL syntax checking"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l4-q2",
+              "question": "What is the potential performance downside of simplifying a 4-table join into a view?",
+              "options": [
+                "Users may assume it is a simple single-table scan, when in reality MySQL dynamically executes the expensive 4-table join every time",
+                "Views cannot be queried more than once per minute",
+                "MySQL converts views into CSV files on disk",
+                "Joins inside views cannot use primary keys"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l4-q3",
+              "question": "Which MySQL view algorithm processes a query by merging the outer query directly with the view's SELECT definition?",
+              "options": [
+                "MERGE",
+                "TEMPTABLE",
+                "MATERIALIZE",
+                "CACHE"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l4-q4",
+              "question": "Which view algorithm processes the view first and stores its output in a temporary table before running the outer query?",
+              "options": [
+                "MERGE",
+                "TEMPTABLE",
+                "UNDEFINED",
+                "INLINE"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l4-q5",
+              "question": "What is the default `ALGORITHM` setting when creating a view in MySQL?",
+              "options": [
+                "ALGORITHM=MERGE",
+                "ALGORITHM=TEMPTABLE",
+                "ALGORITHM=UNDEFINED",
+                "ALGORITHM=AUTO"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l4-q6",
+              "question": "What happens if you specify `ALGORITHM=MERGE` for a view whose query can only be processed using `TEMPTABLE`?",
+              "options": [
+                "MySQL throws a fatal error and refuses to create the view",
+                "MySQL issues a warning and saves the view as `ALGORITHM=UNDEFINED`",
+                "MySQL strips the GROUP BY clause automatically",
+                "MySQL switches the table engine to MyISAM"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l4-q7",
+              "question": "How can you simulate check constraints in MySQL using a view?",
+              "options": [
+                "By adding `WITH CHECK OPTION` to the view definition",
+                "By using `CHECK CONSTRAINT` inside the view's SELECT list",
+                "By setting `ALGORITHM=TEMPTABLE`",
+                "By using `SQL SECURITY INVOKER`"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l4-q8",
+              "question": "What happens when you execute an `UPDATE` on a view with `WITH CHECK OPTION` that violates the view's `WHERE` clause?",
+              "options": [
+                "The update succeeds on the base table and the row disappears from the view",
+                "MySQL rejects the update with ERROR 1369: CHECK OPTION failed",
+                "MySQL modifies the WHERE clause automatically",
+                "The row is deleted from the base table"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l4-q9",
+              "question": "When a view references another view and `WITH CHECK OPTION` is used without specifying LOCAL or CASCADED, what is the default behavior?",
+              "options": [
+                "WITH LOCAL CHECK OPTION (checks only the current view)",
+                "WITH CASCADED CHECK OPTION (checks all filters against all underlying views)",
+                "No checks are performed on underlying views",
+                "An error is thrown"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l4-q10",
+              "question": "Why are views always dynamic in MySQL?",
+              "options": [
+                "Their results are not materialized into a permanent structure; they are recomputed when queried (unless query_cache applies)",
+                "Their column names change automatically every hour",
+                "They are stored in RAM only and lost on reboot",
+                "They only support real-time replication"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m4-l5",
+          "title": "Updatable views",
+          "questions": [
+            {
+              "id": "m4-l5-q1",
+              "question": "Which INFORMATION_SCHEMA table and column can you query to check whether a view is marked as updatable?",
+              "options": [
+                "INFORMATION_SCHEMA.VIEWS -> IS_UPDATABLE",
+                "INFORMATION_SCHEMA.TABLES -> UPDATE_FLAG",
+                "INFORMATION_SCHEMA.COLUMNS -> WRITABLE",
+                "INFORMATION_SCHEMA.ROUTINES -> CAN_MODIFY"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l5-q2",
+              "question": "For a view to allow `INSERT`, `UPDATE`, and `DELETE` operations, what relationship must exist between the base table rows and the analogous view rows?",
+              "options": [
+                "A many-to-many relationship",
+                "A one-to-one relationship",
+                "A Cartesian product",
+                "A parent-child hierarchy"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l5-q3",
+              "question": "Which of the following features in a view definition makes the view NON-updatable?",
+              "options": [
+                "A simple WHERE clause",
+                "Aggregations (COUNT, SUM, MIN, MAX), GROUP BY, DISTINCT, UNION, or ALGORITHM=TEMPTABLE",
+                "A column alias",
+                "A primary key column"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l5-q4",
+              "question": "Which additional condition makes a view non-insertable (`INSERT` not allowed)?",
+              "options": [
+                "The view uses calculated fields, duplicate field names, or omits base table fields that have no default values",
+                "The view uses `SQL SECURITY DEFINER`",
+                "The view has a `WITH CHECK OPTION`",
+                "The view references a table with a foreign key"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l5-q5",
+              "question": "If a view is defined with `SQL SECURITY INVOKER` and the user invoking it lacks update privileges on the underlying base table, can the user run `UPDATE` on the view?",
+              "options": [
+                "Yes, views always bypass base table permissions",
+                "No, they will not be allowed to use UPDATE, INSERT, or DELETE on the view",
+                "Yes, but only for DELETE statements",
+                "Only if the view uses ALGORITHM=MERGE"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l5-q6",
+              "question": "In the `staff_list` address update problem (Tables 4.1-4.3), what logical error occurred when Benjamin updated Mike Hillyer's address through the view?",
+              "options": [
+                "It changed the address text for `address_id=3` in the `address` table, unintentionally altering Rachel Cosloy's address as well",
+                "It deleted Mike Hillyer from the `staff` table",
+                "It caused a deadlock in MySQL",
+                "It threw ERROR 1369"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l5-q7",
+              "question": "When changing a view definition using `ALTER VIEW`, what must always be included in the statement?",
+              "options": [
+                "The `SELECT` statement that defines the view, even if it is not being modified",
+                "The `DROP VIEW` command first",
+                "A `CHECK TABLE` command",
+                "A `GRANT` statement"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l5-q8",
+              "question": "In statement-based replication, what is written to the binary log for views?",
+              "options": [
+                "The CREATE VIEW, ALTER VIEW, and DROP VIEW statements",
+                "Nothing; views are never replicated",
+                "Only SELECT queries against the view",
+                "Temporary table snapshots"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l5-q9",
+              "question": "How do the `replicate-do-table` and `replicate-ignore-table` options apply to views?",
+              "options": [
+                "They match the object (view) name only, even if the view references a matching base table name",
+                "They only apply to base tables and ignore views completely",
+                "They automatically replicate any view referencing a matched table",
+                "They require ALGORITHM=TEMPTABLE"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m4-l5-q10",
+              "question": "When Benjamin updated Mike Hillyer's address through the `staff_list` view, did MySQL emit any warning or error about the logical error affecting Rachel Cosloy?",
+              "options": [
+                "Yes, Warning 1449",
+                "No, updating the view generated no warning or error despite producing incorrect results",
+                "Yes, ERROR 1050",
+                "Yes, it rolled back the transaction automatically"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

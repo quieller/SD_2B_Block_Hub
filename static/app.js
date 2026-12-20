@@ -82,6 +82,8 @@ let arenaTickTimer = null;
 let soloState = null;
 let quizFolderCourse = null;
 let quizFolderModule = null;
+let arenaPickerCourse = "ALL";
+let arenaPickerQuery = "";
 
 function setQuizFocusLocked(locked) {
   document.body.classList.toggle("quiz-focus-locked", locked);
@@ -403,15 +405,18 @@ function showTab(tab) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+function isGemCourse(raw) {
+  const s = String(raw || "").trim().replace(/^#\d+\s*-\s*/i, "");
+  return /^GEM\b/i.test(s);
+}
+
 function getSubjectCode(raw) {
   const s = String(raw || "").trim();
   if (!s) return "General";
-  // Extract code like "IT 2206", "PE 4", "GEM" from "#673 - IT 2206 (Database Management System)"
+  // Extract code like "IT 2206", "PE 4" from "#673 - IT 2206 (Database Management System)"
   const stripped = s.replace(/^#\d+\s*-\s*/i, "");
   const m = stripped.match(/^([A-Za-z]{2,}\s*\d+[A-Za-z0-9]*)/);
   if (m) return m[1].replace(/\s+/g, " ").toUpperCase();
-  const mWord = stripped.match(/^([A-Za-z]{2,})\b/);
-  if (mWord && mWord[1].toUpperCase() === "GEM") return "GEM";
   return stripped.replace(/\s*\(.+\)\s*$/, "").trim() || "General";
 }
 
@@ -470,6 +475,7 @@ function renderTaskCard(t, idx, compactSubject = false) {
 
 function renderTasks() {
   const tasks = (cache.tasks || []).filter((t) => {
+    if (isGemCourse(t.course_code)) return false;
     if (currentFilter === "all") return true;
     const kind = String(t.kind || "task").toLowerCase();
     return currentFilter === "announcement" ? kind === "announcement" : kind !== "announcement";
@@ -492,7 +498,9 @@ function renderTasks() {
 function buildSubjectsData() {
   const map = new Map();
   const ensure = (rawCode, rawName = "", prof = "") => {
+    if (isGemCourse(rawCode)) return null;
     const code = getSubjectCode(rawCode);
+    if (isGemCourse(code)) return null;
     if (!map.has(code)) {
       map.set(code, { code, name: "", professor: "", tasks: [], quizzes: [], modules: [], schedule: [] });
     }
@@ -503,10 +511,10 @@ function buildSubjectsData() {
     return entry;
   };
 
-  (cache.schedule || []).forEach((s) => ensure(s.course_code, s.course_name, s.professor_name).schedule.push(s));
-  (cache.tasks || []).forEach((t) => ensure(t.course_code, "", "").tasks.push(t));
-  (cache.quizzes || []).forEach((q) => ensure(q.course_code, "", "").quizzes.push(q));
-  (cache.modules || []).forEach((m) => ensure(m.course_code, "", "").modules.push(m));
+  (cache.schedule || []).forEach((s) => { const e = ensure(s.course_code, s.course_name, s.professor_name); if (e) e.schedule.push(s); });
+  (cache.tasks || []).forEach((t) => { const e = ensure(t.course_code, "", ""); if (e) e.tasks.push(t); });
+  (cache.quizzes || []).forEach((q) => { const e = ensure(q.course_code, "", ""); if (e) e.quizzes.push(q); });
+  (cache.modules || []).forEach((m) => { const e = ensure(m.course_code, "", ""); if (e) e.modules.push(m); });
 
   return [...map.values()].sort((a, b) => a.code.localeCompare(b.code));
 }
@@ -631,7 +639,7 @@ function renderSubjects() {
 }
 
 function renderSchedule() {
-  const list = cache.schedule || [];
+  const list = (cache.schedule || []).filter((s) => !isGemCourse(s.course_code));
   const el = document.getElementById("schedule-list");
   if (!list.length) {
     el.innerHTML = `<div class="empty-state">No schedule synced yet.</div>`;
@@ -680,13 +688,13 @@ function renderSchedule() {
 }
 
 function renderModules() {
-  const modules = cache.modules || [];
+  const modules = (cache.modules || []).filter((m) => !isGemCourse(m.course_code));
   const countEl = document.getElementById("modules-count");
   if (countEl) countEl.textContent = `${modules.length} file${modules.length === 1 ? "" : "s"}`;
 
   const el = document.getElementById("modules-list");
   if (!modules.length) {
-    el.innerHTML = `<div class="empty-state">No modules uploaded yet.</div>`;
+    el.innerHTML = `<div class="empty-state">No modules available yet.</div>`;
     return;
   }
 
@@ -746,26 +754,133 @@ function renderQuizStageCard(q, idx, showCourse = true) {
   </article>`;
 }
 
+function getAvailableQuizzes() {
+  return (cache.quizzes || []).filter((q) => !isGemCourse(q.course_code));
+}
+
+function updateArenaQuizPickerTrigger() {
+  const quizzes = getAvailableQuizzes();
+  const hiddenInput = document.getElementById("arena-quiz-select");
+  const triggerBtn = document.getElementById("arena-quiz-picker-btn");
+  const badgeEl = document.getElementById("arena-quiz-picker-badge");
+  const titleEl = document.getElementById("arena-quiz-picker-title");
+  const metaEl = document.getElementById("arena-quiz-picker-meta");
+  if (!hiddenInput || !triggerBtn || !titleEl) return;
+
+  if (!quizzes.length) {
+    hiddenInput.value = "";
+    if (badgeEl) badgeEl.classList.add("hidden");
+    titleEl.textContent = "No quizzes yet";
+    if (metaEl) metaEl.textContent = "Create a quiz first to host a match.";
+    triggerBtn.disabled = true;
+    return;
+  }
+
+  triggerBtn.disabled = false;
+  let selected = quizzes.find((q) => q.id === hiddenInput.value);
+  if (!selected) {
+    selected = quizzes[0];
+    hiddenInput.value = selected.id;
+  }
+  const course = String(selected.course_code || "SD-2B").trim() || "SD-2B";
+  const qCount = (selected.questions || []).length;
+  const parsed = parseQuizModule(selected.title);
+  if (badgeEl) {
+    badgeEl.textContent = course;
+    badgeEl.classList.remove("hidden");
+  }
+  titleEl.textContent = parsed.shortTitle || selected.title;
+  if (metaEl) {
+    metaEl.textContent = [parsed.modLabel, `${qCount} Q${qCount === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+  }
+}
+
+function renderArenaQuizPickerModal() {
+  const chipsEl = document.getElementById("arena-quiz-chips");
+  const optionsEl = document.getElementById("arena-quiz-options");
+  const hiddenInput = document.getElementById("arena-quiz-select");
+  if (!chipsEl || !optionsEl || !hiddenInput) return;
+
+  const quizzes = getAvailableQuizzes();
+  const courses = [...new Set(quizzes.map((q) => String(q.course_code || "SD-2B").trim() || "SD-2B"))].sort((a, b) =>
+    a.localeCompare(b)
+  );
+  if (arenaPickerCourse !== "ALL" && !courses.includes(arenaPickerCourse)) arenaPickerCourse = "ALL";
+
+  chipsEl.innerHTML = [`ALL`, ...courses]
+    .map((c) => {
+      const label = c === "ALL" ? "All" : c;
+      const active = arenaPickerCourse === c;
+      return `<button type="button" class="chip ${active ? "active" : ""}" data-picker-course="${escapeHtml(c)}">${escapeHtml(label)}</button>`;
+    })
+    .join("");
+
+  const query = arenaPickerQuery.trim().toLowerCase();
+  const filtered = quizzes.filter((q) => {
+    const course = String(q.course_code || "SD-2B").trim() || "SD-2B";
+    if (arenaPickerCourse !== "ALL" && course !== arenaPickerCourse) return false;
+    if (!query) return true;
+    return `${course} ${q.title}`.toLowerCase().includes(query);
+  });
+
+  if (!filtered.length) {
+    optionsEl.innerHTML = `<div class="empty-state" style="margin:6px 0;">No matching quizzes found.</div>`;
+    return;
+  }
+
+  optionsEl.innerHTML = filtered
+    .map((q) => {
+      const course = String(q.course_code || "SD-2B").trim() || "SD-2B";
+      const parsed = parseQuizModule(q.title);
+      const qCount = (q.questions || []).length;
+      const isSelected = hiddenInput.value === q.id;
+      const subParts = [parsed.modLabel, `${qCount} Q${qCount === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+      return `<button type="button" class="quiz-picker-option ${isSelected ? "selected" : ""}" role="option" aria-selected="${isSelected}" data-select-arena-quiz="${escapeHtml(q.id)}">
+        <div class="quiz-picker-opt-body">
+          <div class="quiz-picker-opt-top">
+            <span class="pill pill-ann">${escapeHtml(course)}</span>
+            <span class="meta count-label">${escapeHtml(subParts)}</span>
+          </div>
+          <div class="quiz-picker-opt-title">${escapeHtml(parsed.shortTitle || q.title)}</div>
+        </div>
+        <span class="quiz-picker-check" aria-hidden="true">${isSelected ? "✓" : ""}</span>
+      </button>`;
+    })
+    .join("");
+}
+
+function openArenaQuizPicker() {
+  const modal = document.getElementById("arena-quiz-modal");
+  const triggerBtn = document.getElementById("arena-quiz-picker-btn");
+  const searchInput = document.getElementById("arena-quiz-search");
+  if (!modal || !getAvailableQuizzes().length) return;
+  arenaPickerQuery = "";
+  if (searchInput) searchInput.value = "";
+  renderArenaQuizPickerModal();
+  modal.classList.remove("hidden");
+  if (triggerBtn) triggerBtn.setAttribute("aria-expanded", "true");
+  document.body.classList.add("modal-open");
+}
+
+function closeArenaQuizPicker() {
+  const modal = document.getElementById("arena-quiz-modal");
+  const triggerBtn = document.getElementById("arena-quiz-picker-btn");
+  if (!modal || modal.classList.contains("hidden")) return;
+  modal.classList.add("hidden");
+  if (triggerBtn) triggerBtn.setAttribute("aria-expanded", "false");
+  document.body.classList.remove("modal-open");
+}
+
 function renderQuizzes() {
-  const quizzes = cache.quizzes || [];
+  const quizzes = getAvailableQuizzes();
   const qCountEl = document.getElementById("quizzes-count");
   const breadcrumbEl = document.getElementById("quiz-breadcrumb");
   const listEl = document.getElementById("quizzes-list");
 
-  // Populate Arena quiz selector & Leaderboard filter while preserving selection
-  const arenaSelect = document.getElementById("arena-quiz-select");
-  if (arenaSelect) {
-    const prev = arenaSelect.value;
-    arenaSelect.innerHTML = quizzes.length
-      ? quizzes
-          .map(
-            (q) =>
-              `<option value="${escapeHtml(q.id)}">${escapeHtml(q.course_code || "SD-2B")} — ${escapeHtml(q.title)} (${(q.questions || []).length}Q)</option>`
-          )
-          .join("")
-      : `<option value="">No quizzes yet</option>`;
-    if (prev && quizzes.some((q) => q.id === prev)) arenaSelect.value = prev;
-  }
+  // Update custom Arena quiz picker trigger & Leaderboard filter
+  updateArenaQuizPickerTrigger();
+  const arenaModal = document.getElementById("arena-quiz-modal");
+  if (arenaModal && !arenaModal.classList.contains("hidden")) renderArenaQuizPickerModal();
 
   const lbFilter = document.getElementById("leaderboard-filter");
   if (lbFilter) {
@@ -812,7 +927,7 @@ function renderQuizzes() {
         const subInfo = modSet.size
           ? `${modSet.size} module${modSet.size === 1 ? "" : "s"} · ${items.length} quiz${items.length === 1 ? "" : "zes"}`
           : `${items.length} quiz${items.length === 1 ? "" : "zes"} · ${totalQs} Qs`;
-        return `<button type="button" class="folder-card card-animate" style="--i:${idx}" data-open-quiz-course="${escapeHtml(course)}">
+        return `<div class="folder-card card-animate" role="button" tabindex="0" style="--i:${idx}" data-open-quiz-course="${escapeHtml(course)}">
           <div class="folder-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4.1l2 2h6.9A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
           </div>
@@ -820,8 +935,9 @@ function renderQuizzes() {
             <div class="folder-title">${escapeHtml(course)}</div>
             <div class="folder-meta">${escapeHtml(subInfo)}</div>
           </div>
+          ${isAdmin ? `<button type="button" class="admin-delete-btn folder-delete-btn" data-admin-delete="quiz-folder" data-id="${escapeHtml(course)}">Delete Folder</button>` : ""}
           <span class="folder-arrow" aria-hidden="true">›</span>
-        </button>`;
+        </div>`;
       })
       .join("");
   } else {
@@ -861,7 +977,7 @@ function renderQuizzes() {
         .map((mk, idx) => {
           const entry = modMap.get(mk);
           const totalQs = entry.items.reduce((sum, q) => sum + (q.questions || []).length, 0);
-          return `<button type="button" class="folder-card folder-sub card-animate" style="--i:${idx}" data-open-quiz-module="${escapeHtml(mk)}">
+          return `<div class="folder-card folder-sub card-animate" role="button" tabindex="0" style="--i:${idx}" data-open-quiz-module="${escapeHtml(mk)}">
             <div class="folder-icon folder-icon-sub" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4.1l2 2h6.9A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
             </div>
@@ -869,8 +985,9 @@ function renderQuizzes() {
               <div class="folder-title">${escapeHtml(entry.label)}</div>
               <div class="folder-meta">${entry.items.length} lesson${entry.items.length === 1 ? "" : "s"} · ${totalQs} Qs</div>
             </div>
+            ${isAdmin ? `<button type="button" class="admin-delete-btn folder-delete-btn" data-admin-delete="quiz-module" data-id="${escapeHtml(quizFolderCourse)}" data-module="${escapeHtml(mk)}" data-label="${escapeHtml(entry.label)}">Delete Folder</button>` : ""}
             <span class="folder-arrow" aria-hidden="true">›</span>
-          </button>`;
+          </div>`;
         })
         .join("");
       const ungroupedHtml = ungrouped.map((q, idx) => renderQuizStageCard(q, idx, false)).join("");
@@ -1515,69 +1632,60 @@ async function handleAdminLogout() {
   toast("Admin mode locked.");
 }
 
-async function handleAdminDelete(kind, id) {
+async function handleAdminDelete(kind, id, extra = {}) {
   if (!isAdmin || !id) return;
-  if (!confirm(`Delete this ${kind}? This cannot be undone.`)) return;
-  const endpoint =
-    kind === "task"
-      ? `/api/admin/tasks/${encodeURIComponent(id)}`
-      : kind === "module"
-      ? `/api/admin/modules/${encodeURIComponent(id)}`
-      : `/api/admin/quizzes/${encodeURIComponent(id)}`;
+  let endpoint = "";
+  let fetchOpts = { method: "DELETE" };
+  let confirmMsg = `Delete this ${kind}? This cannot be undone.`;
+  let successMsg = `${kind[0].toUpperCase()}${kind.slice(1)} deleted.`;
+
+  if (kind === "quiz-folder") {
+    confirmMsg = `Delete the entire "${id}" quiz folder and all its quizzes? This cannot be undone.`;
+    endpoint = "/api/admin/quiz-folders";
+    fetchOpts = {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ course_code: id }),
+    };
+    successMsg = `Folder "${id}" deleted.`;
+  } else if (kind === "quiz-module") {
+    const label = extra.label || extra.module || "module";
+    confirmMsg = `Delete "${label}" inside "${id}" and all its quizzes? This cannot be undone.`;
+    endpoint = "/api/admin/quiz-folders";
+    fetchOpts = {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ course_code: id, module_prefix: extra.module }),
+    };
+    successMsg = `${label} deleted.`;
+  } else {
+    endpoint =
+      kind === "task"
+        ? `/api/admin/tasks/${encodeURIComponent(id)}`
+        : kind === "module"
+        ? `/api/admin/modules/${encodeURIComponent(id)}`
+        : `/api/admin/quizzes/${encodeURIComponent(id)}`;
+  }
+
+  if (!confirm(confirmMsg)) return;
   try {
-    const res = await fetch(endpoint, { method: "DELETE" });
+    const res = await fetch(endpoint, fetchOpts);
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       toast(data.error || "Delete failed.", true);
       return;
     }
-    toast(`${kind[0].toUpperCase()}${kind.slice(1)} deleted.`);
+    if (kind === "quiz-folder" && quizFolderCourse === id) {
+      quizFolderCourse = null;
+      quizFolderModule = null;
+    } else if (kind === "quiz-module" && quizFolderModule === extra.module) {
+      quizFolderModule = null;
+    }
+    toast(successMsg);
     await fetchAdminStats();
     await syncNow(false);
   } catch (_) {
     toast("Delete failed. Check your connection.", true);
-  }
-}
-
-async function uploadModule() {
-  const fileInput = document.getElementById("module-file");
-  const titleInput = document.getElementById("module-title");
-  const courseInput = document.getElementById("module-course");
-  const btn = document.getElementById("upload-btn");
-
-  if (!navigator.onLine) {
-    toast("You must be online to upload a module.", true);
-    return;
-  }
-  if (!fileInput.files.length) {
-    toast("Select a file to upload.", true);
-    return;
-  }
-
-  const fd = new FormData();
-  fd.append("file", fileInput.files[0]);
-  fd.append("title", titleInput.value.trim() || fileInput.files[0].name);
-  fd.append("course_code", courseInput.value.trim() || "SD-2B");
-
-  btn.disabled = true;
-  btn.textContent = "Uploading...";
-  try {
-    const res = await fetch("/api/modules/upload", { method: "POST", body: fd });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      toast(data.error || "Upload failed.", true);
-      return;
-    }
-    fileInput.value = "";
-    titleInput.value = "";
-    toast("Module uploaded successfully.");
-    await syncNow();
-  } catch (err) {
-    console.warn("Upload failed:", err);
-    toast("Upload failed. Check your connection.", true);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Upload Module";
   }
 }
 
@@ -2075,7 +2183,6 @@ function bindEvents() {
 
   document.getElementById("sync-btn").addEventListener("click", () => syncNow(true));
   document.getElementById("header-sync-btn").addEventListener("click", () => syncNow(true));
-  document.getElementById("upload-btn").addEventListener("click", uploadModule);
   document.getElementById("add-question-btn").addEventListener("click", addDraftQuestion);
   document.getElementById("save-quiz-btn").addEventListener("click", saveQuizBuilder);
   document.getElementById("save-name-btn").addEventListener("click", saveName);
@@ -2088,6 +2195,34 @@ function bindEvents() {
   document.getElementById("admin-logout-btn").addEventListener("click", handleAdminLogout);
   document.getElementById("arena-create-btn").addEventListener("click", () => createArenaRoom());
   document.getElementById("arena-join-btn").addEventListener("click", joinArenaRoom);
+  document.getElementById("arena-quiz-picker-btn").addEventListener("click", openArenaQuizPicker);
+  document.getElementById("arena-quiz-modal-close").addEventListener("click", closeArenaQuizPicker);
+  document.getElementById("arena-quiz-search").addEventListener("input", (e) => {
+    arenaPickerQuery = e.target.value;
+    renderArenaQuizPickerModal();
+  });
+  document.getElementById("arena-quiz-modal").addEventListener("click", (e) => {
+    if (e.target.closest("[data-close-quiz-picker]")) {
+      closeArenaQuizPicker();
+      return;
+    }
+    const chip = e.target.closest("[data-picker-course]");
+    if (chip) {
+      arenaPickerCourse = chip.dataset.pickerCourse;
+      renderArenaQuizPickerModal();
+      return;
+    }
+    const opt = e.target.closest("[data-select-arena-quiz]");
+    if (opt) {
+      const hiddenInput = document.getElementById("arena-quiz-select");
+      if (hiddenInput) hiddenInput.value = opt.dataset.selectArenaQuiz;
+      updateArenaQuizPickerTrigger();
+      closeArenaQuizPicker();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeArenaQuizPicker();
+  });
   document.getElementById("leaderboard-filter").addEventListener("change", (e) => {
     leaderboardQuizFilter = e.target.value;
     fetchLeaderboard(leaderboardQuizFilter);
@@ -2096,7 +2231,11 @@ function bindEvents() {
   document.addEventListener("click", (e) => {
     const delBtn = e.target.closest(".admin-delete-btn");
     if (delBtn) {
-      handleAdminDelete(delBtn.dataset.adminDelete, delBtn.dataset.id);
+      e.stopPropagation();
+      handleAdminDelete(delBtn.dataset.adminDelete, delBtn.dataset.id, {
+        module: delBtn.dataset.module,
+        label: delBtn.dataset.label,
+      });
       return;
     }
 
@@ -2142,6 +2281,7 @@ function bindEvents() {
   document.getElementById("open-create-quiz-btn").addEventListener("click", () => showTab("quiz-create"));
   document.getElementById("back-from-create-btn").addEventListener("click", () => showTab("quizzes"));
   document.getElementById("quizzes-list").addEventListener("click", (e) => {
+    if (e.target.closest(".admin-delete-btn")) return;
     const courseBtn = e.target.closest("[data-open-quiz-course]");
     if (courseBtn) {
       quizFolderCourse = courseBtn.dataset.openQuizCourse;
@@ -2162,6 +2302,25 @@ function bindEvents() {
     }
     const hostBtn = e.target.closest(".host-stage-btn");
     if (hostBtn) createArenaRoom(hostBtn.dataset.hostQuizId);
+  });
+
+  document.getElementById("quizzes-list").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    if (e.target.closest(".admin-delete-btn")) return;
+    const courseBtn = e.target.closest("[data-open-quiz-course]");
+    if (courseBtn) {
+      e.preventDefault();
+      quizFolderCourse = courseBtn.dataset.openQuizCourse;
+      quizFolderModule = null;
+      renderQuizzes();
+      return;
+    }
+    const modBtn = e.target.closest("[data-open-quiz-module]");
+    if (modBtn) {
+      e.preventDefault();
+      quizFolderModule = modBtn.dataset.openQuizModule;
+      renderQuizzes();
+    }
   });
 
   document.getElementById("quiz-breadcrumb").addEventListener("click", (e) => {

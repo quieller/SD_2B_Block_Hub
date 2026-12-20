@@ -1,0 +1,1032 @@
+{
+  "course_code": "IT 2208 (Quanti)",
+  "title": "Quantitative Methods (incl. Modeling and Simulation) Reviewer",
+  "modules": [
+    {
+      "moduleId": 1,
+      "title": "Introduction to Quantitative Analysis",
+      "lessons": [
+        {
+          "lessonId": "m1-l1",
+          "title": "What is Quantitative Analysis?",
+          "questions": [
+            {
+              "id": "m1-l1-q1",
+              "question": "What is quantitative analysis?",
+              "options": [
+                "The systematic process of collecting, analyzing, and interpreting numerical data to understand patterns, relationships, and performance",
+                "The process of making business decisions based purely on intuition, experience, and trial-and-error",
+                "The subjective evaluation of customer opinions without using measurable metrics",
+                "The study of qualitative interviews to replace mathematical modeling"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q2",
+              "question": "Which book by Bueno and Fowler (2021) is cited as the basis for the principles of quantitative analysis in Lesson 1?",
+              "options": [
+                "Thinking Clearly with Data: A Guide to Quantitative Reasoning and Analysis",
+                "Quantitative Analysis for Management",
+                "Principles of Data Science",
+                "Statistics for Information Technology"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q3",
+              "question": "In earlier decision-making practices before quantitative analysis became widespread, what did individuals and organizations often rely on?",
+              "options": [
+                "Automated machine learning models",
+                "Experience, intuition, or trial-and-error",
+                "Cloud-based data mining pipelines",
+                "Real-time server telemetry"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q4",
+              "question": "What is the primary role of a quantitative analyst?",
+              "options": [
+                "To eliminate the need for historical data",
+                "To model situations using numerical values and apply appropriate analytical techniques to draw meaningful conclusions",
+                "To design graphical user interfaces for mobile apps",
+                "To manage employee schedules manually"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q5",
+              "question": "Which of the following is NOT listed as a reason why we need quantitative analysis?",
+              "options": [
+                "To make better decisions",
+                "To predict future outcomes",
+                "To evaluate the performance of systems",
+                "To rely solely on guesswork during uncertainty"
+              ],
+              "correctIndex": 3,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q6",
+              "question": "How can a website apply quantitative analysis to estimate tomorrow's visitor count?",
+              "options": [
+                "By using historical data to predict traffic instead of guessing",
+                "By asking developers to guess the peak hour",
+                "By ignoring past server logs",
+                "By randomly doubling today's count"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q7",
+              "question": "If a mobile app developer wants to identify which feature slows down an app, what can quantitative analysis measure?",
+              "options": [
+                "User color preferences",
+                "Load times and response times",
+                "Team morale",
+                "Marketing slogan appeal"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q8",
+              "question": "When an AI system is trained to detect spam emails, which metrics do quantitative methods help measure?",
+              "options": [
+                "Font size, color, and layout",
+                "Accuracy, precision, and recall",
+                "Server room temperature and humidity",
+                "Developer typing speed"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q9",
+              "question": "Which of the following are listed as common quantitative analysis techniques in Lesson 1?",
+              "options": [
+                "Brainstorming, role-playing, and surveys",
+                "Regression analysis, forecasting methods, and optimization models",
+                "Wireframing, prototyping, and user interviews",
+                "Copywriting, branding, and storytelling"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l1-q10",
+              "question": "How does quantitative analysis support strategic decisions in IT?",
+              "options": [
+                "By transforming raw data into meaningful insights for effective problem solving",
+                "By replacing all databases with spreadsheets",
+                "By avoiding measurable performance metrics",
+                "By keeping data unstructured and unanalyzed"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l2",
+          "title": "Quantitative Analysis Techniques",
+          "questions": [
+            {
+              "id": "m1-l2-q1",
+              "question": "What are the three main quantitative analysis techniques introduced in Module 1, Lesson 2?",
+              "options": [
+                "Regression Analysis, Linear Programming, and Data Mining",
+                "Confidence Intervals, Hypothesis Testing, and Sampling",
+                "Moving Averages, Exponential Smoothing, and Trend Analysis",
+                "Descriptive Statistics, Inferential Statistics, and Univariate Analysis"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q2",
+              "question": "In regression analysis, what is the dependent variable (Y)?",
+              "options": [
+                "The outcome or result you want to predict",
+                "The factor or input that influences the outcome",
+                "The constant slope of the regression line",
+                "The total number of data points"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q3",
+              "question": "Which type of regression is used when the dependent variable is categorical (e.g., Yes/No, True/False)?",
+              "options": [
+                "Simple Linear Regression",
+                "Multiple Linear Regression",
+                "Logistic Regression",
+                "Exponential Regression"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q4",
+              "question": "In the server response time example (Y = 66 + 4.6X), what is the predicted response time when there are 60 users on the server?",
+              "options": [
+                "276 ms",
+                "300 ms",
+                "342 ms",
+                "366 ms"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q5",
+              "question": "What are the three key parts of a Linear Programming (LP) model?",
+              "options": [
+                "Mean, Median, and Mode",
+                "Objective Function, Constraints, and Decision Variables",
+                "Null Hypothesis, Alternative Hypothesis, and Test Statistic",
+                "Trend, Seasonality, and Irregular Variations"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q6",
+              "question": "In Linear Programming terminology, what is the 'feasible region'?",
+              "options": [
+                "The single point that yields the highest profit",
+                "The set of all possible solutions that satisfy all constraints",
+                "The area outside the non-negativity restriction",
+                "The equation representing the goal to maximize or minimize"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q7",
+              "question": "When is the graphical method used to solve a Linear Programming problem?",
+              "options": [
+                "When there are only two decision variables",
+                "When there are more than five constraints",
+                "When the objective function is non-linear",
+                "When decision variables are negative"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q8",
+              "question": "Which data mining task assigns data into predefined categories or classes using supervised learning?",
+              "options": [
+                "Clustering",
+                "Classification",
+                "Association Rules",
+                "Summarization"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q9",
+              "question": "How does clustering differ from classification in data mining?",
+              "options": [
+                "Clustering uses predefined classes and labeled data",
+                "Clustering does not use predefined classes and belongs to unsupervised learning",
+                "Clustering can only predict continuous values like salary",
+                "Clustering requires a time sequence of events"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l2-q10",
+              "question": "Which data mining task identifies patterns that occur in a specific order over time, such as a user logging in, viewing products, and then purchasing?",
+              "options": [
+                "Association Rules",
+                "Sequence Discovery (Sequential Pattern Mining)",
+                "Summarization",
+                "Classification"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l3",
+          "title": "Applications of Quantitative Analysis",
+          "questions": [
+            {
+              "id": "m1-l3-q1",
+              "question": "What is it called when organizations must make important decisions even when complete information is not available?",
+              "options": [
+                "Decision-making under uncertainty",
+                "Deterministic optimization",
+                "Linear regression",
+                "Univariate analysis"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q2",
+              "question": "In project management, why is quantitative analysis important?",
+              "options": [
+                "Resources like time, money, people, and equipment are limited, and delays can increase costs",
+                "Projects never require task ordering",
+                "Quantitative analysis removes the need for project managers",
+                "It eliminates all project risks automatically"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q3",
+              "question": "What does production planning focus on?",
+              "options": [
+                "Selecting advertising platforms on social media",
+                "Deciding what to produce, how much to produce, and when to produce it",
+                "Calculating employee GPA",
+                "Evaluating server crash logs"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q4",
+              "question": "In marketing, how can quantitative analysis help with advertising across social media, TV, and radio?",
+              "options": [
+                "By identifying which platform gives the highest return so budget can be allocated effectively",
+                "By eliminating all advertising expenses",
+                "By designing ad graphics automatically",
+                "By ignoring customer response data"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q5",
+              "question": "Which quantitative analysis method is explicitly listed under Finance and Accounting?",
+              "options": [
+                "Market Basket Analysis",
+                "Discounted Cash Flow (DCF) analysis",
+                "Sequence Discovery",
+                "Task scheduling"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q6",
+              "question": "In purchasing and inventory management, what two extremes does quantitative analysis help a grocery store avoid?",
+              "options": [
+                "Running out of products (shortages) and holding excess stock (spoilage/high storage costs)",
+                "Hiring too many managers and raising prices too quickly",
+                "Using Excel and using databases",
+                "Over-advertising and under-pricing"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q7",
+              "question": "Which of the following is NOT one of the five major applications of quantitative analysis covered in Lesson 3?",
+              "options": [
+                "Project Management",
+                "Production Planning",
+                "Marketing",
+                "Graphic Design"
+              ],
+              "correctIndex": 3,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q8",
+              "question": "How is quantitative analysis used in production planning when choosing a new factory location?",
+              "options": [
+                "By comparing options using data on costs, labor availability, and transportation expenses",
+                "By picking the location closest to the CEO's home",
+                "By relying solely on intuition",
+                "By ignoring transportation expenses"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q9",
+              "question": "What is the purpose of demand forecasting and inventory level optimization in inventory management?",
+              "options": [
+                "To ensure enough products are available while minimizing storage costs and wastage",
+                "To permanently stop ordering goods",
+                "To maximize warehouse storage fees",
+                "To eliminate customer demand"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m1-l3-q10",
+              "question": "Why do modern businesses rely on data and quantitative analysis in addition to experience?",
+              "options": [
+                "To predict trends, allocate resources properly, manage risks, and improve overall performance",
+                "To make decisions slower and more uncertain",
+                "To replace all computers with paper logs",
+                "To increase operational errors"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 2,
+      "title": "Review of Statistics",
+      "lessons": [
+        {
+          "lessonId": "m2-l1",
+          "title": "Descriptive Statistics",
+          "questions": [
+            {
+              "id": "m2-l1-q1",
+              "question": "What is the primary purpose of descriptive statistics?",
+              "options": [
+                "To organize, summarize, and describe what the data currently shows",
+                "To make predictions and generalizations beyond the collected data",
+                "To test null and alternative hypotheses about a population",
+                "To calculate optimal server allocation under constraints"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q2",
+              "question": "Which statement is an example of inferential statistics rather than descriptive statistics?",
+              "options": [
+                "The average login time is 2.5 seconds.",
+                "The mode of response times in the log file is 130 ms.",
+                "We are 95% confident that the true average login time for all users is between 2 and 3 seconds.",
+                "The range of recorded response times is 380 ms."
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q3",
+              "question": "What does univariate analysis examine?",
+              "options": [
+                "Two or more variables simultaneously",
+                "One variable at a time",
+                "Only categorical variables",
+                "Only future forecasted values"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q4",
+              "question": "What are the three main characteristics examined when performing univariate analysis?",
+              "options": [
+                "Mean, Median, and Mode",
+                "Distribution, Central Tendency, and Dispersion",
+                "Trend, Seasonality, and Cycles",
+                "Accuracy, Precision, and Recall"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q5",
+              "question": "In the response times dataset (120, 130, 125, 140, 130, 128, 500, 130), what is the mean response time?",
+              "options": [
+                "130 ms",
+                "175.38 ms",
+                "380 ms",
+                "128 ms"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q6",
+              "question": "Why is the median (130 ms) considered a more realistic view of typical user experience than the mean (175.38 ms) in that dataset?",
+              "options": [
+                "Because the median is always larger than the mean",
+                "Because the median is less affected by extreme values like the 500 ms delay",
+                "Because the median ignores all middle values",
+                "Because the mean only works with categorical data"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q7",
+              "question": "What is the mode in the dataset (120, 130, 125, 140, 130, 128, 500, 130)?",
+              "options": [
+                "120 ms",
+                "128 ms",
+                "130 ms",
+                "500 ms"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q8",
+              "question": "What is the range of the response times dataset (lowest = 120 ms, highest = 500 ms)?",
+              "options": [
+                "130 ms",
+                "380 ms",
+                "620 ms",
+                "175.38 ms"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q9",
+              "question": "In IT systems, what does a small standard deviation indicate about system performance?",
+              "options": [
+                "System performance is consistent",
+                "System performance has severe peak-time overloads",
+                "The mean is equal to zero",
+                "The system has frequent failures"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l1-q10",
+              "question": "When data follows a normal (bell-shaped) distribution, approximately what percentage of values fall within two standard deviations of the mean?",
+              "options": [
+                "68%",
+                "95%",
+                "50%",
+                "100%"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l2",
+          "title": "Confidence Intervals",
+          "questions": [
+            {
+              "id": "m2-l2-q1",
+              "question": "What is a confidence interval?",
+              "options": [
+                "A single exact value guaranteed to equal the population mean",
+                "A range of values used to estimate the true value of a population parameter",
+                "The difference between the highest and lowest sample values",
+                "A measure of the most frequent error code"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q2",
+              "question": "Why do analysts use confidence intervals instead of relying solely on a single sample average?",
+              "options": [
+                "To acknowledge uncertainty and provide a more realistic picture of what the data suggests",
+                "To avoid collecting any sample data",
+                "To guarantee that the sample mean equals the target goal",
+                "To replace standard deviation completely"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q3",
+              "question": "In IT and usability testing, why are confidence intervals especially important?",
+              "options": [
+                "Data is usually collected from a small group of users and results can vary from user to user",
+                "Every single user in the world is tested before launch",
+                "Usability tests never produce numerical data",
+                "Decisions are always made without limited testing"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q4",
+              "question": "In the task completion time example (8 participants), what was the team's target goal?",
+              "options": [
+                "On average, users should complete a key task within 30 seconds",
+                "On average, users should complete a key task within 60 seconds",
+                "On average, users should complete a key task within 90 seconds",
+                "On average, users should complete a key task within 10 seconds"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q5",
+              "question": "What was the calculated mean task completion time for the 8 participants (40, 75, 98, 40, 84, 10, 33, 52)?",
+              "options": [
+                "54.0 seconds",
+                "60.0 seconds",
+                "45.5 seconds",
+                "52.0 seconds"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q6",
+              "question": "Which Excel function is mentioned for computing the mean task completion time?",
+              "options": [
+                "MEDIAN()",
+                "AVERAGE()",
+                "FORECAST.LINEAR()",
+                "CONFIDENCE()"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q7",
+              "question": "Why wasn't the sample average of 54.0 seconds alone enough to guarantee the goal was met for all users?",
+              "options": [
+                "Because the 8 participants are only a sample, not the entire target population of thousands or millions of users",
+                "Because 54.0 seconds is greater than 60 seconds",
+                "Because Excel cannot compute averages for 8 numbers",
+                "Because participant F failed the task"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q8",
+              "question": "What does a 95% confidence level mean?",
+              "options": [
+                "If we repeated the same study many times and calculated a confidence interval each time, about 95% of those intervals would contain the true population mean",
+                "95% of all users will complete the task in exactly 54 seconds",
+                "There is a 95% chance the sample mean is zero",
+                "Only 5% of the data was collected properly"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q9",
+              "question": "Does a 95% confidence level guarantee that a specific interval definitely contains the true population mean?",
+              "options": [
+                "Yes, it guarantees 100% certainty",
+                "No, it does not guarantee the result, but it provides a high level of reliability",
+                "Yes, as long as the sample has fewer than 10 users",
+                "No, it means the data is unusable"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l2-q10",
+              "question": "In the task completion example, what question do confidence intervals help answer?",
+              "options": [
+                "How confident are we that our sample result reflects the real-world situation?",
+                "Which participant had the slowest typing speed?",
+                "How many bugs are left in the code?",
+                "What is the exact price of the product?"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l3",
+          "title": "Hypothesis Testing",
+          "questions": [
+            {
+              "id": "m2-l3-q1",
+              "question": "What is a hypothesis in quantitative analysis?",
+              "options": [
+                "A statement or claim about a population that can be tested using data",
+                "A guaranteed fact that never needs testing",
+                "A chart showing historical trends",
+                "A formula for calculating the median"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q2",
+              "question": "What does the Null Hypothesis (H0) represent?",
+              "options": [
+                "The default assumption stating that there is no effect, no difference, or no change",
+                "What the analyst believes might be true instead",
+                "A statement that an upgrade definitely improved performance",
+                "The final rejected conclusion of a study"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q3",
+              "question": "What does the Alternative Hypothesis (Ha) represent?",
+              "options": [
+                "The default assumption of no change",
+                "What the analyst believes might be true instead, stating there is an effect, difference, or improvement",
+                "The sample data collected from logs",
+                "The idealized model under no effect"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q4",
+              "question": "If a company introduces a new system update to improve response time, what is the Null Hypothesis (H0)?",
+              "options": [
+                "The new system update reduces the average response time.",
+                "The new system update does not reduce the average response time.",
+                "The old system had zero users.",
+                "Response time is a categorical variable."
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q5",
+              "question": "What two sources of information does a hypothesis test compare?",
+              "options": [
+                "Mean and Mode",
+                "Sample data and an idealized model representing what is expected if H0 were true",
+                "Past budgets and future profits",
+                "Moving averages and exponential smoothing"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q6",
+              "question": "What is a test statistic?",
+              "options": [
+                "A numerical value computed from sample data measuring how far the sample result deviates from what is expected under H0",
+                "The total number of columns in a table",
+                "A qualitative survey response",
+                "The smoothing constant alpha"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q7",
+              "question": "According to the decision rule, what should you do if the sample result is consistent with the null hypothesis?",
+              "options": [
+                "Reject H0 and support Ha",
+                "Do not reject H0",
+                "Delete the sample data",
+                "Always assume Ha is true"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q8",
+              "question": "According to the decision rule, what should you do if the sample result is inconsistent with the null hypothesis?",
+              "options": [
+                "Do not reject H0",
+                "Reject H0 and support Ha",
+                "Ignore the test statistic",
+                "Change the variable type"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q9",
+              "question": "Which branch of statistics does hypothesis testing belong to?",
+              "options": [
+                "Descriptive statistics",
+                "Inferential statistics",
+                "Data visualization",
+                "Linear programming"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m2-l3-q10",
+              "question": "Which of the following is a listed use of hypothesis testing in IT?",
+              "options": [
+                "Evaluating system upgrades and performance changes, comparing old and new algorithms, and assessing usability improvements",
+                "Replacing SQL databases with text files",
+                "Relying purely on intuition for software launches",
+                "Avoiding data collection during testing"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 3,
+      "title": "Introduction to Forecasting",
+      "lessons": [
+        {
+          "lessonId": "m3-l1",
+          "title": "Quantitative Methods in Forecasting",
+          "questions": [
+            {
+              "id": "m3-l1-q1",
+              "question": "How does forecasting typically differ from the broader term 'prediction'?",
+              "options": [
+                "Forecasting relies on structured, quantitative methods grounded in statistical analysis, while prediction may include informal judgment",
+                "Prediction only uses time series data, while forecasting uses intuition",
+                "Forecasting is only for weather, while prediction is only for IT",
+                "Forecasting never uses historical data"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q2",
+              "question": "What is the main idea behind time series forecasting?",
+              "options": [
+                "Past patterns in data collected over regular time intervals tend to repeat over time",
+                "Historical data is completely irrelevant to future outcomes",
+                "Only qualitative opinions matter",
+                "Data values must be collected randomly without timestamps"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q3",
+              "question": "Which component of time series data refers to a long-term increase or decrease in data over time?",
+              "options": [
+                "Seasonality",
+                "Trend",
+                "Cyclical Patterns",
+                "Irregular Variations"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q4",
+              "question": "Increased website traffic during holiday seasons or enrollment periods is an example of which time series component?",
+              "options": [
+                "Trend",
+                "Seasonality",
+                "Cyclical Patterns",
+                "Irregular Variations"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q5",
+              "question": "Unexpected changes caused by events such as system failures or security breaches belong to which time series component?",
+              "options": [
+                "Trend",
+                "Seasonality",
+                "Cyclical Patterns",
+                "Irregular Variations"
+              ],
+              "correctIndex": 3,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q6",
+              "question": "What does Trend Analysis focus on?",
+              "options": [
+                "Identifying the general direction of data over time (increasing, decreasing, or stable) and extending a trend line into the future",
+                "Smoothing data with an alpha constant",
+                "Categorizing emails as spam or not spam",
+                "Testing a null hypothesis"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q7",
+              "question": "In simple linear regression (Y = a + bX) used in forecasting, what do 'a' and 'b' represent?",
+              "options": [
+                "a is the predictor variable, b is the outcome",
+                "a is the intercept, b is the slope of the line",
+                "a is the smoothing constant, b is the previous forecast",
+                "a is the mean, b is the range"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q8",
+              "question": "When is the Moving Averages forecasting method most useful?",
+              "options": [
+                "When data contains random variations/short-term fluctuations but no strong trend or seasonality",
+                "When there is a steep exponential upward trend",
+                "When there is zero historical data",
+                "When predicting categorical Yes/No outcomes"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q9",
+              "question": "How does Exponential Smoothing differ from simple Moving Averages?",
+              "options": [
+                "It gives more weight to recent observations while still considering past data, reacting faster to changes",
+                "It ignores the most recent observation completely",
+                "It gives equal weight to all past data points",
+                "It cannot be used for short-term system load"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l1-q10",
+              "question": "Which of the following is NOT listed as a factor in choosing the right quantitative forecasting method?",
+              "options": [
+                "Availability of historical data",
+                "Nature of the data (trend, seasonality, randomness)",
+                "Forecasting time horizon (short-term or long-term)",
+                "The favorite color of the analyst"
+              ],
+              "correctIndex": 3,
+              "explanation": ""
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l2",
+          "title": "Quantitative Forecasting Applications",
+          "questions": [
+            {
+              "id": "m3-l2-q1",
+              "question": "In Example 1 (Time Series with seasonal awareness), if e-commerce sales are always highest in December, what should December's forecast be based on?",
+              "options": [
+                "Previous December values rather than general monthly averages",
+                "January sales only",
+                "A random guess",
+                "The lowest month of the year"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q2",
+              "question": "In Example 2 (Trend Analysis), active users are 500 (Month 1), 600 (Month 2), 700 (Month 3), and 800 (Month 4). What is the forecasted number of users for Month 5?",
+              "options": [
+                "850",
+                "900",
+                "950",
+                "1,000"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q3",
+              "question": "In Example 3 (Regression), with Y = 400 + 100X, what is the forecasted number of active users for Month 6?",
+              "options": [
+                "900",
+                "1,000",
+                "1,100",
+                "600"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q4",
+              "question": "In Example 4 (Simple Average), support tickets for the past 5 weeks are 40, 45, 50, 55, and 60. What is the forecasted number of tickets for next week?",
+              "options": [
+                "45",
+                "50",
+                "55",
+                "60"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q5",
+              "question": "In Example 5 (3-Month Moving Average), website visitors are Jan: 1,000, Feb: 1,200, Mar: 1,400, Apr: 1,600. What is the May forecast?",
+              "options": [
+                "1,200",
+                "1,300",
+                "1,400",
+                "1,500"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q6",
+              "question": "In the 3-month moving average website visits table (Jan: 1,200, Feb: 1,300, Mar: 1,250, Apr: 1,400, May: 1,350), what is the June forecast?",
+              "options": [
+                "1,250",
+                "1,316.67",
+                "1,333.33",
+                "1,400"
+              ],
+              "correctIndex": 2,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q7",
+              "question": "What is the formula for Simple Exponential Smoothing?",
+              "options": [
+                "Ft = α * At-1 + (1 - α) * Ft-1",
+                "Ft = (At-1 + Ft-1) / 2",
+                "Ft = a + bX",
+                "Ft = ΣX / n"
+              ],
+              "correctIndex": 0,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q8",
+              "question": "In the Simple Exponential Smoothing example (α = 0.3, Day 2 actual = 520, initial Day 2 forecast = 500), what is the forecast for Day 3 (F3)?",
+              "options": [
+                "500",
+                "506",
+                "507.2",
+                "520"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q9",
+              "question": "Continuing that example with Day 3 actual = 510 and F3 = 506 (α = 0.3), what is the forecast for Day 4 (F4)?",
+              "options": [
+                "506",
+                "507.2",
+                "510",
+                "550"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            },
+            {
+              "id": "m3-l2-q10",
+              "question": "Which Excel function is used for trend forecasting?",
+              "options": [
+                "AVERAGE()",
+                "FORECAST.LINEAR()",
+                "SUMIF()",
+                "VLOOKUP()"
+              ],
+              "correctIndex": 1,
+              "explanation": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

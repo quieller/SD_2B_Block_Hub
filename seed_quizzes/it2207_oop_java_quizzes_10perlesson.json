@@ -1,0 +1,2373 @@
+{
+  "course": {
+    "code": "IT 2207 (OOP JAVA)",
+    "title": "Object Oriented Programming (JAVA)",
+    "institution": "Laguna University",
+    "source_document": "oop (java) (3).pdf"
+  },
+  "itemsPerLesson": 10,
+  "modules": [
+    {
+      "moduleId": 1,
+      "title": "Overview of Java Programming Language",
+      "lessons": [
+        {
+          "lessonId": "m1-l1",
+          "title": "Lesson 1: What is Java",
+          "questions": [
+            {
+              "id": "m1-l1-q1",
+              "lesson": "Lesson 1: What is Java",
+              "question": "Who is known as the father of Java and developed it in 1995?",
+              "options": [
+                "Mike Sheridan",
+                "Patrick Naughton",
+                "James Gosling",
+                "Dennis Ritchie"
+              ],
+              "correctAnswer": "James Gosling",
+              "correctIndex": 2,
+              "explanation": "The module states that Java was developed by James Gosling, known as the father of Java, in 1995."
+            },
+            {
+              "id": "m1-l1-q2",
+              "lesson": "Lesson 1: What is Java",
+              "question": "What was Java originally called by James Gosling, and what was its file extension?",
+              "options": [
+                "Oak (.oak)",
+                "Greentalk (.gt)",
+                "SunScript (.ss)",
+                "ByteCode (.bc)"
+              ],
+              "correctAnswer": "Greentalk (.gt)",
+              "correctIndex": 1,
+              "explanation": "The history section notes it was first called 'Greentalk' with the file extension .gt before becoming Oak and then Java."
+            },
+            {
+              "id": "m1-l1-q3",
+              "lesson": "Lesson 1: What is Java",
+              "question": "Why was Oak renamed to Java in 1995?",
+              "options": [
+                "Oak was already a trademark held by Oak Technologies",
+                "Oak was restricted to set-top box hardware",
+                "Oak could not compile to bytecode",
+                "Netscape required a shorter name"
+              ],
+              "correctAnswer": "Oak was already a trademark held by Oak Technologies",
+              "correctIndex": 0,
+              "explanation": "In 1995, Oak was renamed Java because it was already a trademark by Oak Technologies."
+            },
+            {
+              "id": "m1-l1-q4",
+              "lesson": "Lesson 1: What is Java",
+              "question": "Which comment delimiter starts a documentation comment in Java?",
+              "options": [
+                "//",
+                "/*",
+                "/**",
+                "#"
+              ],
+              "correctAnswer": "/**",
+              "correctIndex": 2,
+              "explanation": "Documentation comments start with /** and end with */."
+            },
+            {
+              "id": "m1-l1-q5",
+              "lesson": "Lesson 1: What is Java",
+              "question": "Which rule applies to the package declaration in a Java program?",
+              "options": [
+                "Multiple package statements may appear anywhere in the file",
+                "It is mandatory and must appear after class definitions",
+                "There can be only one package statement, and it must precede class and interface declarations",
+                "It must be placed inside the main() method"
+              ],
+              "correctAnswer": "There can be only one package statement, and it must precede class and interface declarations",
+              "correctIndex": 2,
+              "explanation": "A Java program can have only one package statement, placed after documentation comments and before any class or interface declaration."
+            },
+            {
+              "id": "m1-l1-q6",
+              "lesson": "Lesson 1: What is Java",
+              "question": "Which three engineers formed the Green Team that initiated the Java project in June 1991?",
+              "options": [
+                "James Gosling, Mike Sheridan, and Patrick Naughton",
+                "James Gosling, Ken Thompson, and Dennis Ritchie",
+                "Mike Sheridan, Bjarne Stroustrup, and Patrick Naughton",
+                "Patrick Naughton, Guido van Rossum, and James Gosling"
+              ],
+              "correctAnswer": "James Gosling, Mike Sheridan, and Patrick Naughton",
+              "correctIndex": 0,
+              "explanation": "The history points state that James Gosling, Mike Sheridan, and Patrick Naughton initiated the project in June 1991 as the Green Team."
+            },
+            {
+              "id": "m1-l1-q7",
+              "lesson": "Lesson 1: What is Java",
+              "question": "For which type of devices was Java initially designed?",
+              "options": [
+                "Mainframe banking servers",
+                "Small, embedded systems in electronic appliances like set-top boxes",
+                "GPU shader compilers",
+                "Quantum simulators"
+              ],
+              "correctAnswer": "Small, embedded systems in electronic appliances like set-top boxes",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 notes Java was initially designed for small, embedded systems in electronic appliances such as set-top boxes."
+            },
+            {
+              "id": "m1-l1-q8",
+              "lesson": "Lesson 1: What is Java",
+              "question": "Which keyword is used by a class to use an interface in Java?",
+              "options": [
+                "extends",
+                "implements",
+                "imports",
+                "inherits"
+              ],
+              "correctAnswer": "implements",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 explains that classes use an interface via the implements keyword, while interfaces use extends with other interfaces."
+            },
+            {
+              "id": "m1-l1-q9",
+              "lesson": "Lesson 1: What is Java",
+              "question": "What does Java's 'Write Once, Run Anywhere' capability rely on?",
+              "options": [
+                "Compiling directly to x86 machine code",
+                "Compiling to platform-independent bytecode executed by the JVM",
+                "Manual source rewrites per operating system",
+                "Disabling runtime type checks"
+              ],
+              "correctAnswer": "Compiling to platform-independent bytecode executed by the JVM",
+              "correctIndex": 1,
+              "explanation": "Java compiles into platform-independent bytecode that is interpreted/executed by the JVM on each platform."
+            },
+            {
+              "id": "m1-l1-q10",
+              "lesson": "Lesson 1: What is Java",
+              "question": "In the typical Java program structure, where are import statements placed?",
+              "options": [
+                "After class definitions",
+                "Inside the main() method body",
+                "After the package statement and before the class declaration",
+                "At the very end of the file after all braces"
+              ],
+              "correctAnswer": "After the package statement and before the class declaration",
+              "correctIndex": 2,
+              "explanation": "Lesson 1 states import statements are written before class declarations and after the package statement."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l2",
+          "title": "Lesson 2: Processing of Java Program",
+          "questions": [
+            {
+              "id": "m1-l2-q1",
+              "lesson": "Lesson 2: Processing of Java Program",
+              "question": "What file extension does the Java compiler use to save compiled bytecode?",
+              "options": [
+                ".java",
+                ".class",
+                ".exe",
+                ".gt"
+              ],
+              "correctAnswer": ".class",
+              "correctIndex": 1,
+              "explanation": "When compilation succeeds with no syntax errors, the compiler saves the bytecode in a .class file."
+            },
+            {
+              "id": "m1-l2-q2",
+              "lesson": "Lesson 2: Processing of Java Program",
+              "question": "Which component checks loaded class bytecode for validity and Java security restrictions?",
+              "options": [
+                "Source editor",
+                "Bytecode verifier",
+                "Text preprocessor",
+                "Linker script"
+              ],
+              "correctAnswer": "Bytecode verifier",
+              "correctIndex": 1,
+              "explanation": "As classes are loaded, the bytecode verifier verifies that the bytecode is valid and does not violate security restrictions."
+            },
+            {
+              "id": "m1-l2-q3",
+              "lesson": "Lesson 2: Processing of Java Program",
+              "question": "What does the Java interpreter do during program execution?",
+              "options": [
+                "Edits source files in the IDE",
+                "Strips comments from .java files",
+                "Translates each bytecode instruction into machine language and executes it",
+                "Packages libraries into .gt archives"
+              ],
+              "correctAnswer": "Translates each bytecode instruction into machine language and executes it",
+              "correctIndex": 2,
+              "explanation": "The interpreter reads and translates each bytecode instruction into the computer's machine language for execution."
+            },
+            {
+              "id": "m1-l2-q4",
+              "lesson": "Lesson 2: Processing of Java Program",
+              "question": "What happens if the compiler finds a syntax error in the source program?",
+              "options": [
+                "It generates a .class file with warnings",
+                "It moves back to the editor to correct the syntax",
+                "It skips the bytecode verifier",
+                "It runs the interpreter in safe mode"
+              ],
+              "correctAnswer": "It moves back to the editor to correct the syntax",
+              "correctIndex": 1,
+              "explanation": "If syntax errors are present, compilation does not produce valid bytecode and returns to correcting the source."
+            },
+            {
+              "id": "m1-l2-q5",
+              "lesson": "Lesson 2: Processing of Java Program",
+              "question": "What must a source file name match when it contains a public Java class?",
+              "options": [
+                "The package name",
+                "The main() method parameter",
+                "ClassName.java matching the public class name",
+                "The operating system username"
+              ],
+              "correctAnswer": "ClassName.java matching the public class name",
+              "correctIndex": 2,
+              "explanation": "Step 1 states the source program must be saved as ClassName.java matching the contained class name."
+            },
+            {
+              "id": "m1-l2-q6",
+              "lesson": "Lesson 2: Processing of Java Program",
+              "question": "Which two types of Java programs are identified at the start of Lesson 2?",
+              "options": [
+                "Scripts and daemons",
+                "Applications and applets",
+                "Servlets and triggers",
+                "Modules and macros"
+              ],
+              "correctAnswer": "Applications and applets",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 states that Java has two types of programs: applications and applets."
+            },
+            {
+              "id": "m1-l2-q7",
+              "lesson": "Lesson 2: Processing of Java Program",
+              "question": "What is a 'source program' according to Step 1 in Lesson 2?",
+              "options": [
+                "A binary executable created by the OS",
+                "A program written in a high-level language",
+                "A compressed library archive",
+                "A memory dump from the JVM"
+              ],
+              "correctAnswer": "A program written in a high-level language",
+              "correctIndex": 1,
+              "explanation": "Step 1 defines a source program as a program written in a high-level language."
+            },
+            {
+              "id": "m1-l2-q8",
+              "lesson": "Lesson 2: Processing of Java Program",
+              "question": "Which component automatically loads the compiled .class file into computer memory?",
+              "options": [
+                "Java loader",
+                "Source formatter",
+                "Syntax highlighter",
+                "Garbage collector"
+              ],
+              "correctAnswer": "Java loader",
+              "correctIndex": 0,
+              "explanation": "Step 3 notes that loading the class file into computer memory is done automatically by the Java loader."
+            },
+            {
+              "id": "m1-l2-q9",
+              "lesson": "Lesson 2: Processing of Java Program",
+              "question": "Why must high-level Java code be translated before execution?",
+              "options": [
+                "Computers understand only machine language",
+                "Compilers cannot read comments",
+                "Java forbids variables in source files",
+                "Text editors encrypt .java files"
+              ],
+              "correctAnswer": "Computers understand only machine language",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 notes that computers understand only machine language, so code must be translated before running."
+            },
+            {
+              "id": "m1-l2-q10",
+              "lesson": "Lesson 2: Processing of Java Program",
+              "question": "In the Lesson 2 flowchart, where does the Loader get additional classes from besides compiled bytecode?",
+              "options": [
+                "Library",
+                "Browser cache",
+                "Registry",
+                "Debugger log"
+              ],
+              "correctAnswer": "Library",
+              "correctIndex": 0,
+              "explanation": "Figure 1.2 shows the Loader connecting bytecode from the Library alongside the program's bytecode."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l3",
+          "title": "Lesson 3: Programming with the Problem Analysis, Coding, and Execution Cycle",
+          "questions": [
+            {
+              "id": "m1-l3-q1",
+              "lesson": "Lesson 3: Programming with the Problem Analysis, Coding, and Execution Cycle",
+              "question": "How is an algorithm defined in Lesson 3?",
+              "options": [
+                "A compiled .class bytecode archive",
+                "A step-by-step problem-solving process arriving at a solution in a finite amount of time",
+                "A graphical IDE theme configuration",
+                "A list of Java reserved keywords"
+              ],
+              "correctAnswer": "A step-by-step problem-solving process arriving at a solution in a finite amount of time",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 defines an algorithm as a step-by-step problem-solving process that finishes in a finite amount of time."
+            },
+            {
+              "id": "m1-l3-q2",
+              "lesson": "Lesson 3: Programming with the Problem Analysis, Coding, and Execution Cycle",
+              "question": "Which step is identified as the most important step in the programming process?",
+              "options": [
+                "Maintaining the program",
+                "Analyzing the problem",
+                "Packaging the JAR",
+                "Writing comments"
+              ],
+              "correctAnswer": "Analyzing the problem",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 states that analyzing the problem is the most important step in the process."
+            },
+            {
+              "id": "m1-l3-q3",
+              "lesson": "Lesson 3: Programming with the Problem Analysis, Coding, and Execution Cycle",
+              "question": "What should you do when a problem is too complex during analysis?",
+              "options": [
+                "Skip algorithm design and code directly",
+                "Divide it into subproblems and analyze each one's requirements",
+                "Remove output formatting requirements",
+                "Replace loops with global constants"
+              ],
+              "correctAnswer": "Divide it into subproblems and analyze each one's requirements",
+              "correctIndex": 1,
+              "explanation": "Complex problems are divided into subproblems, analyzing each and how they relate."
+            },
+            {
+              "id": "m1-l3-q4",
+              "lesson": "Lesson 3: Programming with the Problem Analysis, Coding, and Execution Cycle",
+              "question": "How should you test an algorithm's correctness before converting it into Java code?",
+              "options": [
+                "By using sample data and mathematical analysis",
+                "By deploying it to production",
+                "By disabling compiler checks",
+                "By renaming the main class"
+              ],
+              "correctAnswer": "By using sample data and mathematical analysis",
+              "correctIndex": 0,
+              "explanation": "Once designed, check the algorithm using sample data and mathematical analysis before coding."
+            },
+            {
+              "id": "m1-l3-q5",
+              "lesson": "Lesson 3: Programming with the Problem Analysis, Coding, and Execution Cycle",
+              "question": "Which activity belongs to the final maintenance phase of the problem-solving steps?",
+              "options": [
+                "Reading the assignment prompt",
+                "Improving and modifying the program when the problem domain changes",
+                "Installing the text editor",
+                "Declaring the first variable"
+              ],
+              "correctAnswer": "Improving and modifying the program when the problem domain changes",
+              "correctIndex": 1,
+              "explanation": "Step 5 covers using, improving, and maintaining the program as the problem domain changes."
+            },
+            {
+              "id": "m1-l3-q6",
+              "lesson": "Lesson 3: Programming with the Problem Analysis, Coding, and Execution Cycle",
+              "question": "What is Step 3 in the five-step programming problem-solving process?",
+              "options": [
+                "Design an algorithm to solve the problem",
+                "Implement the algorithm in the programming language, such as Java",
+                "Verify if the algorithm works",
+                "Maintain the program"
+              ],
+              "correctAnswer": "Implement the algorithm in the programming language, such as Java",
+              "correctIndex": 1,
+              "explanation": "Step 3 is implementing the designed algorithm in a programming language such as Java."
+            },
+            {
+              "id": "m1-l3-q7",
+              "lesson": "Lesson 3: Programming with the Problem Analysis, Coding, and Execution Cycle",
+              "question": "When analyzing data manipulation requirements, what does Lesson 3 advise inspecting?",
+              "options": [
+                "Sample data",
+                "Bytecode opcodes",
+                "IDE themes",
+                "Network sockets"
+              ],
+              "correctAnswer": "Sample data",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 states that to know what data are and how they are represented, you need to look at sample data."
+            },
+            {
+              "id": "m1-l3-q8",
+              "lesson": "Lesson 3: Programming with the Problem Analysis, Coding, and Execution Cycle",
+              "question": "What should you do with subproblem solutions after verifying an algorithm for a complex problem?",
+              "options": [
+                "Discard them",
+                "Integrate the subproblem solutions",
+                "Export them as CSV only",
+                "Rename them to main"
+              ],
+              "correctAnswer": "Integrate the subproblem solutions",
+              "correctIndex": 1,
+              "explanation": "Step 5 of the analysis guide notes to integrate subproblem solutions if any exist."
+            },
+            {
+              "id": "m1-l3-q9",
+              "lesson": "Lesson 3: Programming with the Problem Analysis, Coding, and Execution Cycle",
+              "question": "What happens right after converting the algorithm into a high-level language in an IDE?",
+              "options": [
+                "Compile the program code to check syntactic correctness",
+                "Delete the source file",
+                "Skip execution",
+                "Replace the algorithm with comments"
+              ],
+              "correctAnswer": "Compile the program code to check syntactic correctness",
+              "correctIndex": 0,
+              "explanation": "Step 6 states to enter the code in an IDE and compile it to check its syntactic correctness."
+            },
+            {
+              "id": "m1-l3-q10",
+              "lesson": "Lesson 3: Programming with the Problem Analysis, Coding, and Execution Cycle",
+              "question": "What benefit do well-outlined problem-solving techniques provide if the problem domain changes?",
+              "options": [
+                "They can be easily modified",
+                "They eliminate the need for testing",
+                "They automatically recompile Java",
+                "They remove all inputs"
+              ],
+              "correctAnswer": "They can be easily modified",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 notes that problem-solving techniques can be easily modified if the domain of the problem changes."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l4",
+          "title": "Lesson 4: Programming Methodologies",
+          "questions": [
+            {
+              "id": "m1-l4-q1",
+              "lesson": "Lesson 4: Programming Methodologies",
+              "question": "What is another name for structured programming in Lesson 4?",
+              "options": [
+                "Aspect-oriented programming",
+                "Modular programming",
+                "Event-driven scripting",
+                "Declarative programming"
+              ],
+              "correctAnswer": "Modular programming",
+              "correctIndex": 1,
+              "explanation": "Lesson 4 notes structured programming is also called modular programming because it divides code into functions or modules."
+            },
+            {
+              "id": "m1-l4-q2",
+              "lesson": "Lesson 4: Programming Methodologies",
+              "question": "In Object-Oriented Programming, what is a class?",
+              "options": [
+                "A runtime memory address",
+                "A blueprint for creating objects",
+                "A replacement for the main() method",
+                "A single-line comment"
+              ],
+              "correctAnswer": "A blueprint for creating objects",
+              "correctIndex": 1,
+              "explanation": "A class serves as the blueprint defining states (attributes) and behaviors (methods) for objects."
+            },
+            {
+              "id": "m1-l4-q3",
+              "lesson": "Lesson 4: Programming Methodologies",
+              "question": "Which OOP pillar binds properties and methods into a single unit?",
+              "options": [
+                "Encapsulation",
+                "Inheritance",
+                "Polymorphism",
+                "Abstraction"
+              ],
+              "correctAnswer": "Encapsulation",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 defines encapsulation as binding or combining properties and methods into a single unit."
+            },
+            {
+              "id": "m1-l4-q4",
+              "lesson": "Lesson 4: Programming Methodologies",
+              "question": "Which two techniques are listed in Lesson 4 as ways to achieve polymorphism?",
+              "options": [
+                "Compiling and loading",
+                "Overloading and overriding",
+                "Parsing and formatting",
+                "Importing and exporting"
+              ],
+              "correctAnswer": "Overloading and overriding",
+              "correctIndex": 1,
+              "explanation": "Overloading and overriding are the two ways of achieving polymorphism noted in Lesson 4."
+            },
+            {
+              "id": "m1-l4-q5",
+              "lesson": "Lesson 4: Programming Methodologies",
+              "question": "How does abstraction help in OOP according to Lesson 4?",
+              "options": [
+                "It duplicates code across unrelated classes",
+                "It hides internal details and displays only functionalities to the user",
+                "It eliminates constructors from classes",
+                "It forces all variables to be global"
+              ],
+              "correctAnswer": "It hides internal details and displays only functionalities to the user",
+              "correctIndex": 1,
+              "explanation": "Abstraction hides internal implementation details while exposing relevant functionality, often via abstract classes and interfaces."
+            },
+            {
+              "id": "m1-l4-q6",
+              "lesson": "Lesson 4: Programming Methodologies",
+              "question": "Which two common structured programming languages are named in Lesson 4?",
+              "options": [
+                "C and Pascal",
+                "SQL and HTML",
+                "Kotlin and Swift",
+                "Prolog and Lisp"
+              ],
+              "correctAnswer": "C and Pascal",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 identifies C and Pascal as two common structured programming languages."
+            },
+            {
+              "id": "m1-l4-q7",
+              "lesson": "Lesson 4: Programming Methodologies",
+              "question": "What does inheritance allow in Object-Oriented Programming?",
+              "options": [
+                "A class to use properties and methods of an already existing class",
+                "A method to run without a class",
+                "A compiler to ignore syntax errors",
+                "A variable to store multiple unrelated types"
+              ],
+              "correctAnswer": "A class to use properties and methods of an already existing class",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 defines inheritance as allowing a class to use properties and methods of an existing class."
+            },
+            {
+              "id": "m1-l4-q8",
+              "lesson": "Lesson 4: Programming Methodologies",
+              "question": "How do objects interact with one another in OOP according to Lesson 4?",
+              "options": [
+                "By passing messages",
+                "By editing .class files at runtime",
+                "By sharing only global constants",
+                "By disabling constructors"
+              ],
+              "correctAnswer": "By passing messages",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 states that objects interact with other objects by passing messages."
+            },
+            {
+              "id": "m1-l4-q9",
+              "lesson": "Lesson 4: Programming Methodologies",
+              "question": "Which constructs help achieve abstraction in Lesson 4?",
+              "options": [
+                "Abstract classes and interfaces",
+                "Single-line comments",
+                "Unary operators",
+                "File paths"
+              ],
+              "correctAnswer": "Abstract classes and interfaces",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 notes that abstract classes and interfaces help achieve abstraction."
+            },
+            {
+              "id": "m1-l4-q10",
+              "lesson": "Lesson 4: Programming Methodologies",
+              "question": "Which overall benefits does OOP provide according to the end of Lesson 4?",
+              "options": [
+                "Data security, maintainability, and code reusability",
+                "Manual memory addresses only",
+                "No need for classes",
+                "Single-file execution only"
+              ],
+              "correctAnswer": "Data security, maintainability, and code reusability",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 summarizes that OOP makes programs easier to develop and provides data security, maintainability, and code reusability."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 2,
+      "title": "Java Program Editors",
+      "lessons": [
+        {
+          "lessonId": "m2-l1",
+          "title": "Lesson 1: Program Editors",
+          "questions": [
+            {
+              "id": "m2-l1-q1",
+              "lesson": "Lesson 1: Program Editors",
+              "question": "Which three IDEs are called the 'big three' of Java in Module 2?",
+              "options": [
+                "Eclipse, IntelliJ IDEA, and NetBeans",
+                "JCreator, BlueJ, and Notepad++",
+                "Xcode, Visual Studio, and Vim",
+                "Android Studio, DrJava, and Geany"
+              ],
+              "correctAnswer": "Eclipse, IntelliJ IDEA, and NetBeans",
+              "correctIndex": 0,
+              "explanation": "Module 2 identifies Eclipse, IntelliJ IDEA, and NetBeans as the big three Java IDEs."
+            },
+            {
+              "id": "m2-l1-q2",
+              "lesson": "Lesson 1: Program Editors",
+              "question": "What is the cloud/browser-based edition of Eclipse mentioned in Lesson 1?",
+              "options": [
+                "Eclipse Web",
+                "Eclipse Che",
+                "Eclipse Lite",
+                "Eclipse Cloud IDE"
+              ],
+              "correctAnswer": "Eclipse Che",
+              "correctIndex": 1,
+              "explanation": "Eclipse Che is the cloud edition that allows developing apps via a web browser."
+            },
+            {
+              "id": "m2-l1-q3",
+              "lesson": "Lesson 1: Program Editors",
+              "question": "What is noted as a key architectural difference of JCreator compared to leading Java IDEs?",
+              "options": [
+                "It only runs on macOS",
+                "It is written in C++ and does not require a JRE to execute Java code",
+                "It lacks any syntax highlighting",
+                "It requires a paid subscription for basic editing"
+              ],
+              "correctAnswer": "It is written in C++ and does not require a JRE to execute Java code",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 notes JCreator is developed in C++ and does not require a JRE for executing Java code."
+            },
+            {
+              "id": "m2-l1-q4",
+              "lesson": "Lesson 1: Program Editors",
+              "question": "Which feature is explicitly noted as unavailable in JCreator compared to leading IDEs?",
+              "options": [
+                "Line numbers",
+                "Undo and redo",
+                "Extensibility via 3rd-party plugins",
+                "Search and replace"
+              ],
+              "correctAnswer": "Extensibility via 3rd-party plugins",
+              "correctIndex": 2,
+              "explanation": "Lesson 1 states extensibility via 3rd-party plugins is unavailable in JCreator."
+            },
+            {
+              "id": "m2-l1-q5",
+              "lesson": "Lesson 1: Program Editors",
+              "question": "Which IDE does the module specify as the standard for class practices?",
+              "options": [
+                "IntelliJ IDEA",
+                "Eclipse",
+                "JCreator",
+                "Notepad++"
+              ],
+              "correctAnswer": "Eclipse",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 states that for class practices, Eclipse is used as the standard."
+            },
+            {
+              "id": "m2-l1-q6",
+              "lesson": "Lesson 1: Program Editors",
+              "question": "What is the PDE in Eclipse?",
+              "options": [
+                "Plugin Development Environment",
+                "Program Data Extractor",
+                "Parallel Debugger Engine",
+                "Platform Deployment Editor"
+              ],
+              "correctAnswer": "Plugin Development Environment",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 mentions PDE (Plugin Development Environment) for developing specific functionality for Eclipse."
+            },
+            {
+              "id": "m2-l1-q7",
+              "lesson": "Lesson 1: Program Editors",
+              "question": "Which Java version is NetBeans noted as being the official IDE for in Lesson 1?",
+              "options": [
+                "Java 8",
+                "Java 1.0",
+                "Java 5",
+                "Java 21"
+              ],
+              "correctAnswer": "Java 8",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 states that NetBeans is the official IDE for Java 8."
+            },
+            {
+              "id": "m2-l1-q8",
+              "lesson": "Lesson 1: Program Editors",
+              "question": "Which two editions of IntelliJ IDEA are described in Lesson 1?",
+              "options": [
+                "Freeware and Trial",
+                "Apache 2 Licensed community edition and proprietary commercial edition",
+                "Browser and Mobile editions",
+                "Student and Server editions"
+              ],
+              "correctAnswer": "Apache 2 Licensed community edition and proprietary commercial edition",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 notes IntelliJ IDEA has an Apache 2 Licensed community edition and a proprietary commercial edition."
+            },
+            {
+              "id": "m2-l1-q9",
+              "lesson": "Lesson 1: Program Editors",
+              "question": "Who developed JCreator according to Lesson 1?",
+              "options": [
+                "Xerox Software",
+                "JetBrains",
+                "Apache Foundation",
+                "Oracle Labs"
+              ],
+              "correctAnswer": "Xerox Software",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 states that JCreator was developed by Xerox Software."
+            },
+            {
+              "id": "m2-l1-q10",
+              "lesson": "Lesson 1: Program Editors",
+              "question": "What interface does JCreator's look and feel closely resemble?",
+              "options": [
+                "Microsoft's Visual Studio",
+                "Adobe Photoshop",
+                "Xcode Interface Builder",
+                "GNU Emacs"
+              ],
+              "correctAnswer": "Microsoft's Visual Studio",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 notes JCreator has an interface similar to Microsoft's Visual Studio."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 3,
+      "title": "Basic Elements of Java",
+      "lessons": [
+        {
+          "lessonId": "m3-l1",
+          "title": "Lesson 1: Basic of Java Program",
+          "questions": [
+            {
+              "id": "m3-l1-q1",
+              "lesson": "Lesson 1: Basic of Java Program",
+              "question": "Which compiler is included in the JDK to compile Java source code into bytecode?",
+              "options": [
+                "jdb",
+                "javac",
+                "javadoc",
+                "jar"
+              ],
+              "correctAnswer": "javac",
+              "correctIndex": 1,
+              "explanation": "javac is the primary Java compiler included in the JDK."
+            },
+            {
+              "id": "m3-l1-q2",
+              "lesson": "Lesson 1: Basic of Java Program",
+              "question": "How does the JDK compare to the JRE?",
+              "options": [
+                "JRE is a superset of JDK",
+                "JDK is a superset of JRE that includes development tools like compilers and debuggers",
+                "They are identical packages",
+                "Neither includes the JVM"
+              ],
+              "correctAnswer": "JDK is a superset of JRE that includes development tools like compilers and debuggers",
+              "correctIndex": 1,
+              "explanation": "JDK includes JRE plus development tools such as javac and the debugger."
+            },
+            {
+              "id": "m3-l1-q3",
+              "lesson": "Lesson 1: Basic of Java Program",
+              "question": "In JVM memory, where are objects allocated?",
+              "options": [
+                "PC Registers",
+                "Heap",
+                "Native Method Stack",
+                "Source buffer"
+              ],
+              "correctAnswer": "Heap",
+              "correctIndex": 1,
+              "explanation": "The Heap is the area of JVM memory where objects are allocated."
+            },
+            {
+              "id": "m3-l1-q4",
+              "lesson": "Lesson 1: Basic of Java Program",
+              "question": "In public static void main(String[] args), what does the static modifier mean?",
+              "options": [
+                "The method returns an integer",
+                "No object needs to be created for the method to run",
+                "The method cannot accept arguments",
+                "The file can contain multiple public classes"
+              ],
+              "correctAnswer": "No object needs to be created for the method to run",
+              "correctIndex": 1,
+              "explanation": "Static methods can be invoked by the JVM without instantiating an object of the class."
+            },
+            {
+              "id": "m3-l1-q5",
+              "lesson": "Lesson 1: Basic of Java Program",
+              "question": "What does System.out.println() do after printing its text?",
+              "options": [
+                "Deletes the previous line",
+                "Inserts a newline after the output",
+                "Terminates the JVM",
+                "Flushes input buffers only"
+              ],
+              "correctAnswer": "Inserts a newline after the output",
+              "correctIndex": 1,
+              "explanation": "println prints the contents inside double quotes to the console and inserts a newline afterward."
+            },
+            {
+              "id": "m3-l1-q6",
+              "lesson": "Lesson 1: Basic of Java Program",
+              "question": "Where does the Class Loader save the bytecode it reads from a class file?",
+              "options": [
+                "Method Area",
+                "PC Registers",
+                "Native Method Libraries",
+                "System.out"
+              ],
+              "correctAnswer": "Method Area",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 explains that the Class Loader reads class files and saves the bytecode in the Method Area."
+            },
+            {
+              "id": "m3-l1-q7",
+              "lesson": "Lesson 1: Basic of Java Program",
+              "question": "What is the JVM Stack primarily used for?",
+              "options": [
+                "Storing temporary variables",
+                "Compiling .java files",
+                "Hosting browser plugins",
+                "Storing Javadoc HTML"
+              ],
+              "correctAnswer": "Storing temporary variables",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 states that the Stack is used for storing temporary variables."
+            },
+            {
+              "id": "m3-l1-q8",
+              "lesson": "Lesson 1: Basic of Java Program",
+              "question": "What is the role of PC Registers in the JVM?",
+              "options": [
+                "Tracking which instruction has been executed and which one will execute next",
+                "Allocating arrays on disk",
+                "Formatting floating-point numbers",
+                "Managing file permissions"
+              ],
+              "correctAnswer": "Tracking which instruction has been executed and which one will execute next",
+              "correctIndex": 0,
+              "explanation": "PC Registers keep track of executed and upcoming instructions per thread."
+            },
+            {
+              "id": "m3-l1-q9",
+              "lesson": "Lesson 1: Basic of Java Program",
+              "question": "What does void indicate in public static void main(String[] args)?",
+              "options": [
+                "The method does not return anything",
+                "The method is private",
+                "The method cannot be called by the JVM",
+                "The method runs in a separate file"
+              ],
+              "correctAnswer": "The method does not return anything",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 notes that void means the method does not return a value."
+            },
+            {
+              "id": "m3-l1-q10",
+              "lesson": "Lesson 1: Basic of Java Program",
+              "question": "How are unused class instances automatically cleaned up for memory management in Java?",
+              "options": [
+                "Garbage collection",
+                "Manual pointer freeing",
+                "Recompiling .java",
+                "Renaming the class"
+              ],
+              "correctAnswer": "Garbage collection",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 explains that instances after use are automatically destroyed by garbage collection."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l2",
+          "title": "Lesson 2: Variables in Java",
+          "questions": [
+            {
+              "id": "m3-l2-q1",
+              "lesson": "Lesson 2: Variables in Java",
+              "question": "Which three types of variables are covered in Lesson 2?",
+              "options": [
+                "Public, private, and protected",
+                "Local, static (class), and instance",
+                "Final, volatile, and transient",
+                "Global, register, and heap"
+              ],
+              "correctAnswer": "Local, static (class), and instance",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 lists local, static (or class), and instance variables."
+            },
+            {
+              "id": "m3-l2-q2",
+              "lesson": "Lesson 2: Variables in Java",
+              "question": "What happens when a static variable is modified through one object instance?",
+              "options": [
+                "Only that object sees the change",
+                "The change is reflected across all instances of the class",
+                "A compilation error occurs",
+                "The variable resets to null"
+              ],
+              "correctAnswer": "The change is reflected across all instances of the class",
+              "correctIndex": 1,
+              "explanation": "Static variables are shared at the class level, so changes made via one reference appear across other instances."
+            },
+            {
+              "id": "m3-l2-q3",
+              "lesson": "Lesson 2: Variables in Java",
+              "question": "How do instance variables differ from static variables?",
+              "options": [
+                "Each object instance has its own separate copy of an instance variable",
+                "Instance variables cannot hold String values",
+                "Instance variables are declared inside loops only",
+                "Instance variables are shared globally across packages"
+              ],
+              "correctAnswer": "Each object instance has its own separate copy of an instance variable",
+              "correctIndex": 0,
+              "explanation": "Modifying an instance variable on obj2 leaves obj and obj3 unchanged."
+            },
+            {
+              "id": "m3-l2-q4",
+              "lesson": "Lesson 2: Variables in Java",
+              "question": "Where is the scope of a local variable limited?",
+              "options": [
+                "To the entire JVM",
+                "To the method in which it is declared",
+                "To all subclasses in the package",
+                "To static initializers only"
+              ],
+              "correctAnswer": "To the method in which it is declared",
+              "correctIndex": 1,
+              "explanation": "Local variables are declared inside a method and cannot be accessed or modified outside it."
+            },
+            {
+              "id": "m3-l2-q5",
+              "lesson": "Lesson 2: Variables in Java",
+              "question": "Which statement about Java variable names is true according to Lesson 2?",
+              "options": [
+                "They may contain spaces",
+                "They are case-insensitive",
+                "They are case-sensitive and cannot contain spaces",
+                "They must begin with a digit"
+              ],
+              "correctAnswer": "They are case-sensitive and cannot contain spaces",
+              "correctIndex": 2,
+              "explanation": "Variable names are case-sensitive, cannot contain whitespace, and may begin with $ or _."
+            },
+            {
+              "id": "m3-l2-q6",
+              "lesson": "Lesson 2: Variables in Java",
+              "question": "What is the basic syntax for declaring a variable in Java?",
+              "options": [
+                "data_type variable_name = value;",
+                "var variable_name : data_type;",
+                "variable_name = data_type;",
+                "new data_type(variable_name);"
+              ],
+              "correctAnswer": "data_type variable_name = value;",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 gives the declaration syntax as data_type variable_name = value; (with value optional)."
+            },
+            {
+              "id": "m3-l2-q7",
+              "lesson": "Lesson 2: Variables in Java",
+              "question": "Which special characters may a Java variable name begin with according to Lesson 2?",
+              "options": [
+                "$ and _",
+                "@ and #",
+                "% and &",
+                "* and -"
+              ],
+              "correctAnswer": "$ and _",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 states variable names can begin with special characters such as $ and _."
+            },
+            {
+              "id": "m3-l2-q8",
+              "lesson": "Lesson 2: Variables in Java",
+              "question": "According to Java coding standards in Lesson 2, how should multi-word variable names be styled?",
+              "options": [
+                "Start lowercase and capitalize each subsequent word (e.g., smallNumber)",
+                "All uppercase separated by hyphens",
+                "Start with a capital letter and use spaces",
+                "All lowercase with dots"
+              ],
+              "correctAnswer": "Start lowercase and capitalize each subsequent word (e.g., smallNumber)",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 recommends starting with a lowercase letter and capitalizing subsequent words, like smallNumber."
+            },
+            {
+              "id": "m3-l2-q9",
+              "lesson": "Lesson 2: Variables in Java",
+              "question": "Which type of variable can be accessed directly without creating an object of the class?",
+              "options": [
+                "Static variable",
+                "Instance variable",
+                "Local variable",
+                "Constructor parameter"
+              ],
+              "correctAnswer": "Static variable",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 notes that only static variables can be accessed directly without using an object."
+            },
+            {
+              "id": "m3-l2-q10",
+              "lesson": "Lesson 2: Variables in Java",
+              "question": "In the Lesson 2 local variable example, why did obj.myVar still print 'instance variable' after obj.myMethod()?",
+              "options": [
+                "The local variable inside myMethod() shadowed the name only within the method's scope",
+                "myMethod() threw a runtime exception",
+                "Instance variables cannot be read after calling a method",
+                "String literals are immutable across classes"
+              ],
+              "correctAnswer": "The local variable inside myMethod() shadowed the name only within the method's scope",
+              "correctIndex": 0,
+              "explanation": "The local variable's scope is limited to myMethod(), leaving the instance variable's value unchanged."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l3",
+          "title": "Lesson 3: Data Types in Java",
+          "questions": [
+            {
+              "id": "m3-l3-q1",
+              "lesson": "Lesson 3: Data Types in Java",
+              "question": "What is the size and range of the byte primitive data type?",
+              "options": [
+                "2 bytes (-32,768 to 32,767)",
+                "1 byte (-128 to 127)",
+                "4 bytes (-2,147,483,648 to 2,147,483,647)",
+                "8 bytes"
+              ],
+              "correctAnswer": "1 byte (-128 to 127)",
+              "correctIndex": 1,
+              "explanation": "Table 3.1 lists byte as 1 byte storing whole numbers from -128 to 127."
+            },
+            {
+              "id": "m3-l3-q2",
+              "lesson": "Lesson 3: Data Types in Java",
+              "question": "Which data type is non-primitive in Lesson 3?",
+              "options": [
+                "int",
+                "boolean",
+                "String",
+                "short"
+              ],
+              "correctAnswer": "String",
+              "correctIndex": 2,
+              "explanation": "Lesson 3 explicitly identifies Arrays and Strings as non-primitive data types."
+            },
+            {
+              "id": "m3-l3-q3",
+              "lesson": "Lesson 3: Data Types in Java",
+              "question": "What suffix must be placed on a float literal so the compiler treats it as float rather than double?",
+              "options": [
+                "L",
+                "f",
+                "d",
+                "b"
+              ],
+              "correctAnswer": "f",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 notes float literals must be suffixed with f (e.g., 22.4f)."
+            },
+            {
+              "id": "m3-l3-q4",
+              "lesson": "Lesson 3: Data Types in Java",
+              "question": "Approximately how many decimal digits of precision does double provide?",
+              "options": [
+                "1 to 2 digits",
+                "6 to 7 digits",
+                "15 digits",
+                "32 digits"
+              ],
+              "correctAnswer": "15 digits",
+              "correctIndex": 2,
+              "explanation": "Table 3.1 states double is 8 bytes and sufficient for about 15 decimal digits."
+            },
+            {
+              "id": "m3-l3-q5",
+              "lesson": "Lesson 3: Data Types in Java",
+              "question": "Why does 'statically typed' matter when declaring variables in Java?",
+              "options": [
+                "Types are inferred only at runtime",
+                "Variable data types must be known at compile time via declaration",
+                "Variables can change from int to boolean mid-method",
+                "Primitive sizes depend on the OS"
+              ],
+              "correctAnswer": "Variable data types must be known at compile time via declaration",
+              "correctIndex": 1,
+              "explanation": "Java is statically typed, meaning data types are checked at compile time and must be declared before use."
+            },
+            {
+              "id": "m3-l3-q6",
+              "lesson": "Lesson 3: Data Types in Java",
+              "question": "How many primitive data types exist in Java according to Lesson 3?",
+              "options": [
+                "6",
+                "8",
+                "10",
+                "4"
+              ],
+              "correctAnswer": "8",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 states Java has eight primitive data types: boolean, char, byte, short, int, long, float, and double."
+            },
+            {
+              "id": "m3-l3-q7",
+              "lesson": "Lesson 3: Data Types in Java",
+              "question": "What is the size of the char primitive data type in Table 3.1?",
+              "options": [
+                "1 byte",
+                "2 bytes",
+                "4 bytes",
+                "8 bytes"
+              ],
+              "correctAnswer": "2 bytes",
+              "correctIndex": 1,
+              "explanation": "Table 3.1 lists char as 2 bytes storing a single character/letter or ASCII values."
+            },
+            {
+              "id": "m3-l3-q8",
+              "lesson": "Lesson 3: Data Types in Java",
+              "question": "What happens if you try to assign 150 to a byte variable in Lesson 3?",
+              "options": [
+                "It wraps around silently to 0",
+                "You get a type mismatch/range error because 150 is outside -128 to 127",
+                "It converts automatically to boolean",
+                "It prints -150"
+              ],
+              "correctAnswer": "You get a type mismatch/range error because 150 is outside -128 to 127",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 notes assigning 150 to byte causes a type mismatch error because it exceeds the byte range."
+            },
+            {
+              "id": "m3-l3-q9",
+              "lesson": "Lesson 3: Data Types in Java",
+              "question": "How many decimal digits of precision is float sufficient for in Table 3.1?",
+              "options": [
+                "6 to 7 decimal digits",
+                "15 decimal digits",
+                "2 decimal digits",
+                "20 decimal digits"
+              ],
+              "correctAnswer": "6 to 7 decimal digits",
+              "correctIndex": 0,
+              "explanation": "Table 3.1 states float is 4 bytes and sufficient for 6 to 7 decimal digits."
+            },
+            {
+              "id": "m3-l3-q10",
+              "lesson": "Lesson 3: Data Types in Java",
+              "question": "Which statement best describes a literal in Java?",
+              "options": [
+                "A fixed value assigned to a variable in a program",
+                "A loop control keyword",
+                "An import statement",
+                "A compiler warning message"
+              ],
+              "correctAnswer": "A fixed value assigned to a variable in a program",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 defines a literal as a fixed value assigned to a variable in a program."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l4",
+          "title": "Lesson 4: Operators in Java",
+          "questions": [
+            {
+              "id": "m3-l4-q1",
+              "lesson": "Lesson 4: Operators in Java",
+              "question": "What is the compound assignment equivalent of x += 3?",
+              "options": [
+                "x = 3",
+                "x = x + 3",
+                "x = x * 3",
+                "x == x + 3"
+              ],
+              "correctAnswer": "x = x + 3",
+              "correctIndex": 1,
+              "explanation": "Table 3.2 shows x += 3 is equivalent to x = x + 3."
+            },
+            {
+              "id": "m3-l4-q2",
+              "lesson": "Lesson 4: Operators in Java",
+              "question": "When is b1 && b2 true in Java logical operations?",
+              "options": [
+                "Whenever either b1 or b2 is true",
+                "Only when both b1 and b2 are true",
+                "Only when both b1 and b2 are false",
+                "Whenever b1 is false"
+              ],
+              "correctAnswer": "Only when both b1 and b2 are true",
+              "correctIndex": 1,
+              "explanation": "Logical AND (&&) returns true only if both operands evaluate to true."
+            },
+            {
+              "id": "m3-l4-q3",
+              "lesson": "Lesson 4: Operators in Java",
+              "question": "In the Lesson 4 bitwise example with num1 = 11 (00001011) and num2 = 22 (00010110), what is num1 & num2?",
+              "options": [
+                "2",
+                "31",
+                "29",
+                "44"
+              ],
+              "correctAnswer": "2",
+              "correctIndex": 0,
+              "explanation": "Bitwise AND of 00001011 and 00010110 yields 00000010, which is 2 in decimal."
+            },
+            {
+              "id": "m3-l4-q4",
+              "lesson": "Lesson 4: Operators in Java",
+              "question": "In the ternary operator syntax variable = (expression) ? value1 : value2, which value is assigned if expression is false?",
+              "options": [
+                "value1",
+                "value2",
+                "0",
+                "null"
+              ],
+              "correctAnswer": "value2",
+              "correctIndex": 1,
+              "explanation": "If the condition is false, the expression after the colon (value2) is assigned."
+            },
+            {
+              "id": "m3-l4-q5",
+              "lesson": "Lesson 4: Operators in Java",
+              "question": "What is the syntax for explicit type casting in Java?",
+              "options": [
+                "cast<Type>(expr)",
+                "(DataTypeName) (expression)",
+                "Type.of(expr)",
+                "expr as Type"
+              ],
+              "correctAnswer": "(DataTypeName) (expression)",
+              "correctIndex": 1,
+              "explanation": "Lesson 4 gives explicit type conversion syntax as (DataTypeName) (expression)."
+            },
+            {
+              "id": "m3-l4-q6",
+              "lesson": "Lesson 4: Operators in Java",
+              "question": "How many operands does a unary operator require?",
+              "options": [
+                "One",
+                "Two",
+                "Three",
+                "Zero"
+              ],
+              "correctAnswer": "One",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 defines a unary expression as using an operator with only one operand."
+            },
+            {
+              "id": "m3-l4-q7",
+              "lesson": "Lesson 4: Operators in Java",
+              "question": "What does the logical NOT operator (!) do to a boolean result?",
+              "options": [
+                "Reverses it (true becomes false, false becomes true)",
+                "Converts it to 1",
+                "Compares it to null",
+                "Short-circuits an OR"
+              ],
+              "correctAnswer": "Reverses it (true becomes false, false becomes true)",
+              "correctIndex": 0,
+              "explanation": "Table 3.4 states logical NOT reverses the result of a boolean expression."
+            },
+            {
+              "id": "m3-l4-q8",
+              "lesson": "Lesson 4: Operators in Java",
+              "question": "In the Lesson 4 bitwise example (num1 = 11, num2 = 22), what is ~num1?",
+              "options": [
+                "-12",
+                "12",
+                "11",
+                "-11"
+              ],
+              "correctAnswer": "-12",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 notes ~num1 inverts the bits of 11, resulting in -12."
+            },
+            {
+              "id": "m3-l4-q9",
+              "lesson": "Lesson 4: Operators in Java",
+              "question": "In Java operator precedence, which category is evaluated first among these options?",
+              "options": [
+                "Unary (++, --, !)",
+                "Multiplicative (*, /, %)",
+                "Relational (>, >=, <, <=)",
+                "Assignment (=, +=)"
+              ],
+              "correctAnswer": "Unary (++, --, !)",
+              "correctIndex": 0,
+              "explanation": "The precedence table lists Unary operators at the top, ahead of multiplicative, relational, and assignment operators."
+            },
+            {
+              "id": "m3-l4-q10",
+              "lesson": "Lesson 4: Operators in Java",
+              "question": "What does (int) (7.9) evaluate to in Lesson 4's type conversion examples?",
+              "options": [
+                "7",
+                "8",
+                "7.9",
+                "7.0"
+              ],
+              "correctAnswer": "7",
+              "correctIndex": 0,
+              "explanation": "Explicitly casting 7.9 to int truncates the fractional part, yielding 7."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l5",
+          "title": "Lesson 5: Input (read) Statement",
+          "questions": [
+            {
+              "id": "m3-l5-q1",
+              "lesson": "Lesson 5: Input (read) Statement",
+              "question": "Which package contains the Scanner class?",
+              "options": [
+                "java.io",
+                "java.util",
+                "java.net",
+                "java.lang"
+              ],
+              "correctAnswer": "java.util",
+              "correctIndex": 1,
+              "explanation": "Lesson 5 states Scanner is found in the java.util package."
+            },
+            {
+              "id": "m3-l5-q2",
+              "lesson": "Lesson 5: Input (read) Statement",
+              "question": "Which argument associates a new Scanner object with standard keyboard input?",
+              "options": [
+                "System.out",
+                "System.in",
+                "System.err",
+                "File.in"
+              ],
+              "correctAnswer": "System.in",
+              "correctIndex": 1,
+              "explanation": "The syntax is new Scanner(System.in)."
+            },
+            {
+              "id": "m3-l5-q3",
+              "lesson": "Lesson 5: Input (read) Statement",
+              "question": "Which Scanner method reads a String value from the user?",
+              "options": [
+                "nextInt()",
+                "nextDouble()",
+                "nextLine()",
+                "nextBoolean()"
+              ],
+              "correctAnswer": "nextLine()",
+              "correctIndex": 2,
+              "explanation": "Table 3.7 lists nextLine() as reading a String value."
+            },
+            {
+              "id": "m3-l5-q4",
+              "lesson": "Lesson 5: Input (read) Statement",
+              "question": "Which Scanner method reads a decimal double value?",
+              "options": [
+                "nextFloat()",
+                "nextDouble()",
+                "nextLong()",
+                "nextShort()"
+              ],
+              "correctAnswer": "nextDouble()",
+              "correctIndex": 1,
+              "explanation": "nextDouble() reads a double value from standard input."
+            },
+            {
+              "id": "m3-l5-q5",
+              "lesson": "Lesson 5: Input (read) Statement",
+              "question": "Which Scanner method reads a true/false input?",
+              "options": [
+                "nextByte()",
+                "nextBoolean()",
+                "nextLine()",
+                "nextInt()"
+              ],
+              "correctAnswer": "nextBoolean()",
+              "correctIndex": 1,
+              "explanation": "Table 3.7 specifies nextBoolean() for reading boolean values."
+            },
+            {
+              "id": "m3-l5-q6",
+              "lesson": "Lesson 5: Input (read) Statement",
+              "question": "Which Scanner method reads a byte value from the user?",
+              "options": [
+                "nextByte()",
+                "nextShort()",
+                "nextInt()",
+                "nextFloat()"
+              ],
+              "correctAnswer": "nextByte()",
+              "correctIndex": 0,
+              "explanation": "Table 3.7 lists nextByte() for reading a byte value."
+            },
+            {
+              "id": "m3-l5-q7",
+              "lesson": "Lesson 5: Input (read) Statement",
+              "question": "Which Scanner method reads a short integer from the user?",
+              "options": [
+                "nextShort()",
+                "nextLong()",
+                "nextDouble()",
+                "nextLine()"
+              ],
+              "correctAnswer": "nextShort()",
+              "correctIndex": 0,
+              "explanation": "Table 3.7 lists nextShort() for reading a short value."
+            },
+            {
+              "id": "m3-l5-q8",
+              "lesson": "Lesson 5: Input (read) Statement",
+              "question": "Which Scanner method reads a long integer from the user?",
+              "options": [
+                "nextLong()",
+                "nextFloat()",
+                "nextByte()",
+                "nextBoolean()"
+              ],
+              "correctAnswer": "nextLong()",
+              "correctIndex": 0,
+              "explanation": "Table 3.7 lists nextLong() for reading a long value."
+            },
+            {
+              "id": "m3-l5-q9",
+              "lesson": "Lesson 5: Input (read) Statement",
+              "question": "What is the correct import statement for using Scanner in a program?",
+              "options": [
+                "import java.util.Scanner;",
+                "import java.io.Scanner;",
+                "include java.util.Scanner;",
+                "using java.util.Scanner;"
+              ],
+              "correctAnswer": "import java.util.Scanner;",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 shows import java.util.Scanner; at the top of the program."
+            },
+            {
+              "id": "m3-l5-q10",
+              "lesson": "Lesson 5: Input (read) Statement",
+              "question": "Which Scanner method reads a single-precision floating-point number?",
+              "options": [
+                "nextFloat()",
+                "nextDouble()",
+                "nextInt()",
+                "nextShort()"
+              ],
+              "correctAnswer": "nextFloat()",
+              "correctIndex": 0,
+              "explanation": "Table 3.7 lists nextFloat() for reading a float value from the user."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l6",
+          "title": "Lesson 6: Package, Classes, Methods and the import Statement",
+          "questions": [
+            {
+              "id": "m3-l6-q1",
+              "lesson": "Lesson 6: Package, Classes, Methods and the import Statement",
+              "question": "What is a package in Java?",
+              "options": [
+                "A single primitive variable",
+                "A collection of related classes with a name",
+                "A hardware CPU register",
+                "A syntax error log"
+              ],
+              "correctAnswer": "A collection of related classes with a name",
+              "correctIndex": 1,
+              "explanation": "Lesson 6 defines a package as a named collection of related classes."
+            },
+            {
+              "id": "m3-l6-q2",
+              "lesson": "Lesson 6: Package, Classes, Methods and the import Statement",
+              "question": "Which package contains the Math class (including pow)?",
+              "options": [
+                "java.util",
+                "java.io",
+                "java.lang",
+                "java.text"
+              ],
+              "correctAnswer": "java.lang",
+              "correctIndex": 2,
+              "explanation": "Lesson 6 notes the Math class resides in the java.lang package."
+            },
+            {
+              "id": "m3-l6-q3",
+              "lesson": "Lesson 6: Package, Classes, Methods and the import Statement",
+              "question": "What does import java.util.*; do?",
+              "options": [
+                "Deletes unused classes from java.util",
+                "Imports the contents/classes of the java.util package",
+                "Compiles only Scanner",
+                "Creates a new package named util"
+              ],
+              "correctAnswer": "Imports the contents/classes of the java.util package",
+              "correctIndex": 1,
+              "explanation": "Using * imports the classes of the specified package so the compiler resolves those used."
+            },
+            {
+              "id": "m3-l6-q4",
+              "lesson": "Lesson 6: Package, Classes, Methods and the import Statement",
+              "question": "What is a method in Java?",
+              "options": [
+                "A set of instructions designed to accomplish a specific task",
+                "A file extension for bytecode",
+                "A reserved keyword for loops",
+                "A static memory address"
+              ],
+              "correctAnswer": "A set of instructions designed to accomplish a specific task",
+              "correctIndex": 0,
+              "explanation": "Methods group instructions to carry out specific tasks."
+            },
+            {
+              "id": "m3-l6-q5",
+              "lesson": "Lesson 6: Package, Classes, Methods and the import Statement",
+              "question": "Which statement is NOT a listed use of a class in Lesson 6?",
+              "options": [
+                "Create Java programs (application or applet)",
+                "Group a set of related operations",
+                "Allow users to create their own data types",
+                "Bypass compiler syntax checking"
+              ],
+              "correctAnswer": "Bypass compiler syntax checking",
+              "correctIndex": 3,
+              "explanation": "Classes structure programs, group operations, and define custom types; they do not bypass compilation rules."
+            },
+            {
+              "id": "m3-l6-q6",
+              "lesson": "Lesson 6: Package, Classes, Methods and the import Statement",
+              "question": "What operation does the Math.pow method implement in Lesson 6?",
+              "options": [
+                "Raising one number to the power of another",
+                "Reading a line from the keyboard",
+                "Closing a file stream",
+                "Sorting an array"
+              ],
+              "correctAnswer": "Raising one number to the power of another",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 cites pow in the Math class as raising one number to the power of another."
+            },
+            {
+              "id": "m3-l6-q7",
+              "lesson": "Lesson 6: Package, Classes, Methods and the import Statement",
+              "question": "What is the general syntax to import all classes from a package?",
+              "options": [
+                "import packageName.*;",
+                "import * from packageName;",
+                "package import packageName;",
+                "include packageName.*;"
+              ],
+              "correctAnswer": "import packageName.*;",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 gives the syntax import packageName.*; to import the contents of a package."
+            },
+            {
+              "id": "m3-l6-q8",
+              "lesson": "Lesson 6: Package, Classes, Methods and the import Statement",
+              "question": "Why does Java organize many methods and identifiers into packages?",
+              "options": [
+                "Only arithmetic and assignment operations are explicitly built in as core language operations",
+                "Java forbids writing user-defined methods",
+                "Packages replace the JVM",
+                "Packages remove the need for data types"
+              ],
+              "correctAnswer": "Only arithmetic and assignment operations are explicitly built in as core language operations",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 notes only a small number of operations are explicitly defined, so libraries are grouped in packages."
+            },
+            {
+              "id": "m3-l6-q9",
+              "lesson": "Lesson 6: Package, Classes, Methods and the import Statement",
+              "question": "When using import packageName.*;, which classes are actually determined by the compiler?",
+              "options": [
+                "The relevant classes used in the program",
+                "Every class in the entire JDK",
+                "Only private inner classes",
+                "Classes with no methods"
+              ],
+              "correctAnswer": "The relevant classes used in the program",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 states that with *, the compiler determines the relevant classes used in the program."
+            },
+            {
+              "id": "m3-l6-q10",
+              "lesson": "Lesson 6: Package, Classes, Methods and the import Statement",
+              "question": "Which class is located in java.util according to Lesson 6?",
+              "options": [
+                "Scanner",
+                "Math",
+                "PrintStream",
+                "Object"
+              ],
+              "correctAnswer": "Scanner",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 notes that the package java.util contains the Scanner class."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l7",
+          "title": "Lesson 7: Creating a Java Application Program",
+          "questions": [
+            {
+              "id": "m3-l7-q1",
+              "lesson": "Lesson 7: Creating a Java Application Program",
+              "question": "What is the basic unit of a Java program?",
+              "options": [
+                "Package",
+                "Class",
+                "Comment",
+                "Operator"
+              ],
+              "correctAnswer": "Class",
+              "correctIndex": 1,
+              "explanation": "Lesson 7 states that the basic unit of a Java program is the class."
+            },
+            {
+              "id": "m3-l7-q2",
+              "lesson": "Lesson 7: Creating a Java Application Program",
+              "question": "Where are named constants and input stream objects usually placed?",
+              "options": [
+                "Outside the main method, within the class",
+                "Inside import statements",
+                "In a separate .txt file",
+                "After the closing class brace"
+              ],
+              "correctAnswer": "Outside the main method, within the class",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 notes named constants and input stream objects are usually placed outside main within the class."
+            },
+            {
+              "id": "m3-l7-q3",
+              "lesson": "Lesson 7: Creating a Java Application Program",
+              "question": "What is the first line of the main method (public static void main(String[] args)) called?",
+              "options": [
+                "The body",
+                "The heading",
+                "The footer",
+                "The initializer"
+              ],
+              "correctAnswer": "The heading",
+              "correctIndex": 1,
+              "explanation": "The first line of main is called the heading; statements inside { } form the body."
+            },
+            {
+              "id": "m3-l7-q4",
+              "lesson": "Lesson 7: Creating a Java Application Program",
+              "question": "Which two types of statements make up the body of the main method?",
+              "options": [
+                "Import and package statements",
+                "Declaration statements and executable statements",
+                "Interface and abstract statements",
+                "Comment and Javadoc statements"
+              ],
+              "correctAnswer": "Declaration statements and executable statements",
+              "correctIndex": 1,
+              "explanation": "The body contains declaration statements (allocating variables) and executable statements (calculations, I/O)."
+            },
+            {
+              "id": "m3-l7-q5",
+              "lesson": "Lesson 7: Creating a Java Application Program",
+              "question": "When must a variable be declared inside the main method?",
+              "options": [
+                "Only after the last print statement",
+                "Before it can be used",
+                "Inside a separate class",
+                "Only as a static constant"
+              ],
+              "correctAnswer": "Before it can be used",
+              "correctIndex": 1,
+              "explanation": "Variables can be declared anywhere within the method, provided they are declared before use."
+            },
+            {
+              "id": "m3-l7-q6",
+              "lesson": "Lesson 7: Creating a Java Application Program",
+              "question": "How is a Java application program defined in Lesson 7?",
+              "options": [
+                "A collection of one or more classes",
+                "A single .txt configuration file",
+                "A sequence of import statements only",
+                "An anonymous function"
+              ],
+              "correctAnswer": "A collection of one or more classes",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 defines a Java application program as a collection of one or more classes."
+            },
+            {
+              "id": "m3-l7-q7",
+              "lesson": "Lesson 7: Creating a Java Application Program",
+              "question": "What are methods written and stored as part of Java packages called?",
+              "options": [
+                "Standard or predefined methods",
+                "Inline macros",
+                "Native pointers",
+                "Header declarations"
+              ],
+              "correctAnswer": "Standard or predefined methods",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 refers to methods provided in Java packages as standard or predefined methods."
+            },
+            {
+              "id": "m3-l7-q8",
+              "lesson": "Lesson 7: Creating a Java Application Program",
+              "question": "In the syntax public class ClassName, what is ClassName?",
+              "options": [
+                "A user-defined Java identifier",
+                "A reserved keyword",
+                "A file extension",
+                "A primitive type"
+              ],
+              "correctAnswer": "A user-defined Java identifier",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 states that ClassName is a user-defined Java identifier, typically starting with an uppercase letter."
+            },
+            {
+              "id": "m3-l7-q9",
+              "lesson": "Lesson 7: Creating a Java Application Program",
+              "question": "Which words in public class ClassName are reserved words?",
+              "options": [
+                "public and class",
+                "class and ClassName",
+                "public and main",
+                "ClassName and void"
+              ],
+              "correctAnswer": "public and class",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 explicitly identifies public and class as reserved words."
+            },
+            {
+              "id": "m3-l7-q10",
+              "lesson": "Lesson 7: Creating a Java Application Program",
+              "question": "Where are statements to manipulate data and perform input/output typically placed?",
+              "options": [
+                "Within the main method",
+                "Before the package statement",
+                "Inside import lines",
+                "Outside the class"
+              ],
+              "correctAnswer": "Within the main method",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 notes that statements to manipulate data and perform input/output are placed within main."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 4,
+      "title": "Objects and Input/Output",
+      "lessons": [
+        {
+          "lessonId": "m4-l1",
+          "title": "Lesson 1: Objects and Reference Variables",
+          "questions": [
+            {
+              "id": "m4-l1-q1",
+              "lesson": "Lesson 1: Objects and Reference Variables",
+              "question": "What does a reference variable store in Java?",
+              "options": [
+                "A copy of the JVM bytecode",
+                "The address of a memory space where the object is stored",
+                "Only primitive integers",
+                "The compiler error log"
+              ],
+              "correctAnswer": "The address of a memory space where the object is stored",
+              "correctIndex": 1,
+              "explanation": "Reference variables hold the memory address pointing to an object instance."
+            },
+            {
+              "id": "m4-l1-q2",
+              "lesson": "Lesson 1: Objects and Reference Variables",
+              "question": "Which three steps are listed for creating an object in Lesson 1?",
+              "options": [
+                "Parsing, compiling, linking",
+                "Declaration, instantiation, initialization",
+                "Importing, overriding, closing",
+                "Scanning, formatting, flushing"
+              ],
+              "correctAnswer": "Declaration, instantiation, initialization",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 breaks object creation into declaration, instantiation (new), and initialization (constructor)."
+            },
+            {
+              "id": "m4-l1-q3",
+              "lesson": "Lesson 1: Objects and Reference Variables",
+              "question": "Which keyword is used to instantiate an object in Java?",
+              "options": [
+                "create",
+                "new",
+                "alloc",
+                "make"
+              ],
+              "correctAnswer": "new",
+              "correctIndex": 1,
+              "explanation": "The new keyword instantiates the object and invokes the constructor."
+            },
+            {
+              "id": "m4-l1-q4",
+              "lesson": "Lesson 1: Objects and Reference Variables",
+              "question": "Which reference type is NOT among the four reference types listed in Lesson 1?",
+              "options": [
+                "Strong Reference",
+                "Weak Reference",
+                "Soft Reference",
+                "Volatile Reference"
+              ],
+              "correctAnswer": "Volatile Reference",
+              "correctIndex": 3,
+              "explanation": "Lesson 1 lists Strong, Weak, Soft, and Phantom references."
+            },
+            {
+              "id": "m4-l1-q5",
+              "lesson": "Lesson 1: Objects and Reference Variables",
+              "question": "How does Table 4.1 contrast an object's state with a reference variable?",
+              "options": [
+                "Objects have mutable states and behaviors; the reference variable holds the address sequence of bits",
+                "References store methods; objects store only bits",
+                "Objects cannot change state after creation",
+                "References are identical to primitive int values"
+              ],
+              "correctAnswer": "Objects have mutable states and behaviors; the reference variable holds the address sequence of bits",
+              "correctIndex": 0,
+              "explanation": "Objects encapsulate state and behavior, while reference variables store the memory address."
+            },
+            {
+              "id": "m4-l1-q6",
+              "lesson": "Lesson 1: Objects and Reference Variables",
+              "question": "In the example Person stu1 = new Person();, what is Person()?",
+              "options": [
+                "The constructor",
+                "A primitive variable",
+                "A package name",
+                "A static field"
+              ],
+              "correctAnswer": "The constructor",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 identifies Person() as the constructor called to initialize the new object."
+            },
+            {
+              "id": "m4-l1-q7",
+              "lesson": "Lesson 1: Objects and Reference Variables",
+              "question": "Which of the following is the fourth reference type in Lesson 1 alongside Strong, Weak, and Soft?",
+              "options": [
+                "Phantom Reference",
+                "Static Reference",
+                "Final Reference",
+                "Native Reference"
+              ],
+              "correctAnswer": "Phantom Reference",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 lists Strong, Weak, Soft, and Phantom references."
+            },
+            {
+              "id": "m4-l1-q8",
+              "lesson": "Lesson 1: Objects and Reference Variables",
+              "question": "In Java, any variable declared using a class is what kind of variable?",
+              "options": [
+                "A reference variable",
+                "A primitive variable",
+                "A constant literal",
+                "A machine register"
+              ],
+              "correctAnswer": "A reference variable",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 states that any variable declared using a class is a reference variable."
+            },
+            {
+              "id": "m4-l1-q9",
+              "lesson": "Lesson 1: Objects and Reference Variables",
+              "question": "What role does a reference variable play when accessing an object in memory?",
+              "options": [
+                "It acts as an indirect middleman holding the memory address",
+                "It duplicates the entire object on the stack",
+                "It deletes the class blueprint",
+                "It compiles the object into JSON"
+              ],
+              "correctAnswer": "It acts as an indirect middleman holding the memory address",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 explains that objects are not directly used; reference variables indirectly point to them."
+            },
+            {
+              "id": "m4-l1-q10",
+              "lesson": "Lesson 1: Objects and Reference Variables",
+              "question": "What are the 'behaviors' of an object in Lesson 1?",
+              "options": [
+                "The methods/operations the object can perform",
+                "The memory address bits",
+                "The import statements",
+                "The .class file size"
+              ],
+              "correctAnswer": "The methods/operations the object can perform",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 describes behaviors as the functions/operations an object performs using its attributes."
+            }
+          ]
+        },
+        {
+          "lessonId": "m4-l2",
+          "title": "Lesson 2: Input/Output",
+          "questions": [
+            {
+              "id": "m4-l2-q1",
+              "lesson": "Lesson 2: Input/Output",
+              "question": "Which class defines the printf() method in Java?",
+              "options": [
+                "java.util.Scanner",
+                "java.io.PrintStream",
+                "java.lang.Math",
+                "java.io.File"
+              ],
+              "correctAnswer": "java.io.PrintStream",
+              "correctIndex": 1,
+              "explanation": "printf() is part of java.io.PrintStream and uses java.util.Formatter internally."
+            },
+            {
+              "id": "m4-l2-q2",
+              "lesson": "Lesson 2: Input/Output",
+              "question": "What is the format specifier sequence documented in Lesson 2?",
+              "options": [
+                "%[precision][width]type",
+                "%[flags][width][.precision] conversion-character",
+                "#[width].[flags]char",
+                "${format:arg}"
+              ],
+              "correctAnswer": "%[flags][width][.precision] conversion-character",
+              "correctIndex": 1,
+              "explanation": "Format specifiers follow %[flags][width][.precision] conversion-character."
+            },
+            {
+              "id": "m4-l2-q3",
+              "lesson": "Lesson 2: Input/Output",
+              "question": "Which specifier inserts the host system's native line separator in printf()?",
+              "options": [
+                "%t",
+                "%n",
+                "%b",
+                "%c"
+              ],
+              "correctAnswer": "%n",
+              "correctIndex": 1,
+              "explanation": "%n outputs a platform-appropriate newline."
+            },
+            {
+              "id": "m4-l2-q4",
+              "lesson": "Lesson 2: Input/Output",
+              "question": "Which flag left-justifies formatted output in printf()?",
+              "options": [
+                "+",
+                "-",
+                ",",
+                "#"
+              ],
+              "correctAnswer": "-",
+              "correctIndex": 1,
+              "explanation": "The '-' flag left-justifies output within the specified field width."
+            },
+            {
+              "id": "m4-l2-q5",
+              "lesson": "Lesson 2: Input/Output",
+              "question": "What does System.out.printf(\"%5.2f\", 5.1473) produce?",
+              "options": [
+                "5.1473",
+                " 5.15 (width 5 with leading space and 2 decimals)",
+                "005.15",
+                "5.1"
+              ],
+              "correctAnswer": " 5.15 (width 5 with leading space and 2 decimals)",
+              "correctIndex": 1,
+              "explanation": "It rounds to 5.15 and pads with one leading space to meet the minimum width of 5."
+            },
+            {
+              "id": "m4-l2-q6",
+              "lesson": "Lesson 2: Input/Output",
+              "question": "Which conversion character formats floating-point numbers in scientific notation?",
+              "options": [
+                "e",
+                "d",
+                "s",
+                "c"
+              ],
+              "correctAnswer": "e",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 shows using the 'e' conversion character for scientific notation (e.g., %5.2e)."
+            },
+            {
+              "id": "m4-l2-q7",
+              "lesson": "Lesson 2: Input/Output",
+              "question": "Which flag adds a thousands separator when formatting integers with %d?",
+              "options": [
+                ",",
+                ";",
+                ":",
+                "~"
+              ],
+              "correctAnswer": ",",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 notes the ',' flag formats integers with a thousands separator (e.g., %,d)."
+            },
+            {
+              "id": "m4-l2-q8",
+              "lesson": "Lesson 2: Input/Output",
+              "question": "What does %B output when given a non-null boolean/truthy value like 5.3 in Lesson 2?",
+              "options": [
+                "TRUE",
+                "false",
+                "5.3",
+                "null"
+              ],
+              "correctAnswer": "TRUE",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 shows %B outputs uppercase TRUE for non-null values such as 5.3."
+            },
+            {
+              "id": "m4-l2-q9",
+              "lesson": "Lesson 2: Input/Output",
+              "question": "Which exception does Formatter throw if %c is given an invalid argument?",
+              "options": [
+                "IllegalFormatConversionException",
+                "FileNotFoundException",
+                "ArrayIndexOutOfBoundsException",
+                "ClassCastException"
+              ],
+              "correctAnswer": "IllegalFormatConversionException",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 states that passing an invalid argument to %c causes Formatter to throw IllegalFormatConversionException."
+            },
+            {
+              "id": "m4-l2-q10",
+              "lesson": "Lesson 2: Input/Output",
+              "question": "In Date/Time formatting with printf(), what does the %tT combination produce?",
+              "options": [
+                "Time in HH:MM:SS format (e.g., 13:51:15)",
+                "The full month name only",
+                "The timezone offset only",
+                "Milliseconds only"
+              ],
+              "correctAnswer": "Time in HH:MM:SS format (e.g., 13:51:15)",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 demonstrates %tT printing time such as 13:51:15."
+            }
+          ]
+        },
+        {
+          "lessonId": "m4-l3",
+          "title": "Lesson 3: Parsing numeric strings",
+          "questions": [
+            {
+              "id": "m4-l3-q1",
+              "lesson": "Lesson 3: Parsing numeric strings",
+              "question": "Which method converts a numeric string into a primitive int?",
+              "options": [
+                "Integer.parseInt(str)",
+                "Double.parseDouble(str)",
+                "String.valueOf(str)",
+                "Float.parseFloat(str)"
+              ],
+              "correctAnswer": "Integer.parseInt(str)",
+              "correctIndex": 0,
+              "explanation": "Integer.parseInt() converts a numeric string into an int value."
+            },
+            {
+              "id": "m4-l3-q2",
+              "lesson": "Lesson 3: Parsing numeric strings",
+              "question": "What is the key return-type difference between Integer.valueOf(String) and Integer.parseInt(String)?",
+              "options": [
+                "valueOf returns an Integer object; parseInt returns a primitive int",
+                "parseInt returns a String; valueOf returns a boolean",
+                "valueOf only accepts positive numbers",
+                "There is no difference in return types"
+              ],
+              "correctAnswer": "valueOf returns an Integer object; parseInt returns a primitive int",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 explains valueOf returns an Integer wrapper object while parseInt returns a primitive int."
+            },
+            {
+              "id": "m4-l3-q3",
+              "lesson": "Lesson 3: Parsing numeric strings",
+              "question": "What exception is thrown when parsing a non-numeric string like \"11aa22\"?",
+              "options": [
+                "IOException",
+                "NumberFormatException",
+                "SecurityException",
+                "NullPointerException"
+              ],
+              "correctAnswer": "NumberFormatException",
+              "correctIndex": 1,
+              "explanation": "Both parseInt and valueOf throw NumberFormatException if characters are not valid digits."
+            },
+            {
+              "id": "m4-l3-q4",
+              "lesson": "Lesson 3: Parsing numeric strings",
+              "question": "Which class groups Integer, Float, and Double in Lesson 3?",
+              "options": [
+                "Exception classes",
+                "Wrapper classes",
+                "Stream classes",
+                "Interface classes"
+              ],
+              "correctAnswer": "Wrapper classes",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 refers to Integer, Float, and Double as wrapper classes."
+            },
+            {
+              "id": "m4-l3-q5",
+              "lesson": "Lesson 3: Parsing numeric strings",
+              "question": "Which format specifier preserves leading zeroes to 8 digits in String.format()?",
+              "options": [
+                "%8d",
+                "%08d",
+                "%.8f",
+                "%-8s"
+              ],
+              "correctAnswer": "%08d",
+              "correctIndex": 1,
+              "explanation": "The Lesson 3 example uses String.format(\"%08d\", Integer.parseInt(str) + 102) to keep 8 digits with leading zeroes."
+            },
+            {
+              "id": "m4-l3-q6",
+              "lesson": "Lesson 3: Parsing numeric strings",
+              "question": "Which method converts a numeric string into a float value?",
+              "options": [
+                "Float.parseFloat(strExpression)",
+                "Double.parseDouble(strExpression)",
+                "Integer.parseInt(strExpression)",
+                "String.format(strExpression)"
+              ],
+              "correctAnswer": "Float.parseFloat(strExpression)",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 gives Float.parseFloat(strExpression) for converting a numeric string to float."
+            },
+            {
+              "id": "m4-l3-q7",
+              "lesson": "Lesson 3: Parsing numeric strings",
+              "question": "Which method converts a numeric string into a double value?",
+              "options": [
+                "Double.parseDouble(strExpression)",
+                "Float.parseFloat(strExpression)",
+                "Integer.valueOf(strExpression)",
+                "Byte.parseByte(strExpression)"
+              ],
+              "correctAnswer": "Double.parseDouble(strExpression)",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 gives Double.parseDouble(strExpression) for converting a numeric string to double."
+            },
+            {
+              "id": "m4-l3-q8",
+              "lesson": "Lesson 3: Parsing numeric strings",
+              "question": "What does Integer.parseInt(\"-823\") return?",
+              "options": [
+                "-823",
+                "823",
+                "0",
+                "NumberFormatException"
+              ],
+              "correctAnswer": "-823",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 shows that numeric strings can be optionally preceded by a minus sign, returning -823."
+            },
+            {
+              "id": "m4-l3-q9",
+              "lesson": "Lesson 3: Parsing numeric strings",
+              "question": "In the leading-zeroes example with str = \"00000678\", what does String.format(\"%08d\", Integer.parseInt(str) + 102) output?",
+              "options": [
+                "00000780",
+                "780",
+                "00000678",
+                "00000102"
+              ],
+              "correctAnswer": "00000780",
+              "correctIndex": 0,
+              "explanation": "678 + 102 = 780, and %08d formats it with leading zeroes as 00000780."
+            },
+            {
+              "id": "m4-l3-q10",
+              "lesson": "Lesson 3: Parsing numeric strings",
+              "question": "In the Integer.valueOf() example with str = \"-234\" and inum = 110, what is inum + inum2?",
+              "options": [
+                "-124",
+                "344",
+                "124",
+                "-344"
+              ],
+              "correctAnswer": "-124",
+              "correctIndex": 0,
+              "explanation": "110 + (-234) equals -124."
+            }
+          ]
+        },
+        {
+          "lessonId": "m4-l4",
+          "title": "Lesson 4: File I/O in Java",
+          "questions": [
+            {
+              "id": "m4-l4-q1",
+              "lesson": "Lesson 4: File I/O in Java",
+              "question": "What does File.createNewFile() return if the file already exists at the specified location?",
+              "options": [
+                "true",
+                "false",
+                "null",
+                "The file size"
+              ],
+              "correctAnswer": "false",
+              "correctIndex": 1,
+              "explanation": "createNewFile() creates a new empty file and returns true, or returns false if it already exists."
+            },
+            {
+              "id": "m4-l4-q2",
+              "lesson": "Lesson 4: File I/O in Java",
+              "question": "Why does BufferedReader.read() require explicit casting to char when printing characters?",
+              "options": [
+                "It returns a String",
+                "It returns an int value (or -1 at end of stream)",
+                "It returns a boolean",
+                "It returns a File object"
+              ],
+              "correctAnswer": "It returns an int value (or -1 at end of stream)",
+              "correctIndex": 1,
+              "explanation": "Lesson 4 notes read() returns an integer, so it is cast to char to display the character."
+            },
+            {
+              "id": "m4-l4-q3",
+              "lesson": "Lesson 4: File I/O in Java",
+              "question": "What argument enables appending when constructing FileWriter(file, true)?",
+              "options": [
+                "The second boolean argument true",
+                "The file path string",
+                "A PrintWriter reference",
+                "A byte array"
+              ],
+              "correctAnswer": "The second boolean argument true",
+              "correctIndex": 0,
+              "explanation": "Passing true as the second parameter to FileWriter appends content to the end of the file."
+            },
+            {
+              "id": "m4-l4-q4",
+              "lesson": "Lesson 4: File I/O in Java",
+              "question": "What does File.delete() return if deletion succeeds?",
+              "options": [
+                "true",
+                "false",
+                "0",
+                "IOException"
+              ],
+              "correctAnswer": "true",
+              "correctIndex": 0,
+              "explanation": "delete() returns true when the file is deleted and false otherwise."
+            },
+            {
+              "id": "m4-l4-q5",
+              "lesson": "Lesson 4: File I/O in Java",
+              "question": "What exception does File.renameTo(File dest) throw if dest is null?",
+              "options": [
+                "IOException",
+                "NullPointerException",
+                "NumberFormatException",
+                "ArithmeticException"
+              ],
+              "correctAnswer": "NullPointerException",
+              "correctIndex": 1,
+              "explanation": "Lesson 4 states renameTo() returns a boolean and throws NullPointerException if dest is null."
+            },
+            {
+              "id": "m4-l4-q6",
+              "lesson": "Lesson 4: File I/O in Java",
+              "question": "Which method of BufferedReader reads a full line of text?",
+              "options": [
+                "readLine()",
+                "available()",
+                "flush()",
+                "getBytes()"
+              ],
+              "correctAnswer": "readLine()",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 identifies BufferedReader.readLine() as reading a line of text (throwing IOException)."
+            },
+            {
+              "id": "m4-l4-q7",
+              "lesson": "Lesson 4: File I/O in Java",
+              "question": "In the BufferedInputStream example, what does available() return when the pointer reaches the end of the file?",
+              "options": [
+                "0",
+                "-1",
+                "true",
+                "null"
+              ],
+              "correctAnswer": "0",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 notes that available() returns 0 when no more bytes remain in the file."
+            },
+            {
+              "id": "m4-l4-q8",
+              "lesson": "Lesson 4: File I/O in Java",
+              "question": "Which String method is used in the FileOutputStream example to convert text into a byte array?",
+              "options": [
+                "getBytes()",
+                "toCharArray()",
+                "parseInt()",
+                "trim()"
+              ],
+              "correctAnswer": "getBytes()",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 uses getBytes() to convert a String into a byte[] before calling FileOutputStream.write()."
+            },
+            {
+              "id": "m4-l4-q9",
+              "lesson": "Lesson 4: File I/O in Java",
+              "question": "What advantage does BufferedWriter provide over FileWriter alone when appending?",
+              "options": [
+                "It buffers characters for more efficient writing performance",
+                "It automatically deletes old files",
+                "It bypasses try/catch blocks",
+                "It converts files to .class"
+              ],
+              "correctAnswer": "It buffers characters for more efficient writing performance",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 states BufferedWriter maintains a buffer to improve performance when writing characters and strings."
+            },
+            {
+              "id": "m4-l4-q10",
+              "lesson": "Lesson 4: File I/O in Java",
+              "question": "Which two exceptions can File.createNewFile() throw according to Lesson 4?",
+              "options": [
+                "IOException and SecurityException",
+                "NumberFormatException and SQLException",
+                "ArithmeticException and EOFException",
+                "ParseException and TimeoutException"
+              ],
+              "correctAnswer": "IOException and SecurityException",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 states createNewFile() throws IOException and SecurityException."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "totalLessons": 13,
+  "totalQuestions": 130
+}
