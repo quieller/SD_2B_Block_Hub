@@ -1,10 +1,11 @@
-const CACHE_NAME = "sd2b-shell-v5";
+const CACHE_NAME = "sd2b-shell-v6";
 const MODULE_CACHE = "sd2b-modules-v1";
 const SHELL_ASSETS = [
   "/",
   "/static/app.css",
   "/static/app.js",
   "/static/manifest.json",
+  "/static/logo.png",
   "/static/icon-192.png",
   "/static/icon-512.png",
 ];

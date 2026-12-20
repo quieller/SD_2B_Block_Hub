@@ -6,9 +6,30 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-# Point this to your existing IlearnU_Web_Scraper folder (or override via SCRAPER_DIR)
+def load_env_file(path: Path):
+    """Load KEY=VALUE pairs from .env without overriding existing environment variables."""
+    if not path.exists():
+        return
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        if line.startswith("export "):
+            line = line[7:].strip()
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+            val = val[1:-1]
+        if key:
+            os.environ.setdefault(key, val)
+
+
+load_env_file(Path(__file__).parent / ".env")
+
+# Point this to your existing IlearnU_Web_Scraper folder (or override via .env / SCRAPER_DIR)
 SCRAPER_DIR = Path(os.environ.get("SCRAPER_DIR") or Path(__file__).parent.parent / "IlearnU_Web_Scraper")
-APP_INGEST_URL = os.environ.get("APP_INGEST_URL", "http://127.0.0.1:5000/api/ingest")
+APP_INGEST_URL = os.environ.get("APP_INGEST_URL", "http://127.0.0.1:5000/api/ingest").strip()
 INGEST_TOKEN = os.environ.get("INGEST_TOKEN", "").strip()
 
 
@@ -40,13 +61,16 @@ def normalize_tasks(raw):
         ext_id = str(t.get("external_id") or t.get("id") or t.get("url") or f"task-{i}")
         parsed = parse_external_id(ext_id)
         title = (
-            t.get("title")
+            t.get("task_name")
+            or t.get("title")
             or t.get("name")
             or t.get("activity")
             or t.get("label")
             or parsed.get("title")
             or "Untitled Task"
         )
+        raw_due = str(t.get("deadline") or t.get("due_at") or t.get("due_date") or t.get("due") or "").strip()
+        due_at = "" if raw_due.lower() in ("none", "null", "n/a") else raw_due
         kind = (t.get("kind") or t.get("type") or t.get("category") or parsed.get("kind") or "task").lower()
         out.append(
             {
@@ -56,9 +80,14 @@ def normalize_tasks(raw):
                 "course_code": str(
                     t.get("course_code") or t.get("course") or t.get("subject") or parsed.get("course_code") or ""
                 ).strip(),
-                "due_at": str(t.get("due_at") or t.get("due_date") or t.get("due") or "").strip(),
+                "due_at": due_at,
                 "posted_at": str(
-                    t.get("posted_at") or t.get("posted") or t.get("date") or parsed.get("posted_at") or ""
+                    t.get("date_uploaded")
+                    or t.get("posted_at")
+                    or t.get("posted")
+                    or t.get("date")
+                    or parsed.get("posted_at")
+                    or ""
                 ).strip(),
                 "source_url": str(t.get("source_url") or t.get("url") or t.get("link") or parsed.get("source_url") or "").strip(),
                 "body": str(t.get("description") or t.get("body") or t.get("details") or "").strip(),

@@ -33,10 +33,8 @@ py sync_from_scraper.py
    - `DATA_DIR=/data`
    - `INGEST_TOKEN=<your-random-secret>` *(recommended so only your scraper can post to `/api/ingest`)*
    - `VAPID_SUBJECT=mailto:your-email@example.com` *(optional)*
-6. Push scraped updates from your laptop to the live URL:
+6. Copy `.env.example` to `.env`, set `APP_INGEST_URL` and `INGEST_TOKEN` once, then push scraped updates from your laptop with:
    ```powershell
-   $env:APP_INGEST_URL = "https://<your-app>.up.railway.app/api/ingest"
-   $env:INGEST_TOKEN   = "<same-token-from-railway>"
    py sync_from_scraper.py
    ```
 
