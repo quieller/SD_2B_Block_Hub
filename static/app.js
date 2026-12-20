@@ -65,6 +65,19 @@ let isAdmin = false;
 let adminConfigured = false;
 let adminStats = null;
 let deferredInstallPrompt = null;
+let leaderboardData = [];
+let leaderboardQuizFilter = "";
+let lanJoinUrl = "";
+let arenaCode = null;
+let arenaPlayerId = localStorage.getItem("sd2b_arena_pid") || "";
+if (!arenaPlayerId) {
+  arenaPlayerId = makeId();
+  localStorage.setItem("sd2b_arena_pid", arenaPlayerId);
+}
+let arenaRoom = null;
+let arenaPollTimer = null;
+let arenaTickTimer = null;
+let soloState = null;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -690,25 +703,65 @@ function renderModules() {
 function renderQuizzes() {
   const quizzes = cache.quizzes || [];
   const qCountEl = document.getElementById("quizzes-count");
-  if (qCountEl) qCountEl.textContent = `${quizzes.length} quiz${quizzes.length === 1 ? "" : "zes"}`;
+  if (qCountEl) qCountEl.textContent = `${quizzes.length} stage${quizzes.length === 1 ? "" : "s"}`;
+
+  // Populate Arena quiz selector & Leaderboard filter while preserving selection
+  const arenaSelect = document.getElementById("arena-quiz-select");
+  if (arenaSelect) {
+    const prev = arenaSelect.value;
+    arenaSelect.innerHTML = quizzes.length
+      ? quizzes
+          .map(
+            (q) =>
+              `<option value="${escapeHtml(q.id)}">${escapeHtml(q.course_code || "SD-2B")} — ${escapeHtml(q.title)} (${(q.questions || []).length}Q)</option>`
+          )
+          .join("")
+      : `<option value="">No quizzes yet</option>`;
+    if (prev && quizzes.some((q) => q.id === prev)) arenaSelect.value = prev;
+  }
+
+  const lbFilter = document.getElementById("leaderboard-filter");
+  if (lbFilter) {
+    const prev = leaderboardQuizFilter;
+    lbFilter.innerHTML =
+      `<option value="">All Quizzes (XP)</option>` +
+      quizzes
+        .map(
+          (q) => `<option value="${escapeHtml(q.id)}">${escapeHtml(q.course_code || "")} · ${escapeHtml(q.title)}</option>`
+        )
+        .join("");
+    lbFilter.value = prev && quizzes.some((q) => q.id === prev) ? prev : "";
+  }
 
   const listEl = document.getElementById("quizzes-list");
   listEl.innerHTML = quizzes.length
     ? quizzes
         .map((q, idx) => {
           const count = (q.questions || []).length;
-          const author = q.source === "bot" ? "Block Bot" : q.created_by || "Classmate";
-          return `<article class="card card-animate" style="--i:${idx}">
+          const author = q.source === "bot" ? "2Byte Quiz Bank" : q.created_by || "Classmate";
+          const myBest = (cache.attempts || [])
+            .filter(
+              (a) =>
+                a.quiz_id === q.id &&
+                String(a.member_name || "").toLowerCase() === String(localStorage.getItem(NAME_KEY) || "").toLowerCase()
+            )
+            .reduce((best, a) => Math.max(best, Number(a.score) || 0), -1);
+          const badgeBest = myBest >= 0 ? `<span class="best-pill">BEST ${myBest}/${count}</span>` : "";
+          return `<article class="card card-animate stage-card" style="--i:${idx}">
             <div class="card-top">
               <span class="pill ${q.source === "bot" ? "pill-ann" : "pill-task"}">${escapeHtml(author)}</span>
               <div class="card-actions-inline">
+                ${badgeBest}
                 <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
                 ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="quiz" data-id="${escapeHtml(q.id)}">Delete</button>` : ""}
               </div>
             </div>
             <h3>${escapeHtml(q.title)}</h3>
             <div class="meta">${escapeHtml(q.course_code || "SD-2B")}</div>
-            <button type="button" class="start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}">Start Quiz</button>
+            <div class="stage-actions">
+              <button type="button" class="game-btn game-btn-maroon start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}">▶ Play Solo</button>
+              <button type="button" class="game-btn game-btn-mint host-stage-btn" data-host-quiz-id="${escapeHtml(q.id)}">⚡ Battle</button>
+            </div>
           </article>`;
         })
         .join("")
@@ -743,6 +796,445 @@ function renderQuizzes() {
         })
         .join("")
     : `<div class="meta" style="margin:0;">No attempts recorded yet.</div>`;
+
+  updateArcadeHud();
+  renderLeaderboard();
+}
+
+function updateArcadeHud() {
+  const lvlEl = document.getElementById("hud-level");
+  const txtEl = document.getElementById("hud-xp-text");
+  const barEl = document.getElementById("hud-xp-bar");
+  if (!lvlEl || !txtEl || !barEl) return;
+
+  const myName = (localStorage.getItem(NAME_KEY) || "").trim().toLowerCase();
+  const mine = (cache.attempts || []).filter((a) => myName && String(a.member_name || "").trim().toLowerCase() === myName);
+  const totalCorrect = mine.reduce((acc, a) => acc + (Number(a.score) || 0), 0);
+  const xp = totalCorrect * 100 + mine.length * 20;
+  const level = Math.max(1, Math.floor(xp / 500) + 1);
+  const intoLevel = xp % 500;
+  const pct = Math.min(100, Math.round((intoLevel / 500) * 100));
+
+  lvlEl.textContent = `LVL ${level}`;
+  txtEl.textContent = `${xp} XP · ${500 - intoLevel} XP to Level ${level + 1} · ${mine.length} run${mine.length === 1 ? "" : "s"}`;
+  barEl.style.width = `${pct}%`;
+}
+
+function computeLocalLeaderboard(quizId = "") {
+  const map = new Map();
+  for (const a of cache.attempts || []) {
+    if (quizId && a.quiz_id !== quizId) continue;
+    const rawName = String(a.member_name || "Anonymous").trim();
+    const key = rawName.toLowerCase();
+    if (!map.has(key)) {
+      map.set(key, {
+        member_name: rawName,
+        attempts_count: 0,
+        total_score: 0,
+        total_questions: 0,
+        best_score: 0,
+      });
+    }
+    const row = map.get(key);
+    row.attempts_count += 1;
+    row.total_score += Number(a.score) || 0;
+    row.total_questions += Number(a.total) || 0;
+    row.best_score = Math.max(row.best_score, Number(a.score) || 0);
+  }
+  return [...map.values()]
+    .map((r) => {
+      const accuracy = r.total_questions ? Math.round((r.total_score / r.total_questions) * 100) : 0;
+      const xp = r.total_score * 100 + r.attempts_count * 20;
+      return { ...r, accuracy, xp, level: Math.max(1, Math.floor(xp / 500) + 1) };
+    })
+    .sort((a, b) => b.xp - a.xp || b.accuracy - a.accuracy || b.total_score - a.total_score);
+}
+
+async function fetchLeaderboard(quizId = leaderboardQuizFilter) {
+  if (!navigator.onLine) {
+    leaderboardData = computeLocalLeaderboard(quizId);
+    renderLeaderboard();
+    return;
+  }
+  try {
+    const qs = quizId ? `?quiz_id=${encodeURIComponent(quizId)}` : "";
+    const res = await fetch(`/api/leaderboard${qs}`);
+    if (res.ok) {
+      const data = await res.json();
+      leaderboardData = data.leaderboard || [];
+      renderLeaderboard();
+      return;
+    }
+  } catch (_) {}
+  leaderboardData = computeLocalLeaderboard(quizId);
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  const podiumEl = document.getElementById("leaderboard-podium");
+  const listEl = document.getElementById("leaderboard-list");
+  if (!podiumEl || !listEl) return;
+
+  const board = leaderboardData.length ? leaderboardData : computeLocalLeaderboard(leaderboardQuizFilter);
+  if (!board.length) {
+    podiumEl.innerHTML = "";
+    listEl.innerHTML = `<div class="meta" style="text-align:center;padding:12px 0;">No champions yet. Play a quiz to claim #1!</div>`;
+    return;
+  }
+
+  const medals = ["👑", "🥈", "🥉"];
+  const podiumOrder = board.length >= 2 ? [1, 0, 2].filter((i) => i < board.length) : [0];
+  podiumEl.innerHTML = podiumOrder
+    .map((idx) => {
+      const p = board[idx];
+      const rank = idx + 1;
+      return `<div class="podium-slot rank-${rank}">
+        <div class="podium-medal">${medals[idx] || `#${rank}`}</div>
+        <div class="podium-name">${escapeHtml(p.member_name)}</div>
+        <div class="podium-xp">${escapeHtml(p.xp)} XP</div>
+        <div class="podium-bar"><span>#${rank}</span></div>
+      </div>`;
+    })
+    .join("");
+
+  const rest = board.slice(3);
+  listEl.innerHTML = rest
+    .map(
+      (p, i) => `<div class="lb-row">
+        <span class="lb-rank">#${i + 4}</span>
+        <div class="lb-player">
+          <strong>${escapeHtml(p.member_name)}</strong>
+          <span class="meta" style="margin:0;">LVL ${p.level} · ${p.accuracy}% acc · ${p.attempts_count} run${p.attempts_count === 1 ? "" : "s"}</span>
+        </div>
+        <span class="lb-xp">${escapeHtml(p.xp)} XP</span>
+      </div>`
+    )
+    .join("");
+}
+
+async function fetchLanInfo() {
+  if (!navigator.onLine) return;
+  try {
+    const res = await fetch("/api/lan-info");
+    if (!res.ok) return;
+    const data = await res.json();
+    lanJoinUrl = data.join_url || "";
+    const pill = document.getElementById("arena-lan-pill");
+    if (pill && lanJoinUrl) {
+      pill.textContent = data.is_local ? `Wi-Fi: ${lanJoinUrl}` : `Online: ${lanJoinUrl}`;
+      pill.classList.remove("hidden");
+    }
+  } catch (_) {}
+}
+
+function stopArenaPolling() {
+  clearInterval(arenaPollTimer);
+  clearInterval(arenaTickTimer);
+  arenaPollTimer = null;
+  arenaTickTimer = null;
+}
+
+function startArenaPolling() {
+  stopArenaPolling();
+  arenaPollTimer = setInterval(async () => {
+    if (!arenaCode || !navigator.onLine) return;
+    try {
+      const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}?player_id=${encodeURIComponent(arenaPlayerId)}`);
+      if (!res.ok) {
+        if (res.status === 404) {
+          toast("Arena room ended or expired.", true);
+          arenaCode = null;
+          arenaRoom = null;
+          stopArenaPolling();
+          renderArenaStage();
+        }
+        return;
+      }
+      const data = await res.json();
+      const prevStatus = arenaRoom && arenaRoom.status;
+      const prevQ = arenaRoom && arenaRoom.question_index;
+      arenaRoom = data.room;
+      renderArenaStage();
+      if (arenaRoom.status === "finished" && prevStatus !== "finished") {
+        fetchLeaderboard();
+        syncNow(false);
+      } else if (arenaRoom.question_index !== prevQ || arenaRoom.status !== prevStatus) {
+        // state transitioned cleanly
+      }
+    } catch (_) {}
+  }, 1100);
+}
+
+async function createArenaRoom(quizIdOverride = "") {
+  if (!navigator.onLine) {
+    toast("Connect to Wi-Fi or internet to host a live battle.", true);
+    return;
+  }
+  const select = document.getElementById("arena-quiz-select");
+  const quizId = quizIdOverride || (select && select.value);
+  if (!quizId) {
+    toast("Pick a quiz stage first.", true);
+    return;
+  }
+  const name = (localStorage.getItem(NAME_KEY) || "Host").trim();
+  try {
+    const res = await fetch("/api/arena/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ quiz_id: quizId, player_name: name, player_id: arenaPlayerId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast(data.error || "Could not create room.", true);
+      return;
+    }
+    arenaRoom = data.room;
+    arenaCode = arenaRoom.code;
+    arenaPlayerId = data.player_id;
+    closeQuizRunner();
+    showTab("quizzes");
+    renderArenaStage();
+    startArenaPolling();
+    toast(`Room ${arenaCode} ready! Share the code.`);
+    document.getElementById("arena-stage").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (_) {
+    toast("Unable to reach host server.", true);
+  }
+}
+
+async function joinArenaRoom() {
+  if (!navigator.onLine) {
+    toast("Connect to Wi-Fi or internet to join a battle.", true);
+    return;
+  }
+  const codeInput = document.getElementById("arena-join-code");
+  const code = (codeInput.value || "").trim().toUpperCase();
+  if (code.length < 4) {
+    toast("Enter the 4-character room code.", true);
+    codeInput.focus();
+    return;
+  }
+  const name = (localStorage.getItem(NAME_KEY) || "Player").trim();
+  try {
+    const res = await fetch("/api/arena/join", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, player_name: name, player_id: arenaPlayerId }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast(data.error || "Could not join room.", true);
+      return;
+    }
+    arenaRoom = data.room;
+    arenaCode = arenaRoom.code;
+    arenaPlayerId = data.player_id;
+    codeInput.value = "";
+    closeQuizRunner();
+    renderArenaStage();
+    startArenaPolling();
+    toast(`Joined room ${arenaCode}!`);
+    document.getElementById("arena-stage").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (_) {
+    toast("Unable to reach host server.", true);
+  }
+}
+
+async function arenaStartMatch() {
+  if (!arenaCode) return;
+  const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}/start`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ player_id: arenaPlayerId }),
+  });
+  if (res.ok) {
+    arenaRoom = (await res.json()).room;
+    renderArenaStage();
+  }
+}
+
+async function arenaSubmitAnswer(choiceIdx) {
+  if (!arenaCode || !arenaRoom || arenaRoom.status !== "playing") return;
+  const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}/answer`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ player_id: arenaPlayerId, choice_index: choiceIdx }),
+  });
+  if (res.ok) {
+    arenaRoom = (await res.json()).room;
+    renderArenaStage();
+  }
+}
+
+async function arenaNextQuestion() {
+  if (!arenaCode) return;
+  const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}/next`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ player_id: arenaPlayerId }),
+  });
+  if (res.ok) {
+    arenaRoom = (await res.json()).room;
+    renderArenaStage();
+    if (arenaRoom.status === "finished") {
+      fetchLeaderboard();
+      syncNow(false);
+    }
+  }
+}
+
+async function arenaLeaveRoom() {
+  if (arenaCode) {
+    fetch(`/api/arena/${encodeURIComponent(arenaCode)}/leave`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ player_id: arenaPlayerId }),
+    }).catch(() => {});
+  }
+  stopArenaPolling();
+  arenaCode = null;
+  arenaRoom = null;
+  renderArenaStage();
+}
+
+function renderArenaStage() {
+  const stage = document.getElementById("arena-stage");
+  if (!stage) return;
+  if (!arenaRoom) {
+    stage.classList.add("hidden");
+    stage.innerHTML = "";
+    return;
+  }
+  stage.classList.remove("hidden");
+  const r = arenaRoom;
+  const letters = ["A", "B", "C", "D", "E", "F"];
+
+  if (r.status === "lobby") {
+    const playersHtml = r.players
+      .map(
+        (p) => `<div class="lobby-player">
+          <span>${p.is_host ? "👑 " : "⚡ "}${escapeHtml(p.name)}</span>
+          <span class="pill ${p.is_host ? "pill-today" : "pill-ann"}">${p.is_host ? "HOST" : "READY"}</span>
+        </div>`
+      )
+      .join("");
+    stage.innerHTML = `<div class="card-surface arena-card">
+      <div class="card-top">
+        <span class="game-tag">LOBBY · LIVE</span>
+        <button type="button" class="secondary arena-leave-btn">Leave</button>
+      </div>
+      <div class="arena-code-banner">
+        <div class="meta" style="margin:0;color:rgba(255,242,227,.8);">ROOM CODE</div>
+        <div class="arena-code">${escapeHtml(r.code)}</div>
+        ${lanJoinUrl ? `<div class="arena-join-hint">Join at: <strong>${escapeHtml(lanJoinUrl)}</strong></div>` : ""}
+      </div>
+      <div class="meta" style="margin:8px 0;">Stage: <strong>${escapeHtml(r.quiz_title)}</strong> · ${r.total_questions} Qs · ${r.player_count} player${r.player_count === 1 ? "" : "s"}</div>
+      <div class="lobby-list">${playersHtml}</div>
+      ${
+        r.is_host
+          ? `<button type="button" id="arena-start-btn" class="game-btn game-btn-mint full-btn" style="margin-top:12px;">🚀 Start Match (${r.player_count})</button>`
+          : `<div class="waiting-banner">Waiting for the host to start the match...</div>`
+      }
+    </div>`;
+    return;
+  }
+
+  if (r.status === "playing" || r.status === "reveal") {
+    const q = r.current_question || { index: 0, total: r.total_questions, prompt: "", options: [] };
+    const va = r.viewer_answer;
+    const isReveal = r.status === "reveal";
+    const pct = r.question_seconds ? Math.round((r.remaining_seconds / r.question_seconds) * 100) : 0;
+
+    const optsHtml = q.options
+      .map((opt, oi) => {
+        let cls = "arcade-opt";
+        if (isReveal) {
+          if (oi === q.correct_index) cls += " opt-correct";
+          else if (va && va.choice_index === oi && !va.is_correct) cls += " opt-wrong";
+          else cls += " opt-dim";
+        } else if (va) {
+          if (va.choice_index === oi) cls += va.is_correct ? " opt-correct" : " opt-wrong";
+          else cls += " opt-dim";
+        }
+        return `<button type="button" class="${cls}" data-arena-choice="${oi}" ${va || isReveal ? "disabled" : ""}>
+          <span class="opt-key">${letters[oi] || oi + 1}</span>
+          <span class="opt-text">${escapeHtml(opt)}</span>
+        </button>`;
+      })
+      .join("");
+
+    const miniBoard = r.players
+      .slice(0, 6)
+      .map(
+        (p) => `<span class="mini-chip ${p.answered_current ? "locked" : ""}">${escapeHtml(p.name)}: <strong>${p.points}</strong></span>`
+      )
+      .join("");
+
+    stage.innerHTML = `<div class="card-surface arena-card">
+      <div class="card-top">
+        <span class="game-tag">Q ${q.index + 1} / ${q.total}</span>
+        <div class="card-actions-inline">
+          <span class="timer-pill ${r.remaining_seconds <= 5 && !isReveal ? "urgent" : ""}">${isReveal ? "REVEAL" : `⏱ ${r.remaining_seconds}s`}</span>
+          <button type="button" class="secondary arena-leave-btn" style="min-height:28px;padding:2px 8px;font-size:11px;">Exit</button>
+        </div>
+      </div>
+      <div class="battery-bar" style="margin:6px 0 12px;">
+        <div class="battery-fill ${r.remaining_seconds <= 5 && !isReveal ? "bar-urgent" : ""}" style="width:${isReveal ? 0 : pct}%"></div>
+      </div>
+      <h3 class="arcade-prompt">${escapeHtml(q.prompt)}</h3>
+      <div class="arcade-opts-grid">${optsHtml}</div>
+      ${
+        va
+          ? `<div class="feedback-banner ${va.is_correct ? "fb-correct" : "fb-wrong"}">
+              ${va.is_correct ? `🔥 Correct! +${va.points_earned} pts` : "✕ Not quite — keep pushing!"}
+              <span class="meta" style="margin:0;color:inherit;opacity:.85;"> (${r.answered_count}/${r.player_count} locked in)</span>
+            </div>`
+          : !isReveal
+          ? `<div class="meta" style="margin-top:8px;">${r.answered_count}/${r.player_count} players answered</div>`
+          : ""
+      }
+      ${isReveal && q.explanation ? `<div class="exp-box">${escapeHtml(q.explanation)}</div>` : ""}
+      <div class="mini-board">${miniBoard}</div>
+      ${
+        r.is_host && isReveal
+          ? `<button type="button" id="arena-next-btn" class="game-btn game-btn-peach full-btn" style="margin-top:12px;">${
+              q.index + 1 >= q.total ? "🏆 Show Podium" : "Next Question →"
+            }</button>`
+          : isReveal
+          ? `<div class="waiting-banner">Waiting for host to continue...</div>`
+          : ""
+      }
+    </div>`;
+    return;
+  }
+
+  // Finished podium
+  const medals = ["👑", "🥈", "🥉"];
+  const rows = r.players
+    .map(
+      (p, i) => `<div class="lb-row ${i === 0 ? "lb-row-top" : ""}">
+        <span class="lb-rank">${medals[i] || `#${i + 1}`}</span>
+        <div class="lb-player">
+          <strong>${escapeHtml(p.name)}</strong>
+          <span class="meta" style="margin:0;">${p.correct_count}/${r.total_questions} correct</span>
+        </div>
+        <span class="lb-xp">${p.points} pts</span>
+      </div>`
+    )
+    .join("");
+  stage.innerHTML = `<div class="card-surface arena-card">
+    <div class="card-top">
+      <span class="game-tag game-tag-peach">MATCH COMPLETE</span>
+      <button type="button" class="secondary arena-leave-btn">Done</button>
+    </div>
+    <h2 class="arena-title" style="margin-bottom:10px;">Final Standings — ${escapeHtml(r.quiz_title)}</h2>
+    <div class="lb-list">${rows}</div>
+    ${
+      r.is_host
+        ? `<button type="button" id="arena-start-btn" class="game-btn game-btn-mint full-btn" style="margin-top:12px;">🔄 Rematch</button>`
+        : `<div class="waiting-banner">Scores saved to the global leaderboard!</div>`
+    }
+  </div>`;
 }
 
 function updateInstallUI() {
@@ -1057,42 +1549,184 @@ function updateQuizProgress() {
 
 function startQuiz(quizId) {
   activeQuiz = (cache.quizzes || []).find((q) => q.id === quizId);
-  if (!activeQuiz) return;
-  const total = (activeQuiz.questions || []).length;
+  if (!activeQuiz || !(activeQuiz.questions || []).length) return;
+  soloState = {
+    index: 0,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    answered: false,
+    lastChoice: null,
+    lastCorrect: false,
+    xpEarned: 0,
+    review: [],
+  };
+  renderSoloQuestion();
+  document.getElementById("quiz-runner").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderSoloQuestion() {
   const runner = document.getElementById("quiz-runner");
+  if (!activeQuiz || !soloState) return;
   runner.classList.remove("hidden");
-  runner.innerHTML = `<div class="card-surface runner-card">
+
+  const total = activeQuiz.questions.length;
+  const q = activeQuiz.questions[soloState.index];
+  const letters = ["A", "B", "C", "D", "E", "F"];
+  const pct = Math.round(((soloState.index + (soloState.answered ? 1 : 0)) / total) * 100);
+
+  const optsHtml = (q.options || [])
+    .map((opt, oi) => {
+      let cls = "arcade-opt";
+      if (soloState.answered) {
+        if (oi === q.correct_index) cls += " opt-correct";
+        else if (oi === soloState.lastChoice && !soloState.lastCorrect) cls += " opt-wrong";
+        else cls += " opt-dim";
+      }
+      return `<button type="button" class="${cls}" data-solo-choice="${oi}" ${soloState.answered ? "disabled" : ""}>
+        <span class="opt-key">${letters[oi] || oi + 1}</span>
+        <span class="opt-text">${escapeHtml(opt)}</span>
+      </button>`;
+    })
+    .join("");
+
+  runner.innerHTML = `<div class="card-surface runner-card arcade-runner">
     <div class="card-top">
-      <h2 style="margin:0;font-size:18px;">${escapeHtml(activeQuiz.title)}</h2>
-      <button type="button" id="cancel-quiz-btn" class="secondary">Close</button>
-    </div>
-    <div class="meta">${escapeHtml(activeQuiz.course_code || "SD-2B")} · ${total} question${total === 1 ? "" : "s"}</div>
-    <div class="quiz-progress-wrap">
-      <div class="quiz-progress-meta">
-        <span id="quiz-progress-text">0 of ${total} answered</span>
+      <div class="card-actions-inline">
+        <span class="game-tag">STAGE ${soloState.index + 1}/${total}</span>
+        ${soloState.streak >= 2 ? `<span class="streak-pill">🔥 ${soloState.streak} STREAK</span>` : ""}
       </div>
-      <div class="progress-track"><div id="quiz-progress-fill" class="progress-fill"></div></div>
+      <button type="button" id="cancel-quiz-btn" class="secondary">Exit</button>
     </div>
-    ${(activeQuiz.questions || [])
-      .map(
-        (q, i) => `<div class="quiz-q">
-          <div><strong>${i + 1}. ${escapeHtml(q.prompt)}</strong></div>
-          ${(q.options || [])
-            .map(
-              (opt, oi) =>
-                `<label class="quiz-opt"><input type="radio" name="q${i}" value="${oi}"> <span>${escapeHtml(opt)}</span></label>`
-            )
-            .join("")}
-        </div>`
-      )
-      .join("")}
-    <button type="button" id="submit-quiz-btn" class="full-btn">Submit Quiz</button>
+    <div class="meta" style="margin-bottom:6px;">${escapeHtml(activeQuiz.title)} · <strong>${soloState.xpEarned} XP</strong></div>
+    <div class="battery-bar" style="margin-bottom:14px;">
+      <div class="battery-fill" style="width:${pct}%"></div>
+    </div>
+    <h3 class="arcade-prompt">${escapeHtml(q.prompt)}</h3>
+    <div class="arcade-opts-grid">${optsHtml}</div>
+    ${
+      soloState.answered
+        ? `<div class="feedback-banner ${soloState.lastCorrect ? "fb-correct" : "fb-wrong"}">
+            ${
+              soloState.lastCorrect
+                ? `🎉 Nailed it! +${100 + Math.min(60, (soloState.streak - 1) * 15)} XP`
+                : `✕ Oops! Correct: ${escapeHtml(q.options[q.correct_index])}`
+            }
+          </div>
+          ${q.explanation ? `<div class="exp-box">${escapeHtml(q.explanation)}</div>` : ""}
+          <button type="button" id="solo-next-btn" class="game-btn game-btn-peach full-btn" style="margin-top:12px;">
+            ${soloState.index + 1 >= total ? "🏆 Finish Stage" : "Next Question →"}
+          </button>`
+        : ""
+    }
   </div>`;
+}
+
+function answerSoloChoice(choiceIdx) {
+  if (!activeQuiz || !soloState || soloState.answered) return;
+  const q = activeQuiz.questions[soloState.index];
+  const isCorrect = choiceIdx === q.correct_index;
+  soloState.answered = true;
+  soloState.lastChoice = choiceIdx;
+  soloState.lastCorrect = isCorrect;
+  if (isCorrect) {
+    soloState.score += 1;
+    soloState.streak += 1;
+    soloState.bestStreak = Math.max(soloState.bestStreak, soloState.streak);
+    soloState.xpEarned += 100 + Math.min(60, (soloState.streak - 1) * 15);
+  } else {
+    soloState.streak = 0;
+  }
+  soloState.review.push({ q, chosenIdx: choiceIdx, isCorrect });
+  renderSoloQuestion();
+}
+
+function advanceSoloQuiz() {
+  if (!activeQuiz || !soloState) return;
+  if (soloState.index + 1 >= activeQuiz.questions.length) {
+    finishSoloQuiz();
+    return;
+  }
+  soloState.index += 1;
+  soloState.answered = false;
+  soloState.lastChoice = null;
+  soloState.lastCorrect = false;
+  renderSoloQuestion();
+}
+
+function finishSoloQuiz() {
+  const score = soloState.score;
+  const total = activeQuiz.questions.length;
+  const bestStreak = soloState.bestStreak;
+  const review = soloState.review;
+  const pct = total ? Math.round((score / total) * 100) : 0;
+  const tier = pct >= 80 ? "score-high" : pct >= 50 ? "score-mid" : "score-low";
+  const rankLabel = pct === 100 ? "PERFECT RUN! 🏆" : pct >= 80 ? "GREAT JOB! 🔥" : pct >= 50 ? "NICE TRY! ⚡" : "LEVEL UP NEXT RUN! 💪";
+  const xpBonus = score * 100 + 20;
+
+  const attempt = {
+    client_attempt_id: makeId(),
+    quiz_id: activeQuiz.id,
+    quiz_title: activeQuiz.title,
+    member_name: localStorage.getItem(NAME_KEY) || "Anonymous",
+    score,
+    total,
+    submitted_at: new Date().toISOString(),
+  };
+  cache.attempts = [attempt, ...(cache.attempts || [])];
+  outbox.attempts = [...(outbox.attempts || []), attempt];
+  saveLocal();
+
+  const runner = document.getElementById("quiz-runner");
+  runner.innerHTML = `<div class="card-surface runner-card arcade-runner">
+    <div class="card-top">
+      <span class="game-tag game-tag-peach">${rankLabel}</span>
+      <button type="button" id="cancel-quiz-btn" class="secondary">Done</button>
+    </div>
+    <div class="score-summary">
+      <span class="score-big"><span id="score-num">0</span>/${total}</span>
+      <span class="xp-gain-pill">+${xpBonus} XP</span>
+      ${bestStreak >= 2 ? `<span class="streak-pill">🔥 Best ${bestStreak}</span>` : ""}
+    </div>
+    <div class="meta" style="margin-bottom:8px;">${pct}% accuracy · ${navigator.onLine ? "Saved & syncing" : "Saved offline"}</div>
+    <div class="battery-bar" style="margin-bottom:14px;">
+      <div id="score-bar-fill" class="battery-fill ${tier}" style="width:0%"></div>
+    </div>
+    ${review
+      .map(({ q, chosenIdx, isCorrect }, i) => {
+        const chosenText = chosenIdx === null ? "No answer" : q.options[chosenIdx];
+        const correctText = q.options[q.correct_index];
+        return `<div class="review-item ${isCorrect ? "correct" : "wrong"}" style="--i:${i}">
+          <div><strong>${i + 1}. ${escapeHtml(q.prompt)}</strong></div>
+          <div class="meta" style="margin:4px 0 0;">Your answer: ${escapeHtml(chosenText)}</div>
+          ${isCorrect ? "" : `<div class="meta" style="margin:2px 0 0;">Correct answer: ${escapeHtml(correctText)}</div>`}
+          ${q.explanation ? `<div class="meta" style="margin:2px 0 0;">${escapeHtml(q.explanation)}</div>` : ""}
+        </div>`;
+      })
+      .join("")}
+  </div>`;
+
+  const scoreEl = document.getElementById("score-num");
+  if (scoreEl) animateScoreValue(scoreEl, score);
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const bar = document.getElementById("score-bar-fill");
+      if (bar) bar.style.width = `${pct}%`;
+    });
+  });
+
+  activeQuiz = null;
+  soloState = null;
+  renderQuizzes();
+  fetchLeaderboard();
+  updateStatus();
   runner.scrollIntoView({ behavior: "smooth", block: "start" });
+  syncNow();
 }
 
 function closeQuizRunner() {
   activeQuiz = null;
+  soloState = null;
   const runner = document.getElementById("quiz-runner");
   runner.classList.add("hidden");
   runner.innerHTML = "";
@@ -1303,6 +1937,12 @@ function bindEvents() {
   document.getElementById("profile-install-btn").addEventListener("click", triggerInstall);
   document.getElementById("admin-login-form").addEventListener("submit", handleAdminLogin);
   document.getElementById("admin-logout-btn").addEventListener("click", handleAdminLogout);
+  document.getElementById("arena-create-btn").addEventListener("click", () => createArenaRoom());
+  document.getElementById("arena-join-btn").addEventListener("click", joinArenaRoom);
+  document.getElementById("leaderboard-filter").addEventListener("change", (e) => {
+    leaderboardQuizFilter = e.target.value;
+    fetchLeaderboard(leaderboardQuizFilter);
+  });
 
   document.addEventListener("click", (e) => {
     const delBtn = e.target.closest(".admin-delete-btn");
@@ -1351,8 +1991,30 @@ function bindEvents() {
   });
 
   document.getElementById("quizzes-list").addEventListener("click", (e) => {
-    const btn = e.target.closest(".start-quiz-btn");
-    if (btn) startQuiz(btn.dataset.quizId);
+    const startBtn = e.target.closest(".start-quiz-btn");
+    if (startBtn) {
+      startQuiz(startBtn.dataset.quizId);
+      return;
+    }
+    const hostBtn = e.target.closest(".host-stage-btn");
+    if (hostBtn) createArenaRoom(hostBtn.dataset.hostQuizId);
+  });
+
+  document.getElementById("arena-stage").addEventListener("click", (e) => {
+    if (e.target.closest(".arena-leave-btn")) {
+      arenaLeaveRoom();
+      return;
+    }
+    if (e.target.closest("#arena-start-btn")) {
+      arenaStartMatch();
+      return;
+    }
+    if (e.target.closest("#arena-next-btn")) {
+      arenaNextQuestion();
+      return;
+    }
+    const choiceBtn = e.target.closest("[data-arena-choice]");
+    if (choiceBtn) arenaSubmitAnswer(Number(choiceBtn.dataset.arenaChoice));
   });
 
   document.getElementById("draft-list").addEventListener("click", (e) => {
@@ -1365,18 +2027,16 @@ function bindEvents() {
 
   const runner = document.getElementById("quiz-runner");
   runner.addEventListener("click", (e) => {
-    if (e.target.closest("#cancel-quiz-btn")) closeQuizRunner();
-    if (e.target.closest("#submit-quiz-btn")) submitQuiz();
-  });
-  runner.addEventListener("change", (e) => {
-    if (e.target.matches('input[type="radio"]')) {
-      const name = e.target.name;
-      runner.querySelectorAll(`input[name="${name}"]`).forEach((input) => {
-        const label = input.closest(".quiz-opt");
-        if (label) label.classList.toggle("selected", input.checked);
-      });
-      updateQuizProgress();
+    if (e.target.closest("#cancel-quiz-btn")) {
+      closeQuizRunner();
+      return;
     }
+    if (e.target.closest("#solo-next-btn")) {
+      advanceSoloQuiz();
+      return;
+    }
+    const choiceBtn = e.target.closest("[data-solo-choice]");
+    if (choiceBtn) answerSoloChoice(Number(choiceBtn.dataset.soloChoice));
   });
 
   window.addEventListener("online", () => syncNow(false));
@@ -1402,5 +2062,7 @@ checkNameGate();
 refreshCachedModuleSet().then(() => {
   renderAll();
   fetchAdminStatus();
+  fetchLanInfo();
+  fetchLeaderboard();
   syncNow(false);
 });

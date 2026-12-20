@@ -161,28 +161,82 @@
           </div>
         </section>
 
-        <section id="tab-quizzes" class="tab-panel hidden">
+        <section id="tab-quizzes" class="tab-panel hidden gamey-zone">
+          <div id="arcade-hud" class="arcade-hud">
+            <div class="hud-left">
+              <div class="hud-lvl-badge" id="hud-level">LVL 1</div>
+              <div>
+                <div class="hud-title">2Byte Quiz Arcade</div>
+                <div class="hud-sub" id="hud-xp-text">0 XP · Level up by beating quizzes!</div>
+              </div>
+            </div>
+            <div class="hud-right">
+              <div class="battery-bar" aria-label="XP progress">
+                <div class="battery-fill" id="hud-xp-bar"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="arena-stage" class="hidden"></div>
           <div id="quiz-runner" class="hidden"></div>
+
+          <div class="arena-hub card-surface">
+            <div class="arena-hub-head">
+              <div>
+                <span class="game-tag">WI-FI BATTLE</span>
+                <h2 class="arena-title">Live Quiz Arena</h2>
+                <p class="meta" style="margin:2px 0 0;">Compete live with classmates on the same Wi-Fi or online.</p>
+              </div>
+              <span id="arena-lan-pill" class="lan-pill hidden"></span>
+            </div>
+            <div class="arena-hub-grid">
+              <div class="arena-box">
+                <label class="field-label" for="arena-quiz-select" style="margin-top:0;">Host a Match</label>
+                <select id="arena-quiz-select"></select>
+                <button type="button" id="arena-create-btn" class="game-btn game-btn-mint full-btn">Create Room</button>
+              </div>
+              <div class="arena-box">
+                <label class="field-label" for="arena-join-code" style="margin-top:0;">Join a Match</label>
+                <input id="arena-join-code" class="code-input" placeholder="CODE (e.g. K7M2)" maxlength="4" autocapitalize="characters" autocomplete="off" />
+                <button type="button" id="arena-join-btn" class="game-btn game-btn-peach full-btn">Join Room</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-surface leaderboard-card">
+            <div class="leaderboard-head">
+              <div>
+                <span class="game-tag game-tag-peach">TOP PLAYERS</span>
+                <h2 class="arena-title">Leaderboard</h2>
+              </div>
+              <select id="leaderboard-filter" class="lb-select" aria-label="Filter leaderboard by quiz">
+                <option value="">All Quizzes (XP)</option>
+              </select>
+            </div>
+            <div id="leaderboard-podium" class="lb-podium"></div>
+            <div id="leaderboard-list" class="lb-list"></div>
+          </div>
 
           <div class="quizzes-layout">
             <div class="quizzes-main">
               <div class="section-header-row">
-                <h2 class="section-title">Available Quizzes</h2>
+                <h2 class="section-title">Quiz Stages</h2>
                 <span id="quizzes-count" class="meta count-label"></span>
               </div>
               <div id="quizzes-list" class="grid-quizzes"></div>
 
               <div class="card-surface scores-panel">
                 <div class="section-header-row" style="margin-bottom:6px;">
-                  <h2 class="section-title">Recent Scores</h2>
+                  <h2 class="section-title">Recent Runs</h2>
                 </div>
                 <div id="scores-list"></div>
               </div>
             </div>
 
-            <div class="card-surface builder-panel">
+            <div class="card-surface builder-panel game-builder">
               <div class="panel-heading">
-                <h2>New Quiz</h2>
+                <span class="game-tag">CREATE STAGE</span>
+                <h2 style="margin-top:4px;">New Quiz</h2>
                 <p class="meta">Draft questions offline; they sync automatically when online.</p>
               </div>
               <label class="field-label" for="quiz-title">Quiz Title</label>
@@ -205,7 +259,7 @@
               <div id="draft-list"></div>
               <div id="draft-count" class="meta" style="margin-top:10px;">0 question(s) added</div>
               <button type="button" id="add-question-btn" class="secondary full-btn">+ Add Question</button>
-              <button type="button" id="save-quiz-btn" class="full-btn">Save Quiz</button>
+              <button type="button" id="save-quiz-btn" class="game-btn game-btn-maroon full-btn">Save Quiz Stage</button>
             </div>
           </div>
         </section>

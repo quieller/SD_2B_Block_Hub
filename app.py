@@ -7,7 +7,10 @@ import logging
 import os
 import re
 import secrets
+import socket
 import sqlite3
+import threading
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -34,6 +37,11 @@ VAPID_FILE = DATA_DIR / "vapid_keys.json"
 INGEST_TOKEN = os.environ.get("INGEST_TOKEN", "").strip()
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "").strip()
 MODULES_DIR.mkdir(parents=True, exist_ok=True)
+
+ARENA_LOCK = threading.Lock()
+ARENA_ROOMS = {}
+ARENA_QUESTION_SECONDS = 20
+ARENA_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 DAY_ORDER = {
     "MON": 0,
@@ -421,6 +429,420 @@ def download_module(file_name):
 @app.route("/api/health")
 def health():
     return jsonify({"status": "ok", "time": now_iso()})
+
+
+def _detect_lan_ip():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+
+@app.route("/api/lan-info", methods=["GET"])
+def lan_info():
+    ip = _detect_lan_ip()
+    port = os.environ.get("PORT", "5000")
+    is_local = request.host.startswith(("127.0.0.1", "localhost", "192.168.", "10.", "172."))
+    join_url = f"http://{ip}:{port}" if is_local and ip != "127.0.0.1" else request.host_url.rstrip("/")
+    return jsonify({"ip": ip, "port": port, "join_url": join_url, "is_local": is_local})
+
+
+@app.route("/api/leaderboard", methods=["GET"])
+def get_leaderboard():
+    quiz_id = (request.args.get("quiz_id") or "").strip()
+    with get_db() as conn:
+        if quiz_id:
+            rows = conn.execute(
+                """
+                SELECT member_name,
+                       COUNT(*) AS attempts_count,
+                       SUM(score) AS total_score,
+                       SUM(total) AS total_questions,
+                       MAX(score) AS best_score,
+                       MAX(submitted_at) AS last_played
+                FROM attempts
+                WHERE quiz_id = ?
+                GROUP BY LOWER(TRIM(member_name))
+                """,
+                (quiz_id,),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                """
+                SELECT member_name,
+                       COUNT(*) AS attempts_count,
+                       SUM(score) AS total_score,
+                       SUM(total) AS total_questions,
+                       MAX(score) AS best_score,
+                       MAX(submitted_at) AS last_played
+                FROM attempts
+                GROUP BY LOWER(TRIM(member_name))
+                """
+            ).fetchall()
+
+    board = []
+    for r in rows:
+        total_q = int(r["total_questions"] or 0)
+        total_s = int(r["total_score"] or 0)
+        attempts_cnt = int(r["attempts_count"] or 0)
+        accuracy = round((total_s / total_q) * 100) if total_q > 0 else 0
+        xp = (total_s * 100) + (attempts_cnt * 20)
+        level = max(1, (xp // 500) + 1)
+        board.append(
+            {
+                "member_name": r["member_name"],
+                "attempts_count": attempts_cnt,
+                "total_score": total_s,
+                "total_questions": total_q,
+                "best_score": int(r["best_score"] or 0),
+                "accuracy": accuracy,
+                "xp": xp,
+                "level": level,
+                "last_played": r["last_played"],
+            }
+        )
+    board.sort(key=lambda x: (-x["xp"], -x["accuracy"], -x["total_score"], x["member_name"].lower()))
+    return jsonify({"leaderboard": board[:30]})
+
+
+def _cleanup_stale_rooms(now_ts):
+    stale = [code for code, room in ARENA_ROOMS.items() if now_ts - room["updated_at"] > 7200]
+    for code in stale:
+        ARENA_ROOMS.pop(code, None)
+
+
+def _generate_room_code():
+    for _ in range(50):
+        code = "".join(secrets.choice(ARENA_ALPHABET) for _ in range(4))
+        if code not in ARENA_ROOMS:
+            return code
+    return "".join(secrets.choice(ARENA_ALPHABET) for _ in range(5))
+
+
+def _load_quiz_for_arena(quiz_id):
+    with get_db() as conn:
+        q = conn.execute("SELECT id, title, course_code FROM quizzes WHERE id = ?", (quiz_id,)).fetchone()
+        if not q:
+            return None
+        qs = conn.execute(
+            "SELECT id, prompt, options_json, correct_index, explanation FROM questions WHERE quiz_id = ?",
+            (quiz_id,),
+        ).fetchall()
+    questions = [
+        {
+            "id": row["id"],
+            "prompt": row["prompt"],
+            "options": json.loads(row["options_json"]),
+            "correct_index": int(row["correct_index"]),
+            "explanation": row["explanation"] or "",
+        }
+        for row in qs
+    ]
+    if not questions:
+        return None
+    return {"id": q["id"], "title": q["title"], "course_code": q["course_code"], "questions": questions}
+
+
+def _record_arena_attempts(room):
+    if room.get("attempts_recorded"):
+        return
+    room["attempts_recorded"] = True
+    total_q = len(room["questions"])
+    if total_q == 0:
+        return
+    ts = now_iso()
+    with get_db() as conn:
+        for p in room["players"].values():
+            att_id = f"arena-{room['code']}-{p['id']}"
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO attempts
+                (client_attempt_id, quiz_id, member_name, score, total, submitted_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (att_id, room["quiz_id"], p["name"], int(p["correct_count"]), total_q, ts),
+            )
+
+
+def _serialize_room(room, viewer_id=""):
+    now_ts = time.time()
+    total_q = len(room["questions"])
+    q_idx = room["question_index"]
+    players_sorted = sorted(
+        room["players"].values(),
+        key=lambda p: (-p["points"], -p["correct_count"], p["joined_at"]),
+    )
+
+    # Auto-transition playing -> reveal when timer runs out
+    if room["status"] == "playing" and room["question_started_at"]:
+        elapsed = now_ts - room["question_started_at"]
+        if elapsed >= room["question_seconds"]:
+            room["status"] = "reveal"
+            room["updated_at"] = now_ts
+
+    current_question = None
+    remaining = 0
+    answered_count = 0
+    viewer_answer = None
+
+    if room["status"] in ("playing", "reveal") and 0 <= q_idx < total_q:
+        q = room["questions"][q_idx]
+        elapsed = max(0.0, now_ts - (room["question_started_at"] or now_ts))
+        remaining = max(0, int(round(room["question_seconds"] - elapsed))) if room["status"] == "playing" else 0
+        current_question = {
+            "index": q_idx,
+            "total": total_q,
+            "prompt": q["prompt"],
+            "options": q["options"],
+        }
+        if room["status"] == "reveal":
+            current_question["correct_index"] = q["correct_index"]
+            current_question["explanation"] = q["explanation"]
+        answered_count = sum(1 for p in room["players"].values() if q_idx in p["answers"])
+        if viewer_id and viewer_id in room["players"]:
+            viewer_answer = room["players"][viewer_id]["answers"].get(q_idx)
+
+    return {
+        "code": room["code"],
+        "status": room["status"],
+        "quiz_id": room["quiz_id"],
+        "quiz_title": room["quiz_title"],
+        "course_code": room["course_code"],
+        "host_id": room["host_id"],
+        "is_host": viewer_id == room["host_id"],
+        "question_index": q_idx,
+        "total_questions": total_q,
+        "question_seconds": room["question_seconds"],
+        "remaining_seconds": remaining,
+        "answered_count": answered_count,
+        "player_count": len(room["players"]),
+        "current_question": current_question,
+        "viewer_answer": viewer_answer,
+        "players": [
+            {
+                "id": p["id"],
+                "name": p["name"],
+                "points": p["points"],
+                "correct_count": p["correct_count"],
+                "streak": p["streak"],
+                "is_host": p["id"] == room["host_id"],
+                "answered_current": q_idx in p["answers"] if room["status"] in ("playing", "reveal") else False,
+            }
+            for p in players_sorted
+        ],
+    }
+
+
+@app.route("/api/arena/create", methods=["POST"])
+def arena_create():
+    data = get_json_body()
+    quiz_id = str(data.get("quiz_id") or "").strip()
+    host_name = str(data.get("player_name") or "").strip()[:80] or "Host"
+    host_id = str(data.get("player_id") or uuid.uuid4()).strip()
+    quiz = _load_quiz_for_arena(quiz_id)
+    if not quiz:
+        return jsonify({"error": "Quiz not found or has no questions."}), 404
+
+    now_ts = time.time()
+    with ARENA_LOCK:
+        _cleanup_stale_rooms(now_ts)
+        code = _generate_room_code()
+        room = {
+            "code": code,
+            "status": "lobby",
+            "quiz_id": quiz["id"],
+            "quiz_title": quiz["title"],
+            "course_code": quiz["course_code"],
+            "questions": quiz["questions"],
+            "host_id": host_id,
+            "question_index": 0,
+            "question_seconds": ARENA_QUESTION_SECONDS,
+            "question_started_at": None,
+            "attempts_recorded": False,
+            "created_at": now_ts,
+            "updated_at": now_ts,
+            "players": {
+                host_id: {
+                    "id": host_id,
+                    "name": host_name,
+                    "points": 0,
+                    "correct_count": 0,
+                    "streak": 0,
+                    "answers": {},
+                    "joined_at": now_ts,
+                }
+            },
+        }
+        ARENA_ROOMS[code] = room
+        return jsonify({"room": _serialize_room(room, host_id), "player_id": host_id})
+
+
+@app.route("/api/arena/join", methods=["POST"])
+def arena_join():
+    data = get_json_body()
+    code = str(data.get("code") or "").strip().upper()
+    player_name = str(data.get("player_name") or "").strip()[:80] or "Player"
+    player_id = str(data.get("player_id") or uuid.uuid4()).strip()
+
+    now_ts = time.time()
+    with ARENA_LOCK:
+        _cleanup_stale_rooms(now_ts)
+        room = ARENA_ROOMS.get(code)
+        if not room:
+            return jsonify({"error": "Room not found. Check the 4-letter code."}), 404
+        if player_id not in room["players"]:
+            if room["status"] != "lobby":
+                return jsonify({"error": "Match already started in this room."}), 409
+            if len(room["players"]) >= 40:
+                return jsonify({"error": "Room is full."}), 409
+            room["players"][player_id] = {
+                "id": player_id,
+                "name": player_name,
+                "points": 0,
+                "correct_count": 0,
+                "streak": 0,
+                "answers": {},
+                "joined_at": now_ts,
+            }
+        else:
+            room["players"][player_id]["name"] = player_name
+        room["updated_at"] = now_ts
+        return jsonify({"room": _serialize_room(room, player_id), "player_id": player_id})
+
+
+@app.route("/api/arena/<code>", methods=["GET"])
+def arena_state(code):
+    code = code.strip().upper()
+    viewer_id = (request.args.get("player_id") or "").strip()
+    with ARENA_LOCK:
+        room = ARENA_ROOMS.get(code)
+        if not room:
+            return jsonify({"error": "Room expired or not found."}), 404
+        return jsonify({"room": _serialize_room(room, viewer_id)})
+
+
+@app.route("/api/arena/<code>/start", methods=["POST"])
+def arena_start(code):
+    code = code.strip().upper()
+    data = get_json_body()
+    player_id = str(data.get("player_id") or "").strip()
+    now_ts = time.time()
+    with ARENA_LOCK:
+        room = ARENA_ROOMS.get(code)
+        if not room:
+            return jsonify({"error": "Room not found."}), 404
+        if room["host_id"] != player_id:
+            return jsonify({"error": "Only the host can start the match."}), 403
+        room["status"] = "playing"
+        room["question_index"] = 0
+        room["question_started_at"] = now_ts
+        room["attempts_recorded"] = False
+        room["updated_at"] = now_ts
+        for p in room["players"].values():
+            p["points"] = 0
+            p["correct_count"] = 0
+            p["streak"] = 0
+            p["answers"] = {}
+        return jsonify({"room": _serialize_room(room, player_id)})
+
+
+@app.route("/api/arena/<code>/answer", methods=["POST"])
+def arena_answer(code):
+    code = code.strip().upper()
+    data = get_json_body()
+    player_id = str(data.get("player_id") or "").strip()
+    try:
+        choice_idx = int(data.get("choice_index"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid choice."}), 400
+
+    now_ts = time.time()
+    with ARENA_LOCK:
+        room = ARENA_ROOMS.get(code)
+        if not room:
+            return jsonify({"error": "Room not found."}), 404
+        player = room["players"].get(player_id)
+        if not player:
+            return jsonify({"error": "Player not in room."}), 404
+        if room["status"] != "playing":
+            return jsonify({"room": _serialize_room(room, player_id)})
+
+        q_idx = room["question_index"]
+        if q_idx in player["answers"]:
+            return jsonify({"room": _serialize_room(room, player_id)})
+
+        q = room["questions"][q_idx]
+        elapsed = max(0.0, now_ts - (room["question_started_at"] or now_ts))
+        is_correct = choice_idx == q["correct_index"]
+        points_earned = 0
+        if is_correct:
+            speed_ratio = max(0.0, 1.0 - (elapsed / room["question_seconds"]))
+            speed_bonus = int(round(speed_ratio * 50))
+            streak_bonus = min(60, player["streak"] * 15)
+            points_earned = 100 + speed_bonus + streak_bonus
+            player["points"] += points_earned
+            player["correct_count"] += 1
+            player["streak"] += 1
+        else:
+            player["streak"] = 0
+
+        player["answers"][q_idx] = {
+            "choice_index": choice_idx,
+            "is_correct": is_correct,
+            "points_earned": points_earned,
+        }
+        room["updated_at"] = now_ts
+
+        # Auto-reveal once everyone has locked in
+        if all(q_idx in p["answers"] for p in room["players"].values()):
+            room["status"] = "reveal"
+
+        return jsonify({"room": _serialize_room(room, player_id)})
+
+
+@app.route("/api/arena/<code>/next", methods=["POST"])
+def arena_next(code):
+    code = code.strip().upper()
+    data = get_json_body()
+    player_id = str(data.get("player_id") or "").strip()
+    now_ts = time.time()
+    with ARENA_LOCK:
+        room = ARENA_ROOMS.get(code)
+        if not room:
+            return jsonify({"error": "Room not found."}), 404
+        if room["host_id"] != player_id:
+            return jsonify({"error": "Only the host can advance."}), 403
+        next_idx = room["question_index"] + 1
+        if next_idx >= len(room["questions"]):
+            room["status"] = "finished"
+            room["updated_at"] = now_ts
+            _record_arena_attempts(room)
+        else:
+            room["question_index"] = next_idx
+            room["status"] = "playing"
+            room["question_started_at"] = now_ts
+            room["updated_at"] = now_ts
+        return jsonify({"room": _serialize_room(room, player_id)})
+
+
+@app.route("/api/arena/<code>/leave", methods=["POST"])
+def arena_leave(code):
+    code = code.strip().upper()
+    data = get_json_body()
+    player_id = str(data.get("player_id") or "").strip()
+    with ARENA_LOCK:
+        room = ARENA_ROOMS.get(code)
+        if room:
+            room["players"].pop(player_id, None)
+            if not room["players"]:
+                ARENA_ROOMS.pop(code, None)
+            elif room["host_id"] == player_id:
+                room["host_id"] = next(iter(room["players"].keys()))
+    return jsonify({"status": "left"})
 
 
 @app.route("/api/admin/status", methods=["GET"])
