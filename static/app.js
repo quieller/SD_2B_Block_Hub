@@ -61,6 +61,7 @@ let cachedModuleUrls = new Set();
 let isAdmin = false;
 let adminConfigured = false;
 let adminStats = null;
+let deferredInstallPrompt = null;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -553,6 +554,49 @@ function renderQuizzes() {
     : `<div class="meta" style="margin:0;">No attempts recorded yet.</div>`;
 }
 
+function updateInstallUI() {
+  const isStandalone =
+    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+    window.navigator.standalone === true;
+  const headerBtn = document.getElementById("install-app-btn");
+  const profileBtn = document.getElementById("profile-install-btn");
+  const statusEl = document.getElementById("install-status");
+
+  if (headerBtn) headerBtn.classList.toggle("hidden", isStandalone || !deferredInstallPrompt);
+  if (profileBtn) {
+    profileBtn.disabled = isStandalone;
+    profileBtn.textContent = isStandalone ? "App Installed" : "Download / Install App";
+  }
+  if (statusEl) {
+    if (isStandalone) {
+      statusEl.textContent = "2Byte Hub is installed on this device.";
+    } else if (deferredInstallPrompt) {
+      statusEl.textContent = "Ready to install on your device for quick offline access.";
+    } else {
+      statusEl.textContent = "On iPhone/Safari: tap Share → Add to Home Screen. On Android/Chrome: tap ⋮ → Install app.";
+    }
+  }
+}
+
+async function triggerInstall() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    const choice = await deferredInstallPrompt.userChoice.catch(() => ({ outcome: "dismissed" }));
+    if (choice.outcome === "accepted") {
+      toast("Installing 2Byte Hub...");
+    }
+    deferredInstallPrompt = null;
+    updateInstallUI();
+    return;
+  }
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  if (isIOS) {
+    toast("Tap Share → Add to Home Screen to install.");
+  } else {
+    toast("Open your browser menu (⋮) and select Install app / Add to Home screen.");
+  }
+}
+
 function renderAll() {
   renderTasks();
   renderSchedule();
@@ -565,6 +609,7 @@ function renderAll() {
     ? `Signed in as ${name}.`
     : "Enter your name so classmates recognize your quiz scores.";
   updatePushStatus();
+  updateInstallUI();
   renderAdminUI();
   updateStatus();
 }
@@ -1062,6 +1107,8 @@ function bindEvents() {
   document.getElementById("save-quiz-btn").addEventListener("click", saveQuizBuilder);
   document.getElementById("save-name-btn").addEventListener("click", saveName);
   document.getElementById("enable-push-btn").addEventListener("click", enablePush);
+  document.getElementById("install-app-btn").addEventListener("click", triggerInstall);
+  document.getElementById("profile-install-btn").addEventListener("click", triggerInstall);
   document.getElementById("admin-login-form").addEventListener("submit", handleAdminLogin);
   document.getElementById("admin-logout-btn").addEventListener("click", handleAdminLogout);
 
@@ -1101,6 +1148,16 @@ function bindEvents() {
 
   window.addEventListener("online", () => syncNow(false));
   window.addEventListener("offline", updateStatus);
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    updateInstallUI();
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    updateInstallUI();
+    toast("2Byte Hub installed!");
+  });
 }
 
 if ("serviceWorker" in navigator) {

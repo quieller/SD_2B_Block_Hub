@@ -85,6 +85,10 @@
           <span id="last-synced" class="meta header-meta"></span>
         </div>
         <div class="header-actions">
+          <button type="button" id="install-app-btn" class="secondary header-install-btn hidden" title="Install app">
+            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span>Install</span>
+          </button>
           <span id="status-badge" class="badge"><span class="status-dot" aria-hidden="true"></span><span id="status-text">Checking</span></span>
           <button type="button" id="header-sync-btn" class="icon-btn" title="Sync now" aria-label="Sync now">
             <svg class="sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5"/></svg>
@@ -202,6 +206,14 @@
               <input id="member-name-input" placeholder="Your real name" maxlength="80" />
               <div class="meta" style="margin:6px 0 0;">It must be your real name.</div>
               <button type="button" id="save-name-btn" class="full-btn">Save Name</button>
+            </div>
+
+            <div class="card-surface">
+              <div class="panel-heading">
+                <h2>Install App</h2>
+                <p id="install-status" class="meta">Save 2Byte Hub to your home screen for quick offline access.</p>
+              </div>
+              <button type="button" id="profile-install-btn" class="full-btn">Download / Install App</button>
             </div>
 
             <div class="card-surface">

@@ -221,6 +221,13 @@ textarea:focus-visible {
   height: 15px;
 }
 
+.header-install-btn {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 12px;
+  gap: 5px;
+}
+
 .icon-btn {
   display: inline-flex;
   align-items: center;
