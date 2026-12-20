@@ -3,6 +3,7 @@ const OUTBOX_KEY = "sd2b_outbox_v2";
 const NAME_KEY = "sd2b_name";
 const MEMBER_ID_KEY = "sd2b_member_id";
 const USER_KEY = "sd2b_user";
+const DISMISSED_MSGS_KEY = "sd2b_dismissed_msgs";
 const THEME_KEY = "sd2b_theme";
 const MODULE_CACHE = "sd2b-modules-v1";
 
@@ -85,6 +86,7 @@ let quizFolderCourse = null;
 let quizFolderModule = null;
 let arenaPickerCourse = "ALL";
 let arenaPickerQuery = "";
+let inboxMessages = [];
 
 function setQuizFocusLocked(locked) {
   document.body.classList.toggle("quiz-focus-locked", locked);
@@ -1548,12 +1550,78 @@ function renderAll() {
   updateStatus();
 }
 
+function getDismissedMsgIds() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(DISMISSED_MSGS_KEY) || "[]");
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function dismissAdminMessage(msgId) {
+  const ids = getDismissedMsgIds();
+  if (!ids.includes(msgId)) {
+    ids.push(msgId);
+    try {
+      localStorage.setItem(DISMISSED_MSGS_KEY, JSON.stringify(ids.slice(-100)));
+    } catch (_) {}
+  }
+  renderAdminMessagesBar();
+}
+
+function renderAdminMessagesBar() {
+  const bar = document.getElementById("admin-messages-bar");
+  if (!bar) return;
+  const dismissed = new Set(getDismissedMsgIds());
+  const visible = (inboxMessages || []).filter((m) => !dismissed.has(m.id));
+  if (!visible.length) {
+    bar.classList.add("hidden");
+    bar.innerHTML = "";
+    return;
+  }
+  bar.classList.remove("hidden");
+  bar.innerHTML = visible
+    .slice(0, 3)
+    .map((m) => {
+      const isDirect = Boolean(m.target_user_id);
+      const when = formatShortTime(m.created_at);
+      return `<div class="admin-msg-banner">
+        <div class="admin-msg-banner-body">
+          <div class="admin-msg-banner-top">
+            <span class="pill ${isDirect ? "pill-today" : "pill-ann"}">${isDirect ? "Direct Message" : "Admin Notice"}</span>
+            ${when ? `<span class="meta">${escapeHtml(when)}</span>` : ""}
+          </div>
+          <div class="admin-msg-banner-title">${escapeHtml(m.title || "Message from Admin")}</div>
+          <div class="admin-msg-banner-text">${escapeHtml(m.body)}</div>
+        </div>
+        <button type="button" class="secondary admin-msg-dismiss-btn" data-dismiss-msg="${escapeHtml(m.id)}" aria-label="Dismiss message">Dismiss</button>
+      </div>`;
+    })
+    .join("");
+}
+
+async function fetchUserMessages() {
+  if (!navigator.onLine) return;
+  try {
+    const res = await fetch("/api/messages");
+    if (!res.ok) return;
+    const data = await res.json();
+    inboxMessages = Array.isArray(data.messages) ? data.messages : [];
+    renderAdminMessagesBar();
+  } catch (_) {}
+}
+
 function renderAdminUI() {
   const badge = document.getElementById("admin-badge");
   const textEl = document.getElementById("admin-status-text");
   const form = document.getElementById("admin-login-form");
   const panel = document.getElementById("admin-panel");
   const statsGrid = document.getElementById("admin-stats-grid");
+  const targetSelect = document.getElementById("admin-msg-target");
+  const membersList = document.getElementById("admin-members-list");
+  const membersCount = document.getElementById("admin-members-count");
+  const sentList = document.getElementById("admin-sent-messages");
   if (!badge || !form || !panel) return;
 
   badge.textContent = isAdmin ? "Active" : "Locked";
@@ -1562,10 +1630,14 @@ function renderAdminUI() {
   panel.classList.toggle("hidden", !isAdmin);
 
   if (isAdmin) {
-    textEl.textContent = "Admin mode is unlocked. Delete buttons are enabled across Updates, Modules, and Quizzes.";
+    textEl.textContent = "Admin mode is unlocked. Manage members, messages, updates, and quizzes.";
     const counts = (adminStats && adminStats.counts) || {};
+    const users = (adminStats && adminStats.users) || [];
+    const members = (adminStats && adminStats.members) || [];
+    const messages = (adminStats && adminStats.messages) || [];
+
     const items = [
-      ["Members", counts.members ?? "—"],
+      ["Accounts", users.length || counts.members || 0],
       ["Push Devices", counts.push_subscriptions ?? "—"],
       ["Updates", counts.tasks ?? "—"],
       ["Quizzes", counts.quizzes ?? "—"],
@@ -1575,10 +1647,221 @@ function renderAdminUI() {
         ([label, val]) => `<div class="admin-stat"><div class="admin-stat-val">${escapeHtml(val)}</div><div class="admin-stat-label">${escapeHtml(label)}</div></div>`
       )
       .join("");
+
+    // Populate message recipient dropdown
+    if (targetSelect) {
+      const prev = targetSelect.value;
+      targetSelect.innerHTML =
+        `<option value="">All Members (Broadcast)</option>` +
+        users
+          .map(
+            (u) =>
+              `<option value="${escapeHtml(u.id)}">${escapeHtml(u.display_name)} (@${escapeHtml(u.username)})${u.is_banned ? " [Banned]" : ""}</option>`
+          )
+          .join("");
+      if (prev && users.some((u) => u.id === prev)) targetSelect.value = prev;
+    }
+
+    // Merge users + any legacy name-only members
+    const userIds = new Set(users.map((u) => u.id));
+    const userNames = new Set(users.map((u) => String(u.display_name || "").trim().toLowerCase()));
+    const legacyMembers = members.filter(
+      (m) => !userIds.has(m.id) && !userNames.has(String(m.display_name || "").trim().toLowerCase())
+    );
+    const totalCount = users.length + legacyMembers.length;
+    if (membersCount) membersCount.textContent = `${totalCount} total`;
+
+    if (membersList) {
+      if (!totalCount) {
+        membersList.innerHTML = `<div class="meta" style="margin:0;">No members yet.</div>`;
+      } else {
+        const usersHtml = users
+          .map((u) => {
+            const banned = Boolean(u.is_banned);
+            const joined = formatShortTime(u.created_at);
+            return `<div class="admin-member-row ${banned ? "is-banned" : ""}">
+              <div class="admin-member-info">
+                <div class="admin-member-top">
+                  <strong>${escapeHtml(u.display_name)}</strong>
+                  <span class="pill ${banned ? "pill-today" : "pill-ann"}">${banned ? "Banned" : "Active"}</span>
+                </div>
+                <div class="meta" style="margin:2px 0 0;">@${escapeHtml(u.username)}${joined ? ` · Joined ${escapeHtml(joined)}` : ""}${banned && u.ban_reason ? ` · ${escapeHtml(u.ban_reason)}` : ""}</div>
+              </div>
+              <div class="admin-member-actions">
+                <button type="button" class="secondary admin-mini-btn" data-user-action="msg" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Message</button>
+                <button type="button" class="secondary admin-mini-btn" data-user-action="kick" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Kick</button>
+                ${
+                  banned
+                    ? `<button type="button" class="admin-mini-btn admin-unban-btn" data-user-action="unban" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Unban</button>`
+                    : `<button type="button" class="admin-delete-btn admin-mini-btn" data-user-action="ban" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Ban</button>`
+                }
+              </div>
+            </div>`;
+          })
+          .join("");
+        const legacyHtml = legacyMembers
+          .map(
+            (m) => `<div class="admin-member-row">
+              <div class="admin-member-info">
+                <div class="admin-member-top">
+                  <strong>${escapeHtml(m.display_name)}</strong>
+                  <span class="pill pill-task">Guest</span>
+                </div>
+                <div class="meta" style="margin:2px 0 0;">Legacy name entry</div>
+              </div>
+            </div>`
+          )
+          .join("");
+        membersList.innerHTML = usersHtml + legacyHtml;
+      }
+    }
+
+    if (sentList) {
+      if (!messages.length) {
+        sentList.innerHTML = `<div class="meta" style="margin:0;">No messages sent yet.</div>`;
+      } else {
+        const userMap = new Map(users.map((u) => [u.id, u]));
+        sentList.innerHTML = messages
+          .map((m) => {
+            const target = m.target_user_id ? userMap.get(m.target_user_id) : null;
+            const targetLabel = m.target_user_id
+              ? target
+                ? `To: ${target.display_name}`
+                : "To: Member"
+              : "Broadcast (All)";
+            const when = formatShortTime(m.created_at);
+            return `<div class="admin-sent-row">
+              <div class="admin-sent-info">
+                <div class="admin-member-top">
+                  <strong>${escapeHtml(m.title)}</strong>
+                  <span class="pill ${m.target_user_id ? "pill-task" : "pill-ann"}">${escapeHtml(targetLabel)}</span>
+                </div>
+                <div class="meta" style="margin:3px 0 0;">${escapeHtml(m.body)}</div>
+                ${when ? `<div class="meta" style="margin:2px 0 0;font-size:11px;">${escapeHtml(when)}</div>` : ""}
+              </div>
+              <button type="button" class="admin-delete-btn admin-mini-btn" data-delete-msg-id="${escapeHtml(m.id)}">Delete</button>
+            </div>`;
+          })
+          .join("");
+      }
+    }
   } else {
     textEl.textContent = adminConfigured
-      ? "Enter the admin password to manage updates, modules, quizzes, and stats."
+      ? "Enter the admin password to manage members, messages, updates, and quizzes."
       : "Set ADMIN_PASSWORD in .env or Railway Variables to enable admin login.";
+  }
+}
+
+async function handleAdminSendMessage(event) {
+  event.preventDefault();
+  if (!isAdmin) return;
+  const targetEl = document.getElementById("admin-msg-target");
+  const titleEl = document.getElementById("admin-msg-title");
+  const bodyEl = document.getElementById("admin-msg-body");
+  const btn = document.getElementById("admin-send-msg-btn");
+  const target_user_id = (targetEl.value || "").trim();
+  const title = (titleEl.value || "").trim() || "Message from Admin";
+  const body = (bodyEl.value || "").trim();
+  if (!body) {
+    toast("Type a message first.", true);
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = "Sending...";
+  try {
+    const res = await fetch("/api/admin/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ target_user_id, title, body }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast(data.error || "Failed to send message.", true);
+      return;
+    }
+    titleEl.value = "";
+    bodyEl.value = "";
+    toast(target_user_id ? "Direct message sent." : "Broadcast message sent.");
+    await fetchAdminStats();
+    await fetchUserMessages();
+    renderAdminUI();
+  } catch (_) {
+    toast("Unable to reach server.", true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Send Message";
+  }
+}
+
+async function handleAdminDeleteMessage(msgId) {
+  if (!isAdmin || !msgId) return;
+  if (!confirm("Delete this sent message?")) return;
+  try {
+    const res = await fetch(`/api/admin/messages/${encodeURIComponent(msgId)}`, { method: "DELETE" });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      toast(data.error || "Delete failed.", true);
+      return;
+    }
+    toast("Message deleted.");
+    await fetchAdminStats();
+    await fetchUserMessages();
+    renderAdminUI();
+  } catch (_) {
+    toast("Delete failed.", true);
+  }
+}
+
+async function handleAdminUserAction(action, userId, name) {
+  if (!isAdmin || !userId) return;
+  if (action === "msg") {
+    const targetEl = document.getElementById("admin-msg-target");
+    const bodyEl = document.getElementById("admin-msg-body");
+    if (targetEl) targetEl.value = userId;
+    if (bodyEl) {
+      bodyEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      bodyEl.focus();
+    }
+    return;
+  }
+
+  let endpoint = "";
+  let payload = {};
+  let successMsg = "";
+  if (action === "kick") {
+    if (!confirm(`Kick ${name}? They will be logged out immediately and can log back in later.`)) return;
+    endpoint = `/api/admin/users/${encodeURIComponent(userId)}/kick`;
+    successMsg = `${name} was kicked.`;
+  } else if (action === "ban") {
+    const reason = prompt(`Ban ${name}? Optional reason (leave blank for none):`);
+    if (reason === null) return;
+    endpoint = `/api/admin/users/${encodeURIComponent(userId)}/ban`;
+    payload = { reason: reason.trim() };
+    successMsg = `${name} was banned.`;
+  } else if (action === "unban") {
+    if (!confirm(`Unban ${name}?`)) return;
+    endpoint = `/api/admin/users/${encodeURIComponent(userId)}/unban`;
+    successMsg = `${name} was unbanned.`;
+  } else {
+    return;
+  }
+
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast(data.error || "Action failed.", true);
+      return;
+    }
+    toast(successMsg);
+    await fetchAdminStats();
+    renderAdminUI();
+  } catch (_) {
+    toast("Unable to reach server.", true);
   }
 }
 
@@ -2255,6 +2538,7 @@ async function handleAuthLogin(event) {
     setCachedUser(data.user);
     renderAll();
     hideAuthGate(`Welcome back, ${data.user.display_name}!`);
+    fetchUserMessages();
     fetchLeaderboard(leaderboardQuizFilter);
   } catch (_) {
     errorEl.textContent = "Unable to reach server.";
@@ -2329,6 +2613,7 @@ async function handleAuthRegister(event) {
     setCachedUser(data.user);
     renderAll();
     hideAuthGate(`Welcome, ${data.user.display_name}!`);
+    fetchUserMessages();
     fetchLeaderboard(leaderboardQuizFilter);
   } catch (_) {
     errorEl.textContent = "Unable to reach server.";
@@ -2405,6 +2690,7 @@ function bindEvents() {
   document.getElementById("profile-install-btn").addEventListener("click", triggerInstall);
   document.getElementById("admin-login-form").addEventListener("submit", handleAdminLogin);
   document.getElementById("admin-logout-btn").addEventListener("click", handleAdminLogout);
+  document.getElementById("admin-message-form").addEventListener("submit", handleAdminSendMessage);
   document.getElementById("arena-create-btn").addEventListener("click", () => createArenaRoom());
   document.getElementById("arena-join-btn").addEventListener("click", joinArenaRoom);
   document.getElementById("arena-quiz-picker-btn").addEventListener("click", openArenaQuizPicker);
@@ -2442,12 +2728,36 @@ function bindEvents() {
 
   document.addEventListener("click", (e) => {
     const delBtn = e.target.closest(".admin-delete-btn");
-    if (delBtn) {
+    if (delBtn && delBtn.dataset.adminDelete) {
       e.stopPropagation();
       handleAdminDelete(delBtn.dataset.adminDelete, delBtn.dataset.id, {
         module: delBtn.dataset.module,
         label: delBtn.dataset.label,
       });
+      return;
+    }
+
+    const userActionBtn = e.target.closest("[data-user-action]");
+    if (userActionBtn) {
+      e.stopPropagation();
+      handleAdminUserAction(
+        userActionBtn.dataset.userAction,
+        userActionBtn.dataset.userId,
+        userActionBtn.dataset.userName
+      );
+      return;
+    }
+
+    const delMsgBtn = e.target.closest("[data-delete-msg-id]");
+    if (delMsgBtn) {
+      e.stopPropagation();
+      handleAdminDeleteMessage(delMsgBtn.dataset.deleteMsgId);
+      return;
+    }
+
+    const dismissMsgBtn = e.target.closest("[data-dismiss-msg]");
+    if (dismissMsgBtn) {
+      dismissAdminMessage(dismissMsgBtn.dataset.dismissMsg);
       return;
     }
 
@@ -2610,6 +2920,7 @@ checkNameGate();
 refreshCachedModuleSet().then(() => {
   renderAll();
   fetchAdminStatus();
+  fetchUserMessages();
   fetchLanInfo();
   fetchLeaderboard();
   syncNow(false);

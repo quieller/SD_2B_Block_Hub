@@ -2647,6 +2647,150 @@ body.modal-open {
   overflow-y: auto;
 }
 
+/* Admin Messages Banner (shown to members) */
+.admin-messages-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.admin-msg-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--duo-blue-soft);
+  border: 2px solid var(--duo-blue-border);
+  border-bottom: 4px solid var(--duo-blue-dark);
+  border-radius: 16px;
+  animation: gateIn 180ms var(--ease-out) both;
+}
+
+.admin-msg-banner-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-msg-banner-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.admin-msg-banner-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--fg-strong);
+}
+
+.admin-msg-banner-text {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--fg);
+  margin-top: 2px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.admin-msg-dismiss-btn {
+  margin-top: 0;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+/* Admin Members, Moderation & Messaging */
+.admin-section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 2px solid var(--border);
+}
+
+.admin-section-title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fg-strong);
+}
+
+.admin-msg-form textarea {
+  resize: vertical;
+  min-height: 76px;
+  font-family: inherit;
+}
+
+.admin-members-list,
+.admin-sent-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.admin-member-row,
+.admin-sent-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
+  background: var(--surface-subtle);
+  border: 2px solid var(--border);
+  border-radius: 14px;
+}
+
+.admin-member-row.is-banned {
+  border-color: var(--red-border);
+  background: var(--duo-red-soft);
+}
+
+.admin-member-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-member-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-mini-btn {
+  margin: 0;
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: 10px;
+  border-bottom-width: 3px;
+}
+
+.admin-unban-btn {
+  background: var(--duo-green);
+  border-color: var(--duo-green-dark);
+  color: #fff;
+}
+
+.admin-sent-row {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.admin-sent-info {
+  min-width: 0;
+  flex: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

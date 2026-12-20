@@ -243,6 +243,17 @@ def init_db():
                 username TEXT NOT NULL UNIQUE COLLATE NOCASE,
                 display_name TEXT NOT NULL,
                 password_hash TEXT NOT NULL,
+                is_banned INTEGER NOT NULL DEFAULT 0,
+                ban_reason TEXT DEFAULT '',
+                session_version INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS admin_messages (
+                id TEXT PRIMARY KEY,
+                target_user_id TEXT DEFAULT '',
+                title TEXT NOT NULL,
+                body TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
 
@@ -314,6 +325,14 @@ def init_db():
                 created_at TEXT NOT NULL
             );
             """)
+
+        user_cols = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
+        if "is_banned" not in user_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN is_banned INTEGER NOT NULL DEFAULT 0")
+        if "ban_reason" not in user_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN ban_reason TEXT DEFAULT ''")
+        if "session_version" not in user_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 1")
 
         cols = [r["name"] for r in conn.execute("PRAGMA table_info(tasks)").fetchall()]
         for col_name in ("content_hash", "source_url", "posted_at"):
@@ -1122,10 +1141,135 @@ def admin_stats():
         members = [
             dict(r)
             for r in conn.execute(
-                "SELECT id, display_name, created_at FROM members ORDER BY created_at DESC LIMIT 50"
+                "SELECT id, display_name, created_at FROM members ORDER BY created_at DESC LIMIT 200"
             ).fetchall()
         ]
-    return jsonify({"counts": counts, "members": members})
+        users = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT id, username, display_name, is_banned, ban_reason, created_at FROM users ORDER BY created_at DESC LIMIT 200"
+            ).fetchall()
+        ]
+        messages = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT id, target_user_id, title, body, created_at FROM admin_messages ORDER BY created_at DESC LIMIT 30"
+            ).fetchall()
+        ]
+    return jsonify({"counts": counts, "members": members, "users": users, "messages": messages})
+
+
+@app.route("/api/admin/users/<user_id>/kick", methods=["POST"])
+def admin_kick_user(user_id):
+    denied = require_admin()
+    if denied:
+        return denied
+    with get_db() as conn:
+        cur = conn.execute(
+            "UPDATE users SET session_version = session_version + 1 WHERE id = ?",
+            (user_id,),
+        )
+    if cur.rowcount == 0:
+        return jsonify({"error": "User not found."}), 404
+    return jsonify({"status": "kicked"})
+
+
+@app.route("/api/admin/users/<user_id>/ban", methods=["POST"])
+def admin_ban_user(user_id):
+    denied = require_admin()
+    if denied:
+        return denied
+    data = get_json_body()
+    reason = str(data.get("reason") or "").strip()[:200]
+    with get_db() as conn:
+        cur = conn.execute(
+            "UPDATE users SET is_banned = 1, ban_reason = ?, session_version = session_version + 1 WHERE id = ?",
+            (reason, user_id),
+        )
+    if cur.rowcount == 0:
+        return jsonify({"error": "User not found."}), 404
+    return jsonify({"status": "banned"})
+
+
+@app.route("/api/admin/users/<user_id>/unban", methods=["POST"])
+def admin_unban_user(user_id):
+    denied = require_admin()
+    if denied:
+        return denied
+    with get_db() as conn:
+        cur = conn.execute(
+            "UPDATE users SET is_banned = 0, ban_reason = '' WHERE id = ?",
+            (user_id,),
+        )
+    if cur.rowcount == 0:
+        return jsonify({"error": "User not found."}), 404
+    return jsonify({"status": "unbanned"})
+
+
+@app.route("/api/admin/messages", methods=["POST"])
+def admin_send_message():
+    denied = require_admin()
+    if denied:
+        return denied
+    data = get_json_body()
+    target_user_id = str(data.get("target_user_id") or "").strip()
+    title = str(data.get("title") or "Message from Admin").strip()[:120]
+    body = str(data.get("body") or "").strip()[:1000]
+    if not body:
+        return jsonify({"error": "Message body is required."}), 400
+    msg_id = str(uuid.uuid4())
+    ts = now_iso()
+    with get_db() as conn:
+        conn.execute(
+            "INSERT INTO admin_messages (id, target_user_id, title, body, created_at) VALUES (?, ?, ?, ?, ?)",
+            (msg_id, target_user_id, title, body, ts),
+        )
+    if not target_user_id:
+        try:
+            send_push_to_all(title, body[:180], "/")
+        except Exception:
+            pass
+    return jsonify(
+        {
+            "status": "sent",
+            "message": {
+                "id": msg_id,
+                "target_user_id": target_user_id,
+                "title": title,
+                "body": body,
+                "created_at": ts,
+            },
+        }
+    )
+
+
+@app.route("/api/admin/messages/<msg_id>", methods=["DELETE"])
+def admin_delete_message(msg_id):
+    denied = require_admin()
+    if denied:
+        return denied
+    with get_db() as conn:
+        cur = conn.execute("DELETE FROM admin_messages WHERE id = ?", (msg_id,))
+    if cur.rowcount == 0:
+        return jsonify({"error": "Message not found."}), 404
+    return jsonify({"status": "deleted"})
+
+
+@app.route("/api/messages", methods=["GET"])
+def get_user_messages():
+    user_id = session.get("user_id") or ""
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, target_user_id, title, body, created_at
+            FROM admin_messages
+            WHERE target_user_id = '' OR target_user_id = ?
+            ORDER BY created_at DESC
+            LIMIT 20
+            """,
+            (user_id,),
+        ).fetchall()
+    return jsonify({"messages": [dict(r) for r in rows]})
 
 
 @app.route("/api/admin/tasks/<path:external_id>", methods=["DELETE"])
@@ -1256,12 +1400,30 @@ def _get_session_user():
     user_id = session.get("user_id")
     if not user_id:
         return None
+    sess_ver = session.get("session_version")
     with get_db() as conn:
         row = conn.execute(
-            "SELECT id, username, display_name, created_at FROM users WHERE id = ?",
+            "SELECT id, username, display_name, is_banned, ban_reason, session_version, created_at FROM users WHERE id = ?",
             (user_id,),
         ).fetchone()
-    return dict(row) if row else None
+    if not row:
+        session.pop("user_id", None)
+        session.pop("session_version", None)
+        return None
+    if row["is_banned"]:
+        session.pop("user_id", None)
+        session.pop("session_version", None)
+        return None
+    if sess_ver is not None and int(sess_ver) != int(row["session_version"]):
+        session.pop("user_id", None)
+        session.pop("session_version", None)
+        return None
+    return {
+        "id": row["id"],
+        "username": row["username"],
+        "display_name": row["display_name"],
+        "created_at": row["created_at"],
+    }
 
 
 @app.route("/api/auth/me", methods=["GET"])
@@ -1318,6 +1480,7 @@ def auth_register():
         )
 
     session["user_id"] = user_id
+    session["session_version"] = 1
     return (
         jsonify(
             {
@@ -1344,14 +1507,20 @@ def auth_login():
 
     with get_db() as conn:
         row = conn.execute(
-            "SELECT id, username, display_name, password_hash FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1",
+            "SELECT id, username, display_name, password_hash, is_banned, ban_reason, session_version FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1",
             (username,),
         ).fetchone()
 
     if not row or not check_password_hash(row["password_hash"], password):
         return jsonify({"error": "Invalid username or password."}), 401
+    if row["is_banned"]:
+        msg = "Your account has been banned."
+        if row["ban_reason"]:
+            msg += f" Reason: {row['ban_reason']}"
+        return jsonify({"error": msg}), 403
 
     session["user_id"] = row["id"]
+    session["session_version"] = int(row["session_version"] or 1)
     return jsonify(
         {
             "status": "ok",
@@ -1367,6 +1536,7 @@ def auth_login():
 @app.route("/api/auth/logout", methods=["POST"])
 def auth_logout():
     session.pop("user_id", None)
+    session.pop("session_version", None)
     return jsonify({"status": "ok"})
 
 
