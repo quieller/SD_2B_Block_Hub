@@ -1,0 +1,2953 @@
+{
+  "course": "PC 2211 - Human Computer Interaction 2",
+  "source": "hci 2.pdf (Laguna University, v2.01182024)",
+  "itemsPerLesson": 10,
+  "modules": [
+    {
+      "moduleId": 1,
+      "title": "Foundation of Human Computer Interaction",
+      "lessons": [
+        {
+          "lessonId": "m1-l1",
+          "title": "Lesson 1. What Is Human-Computer Interaction (HCI)?",
+          "questions": [
+            {
+              "id": "m1-l1-q1",
+              "lesson": "Lesson 1. What Is Human-Computer Interaction (HCI)?",
+              "question": "In Lesson 1, what is the primary focus of most HCI research regarding how people interact with computing systems?",
+              "options": [
+                "Enhancing how people utilize and comprehend an interface",
+                "Maximizing hardware clock speeds for desktop computers",
+                "Replacing human operators with fully autonomous algorithms",
+                "Standardizing programming languages across operating systems"
+              ],
+              "correctAnswer": "Enhancing how people utilize and comprehend an interface",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 states that the majority of HCI research focuses on enhancing human-computer interaction by improving how people utilize and comprehend an interface."
+            },
+            {
+              "id": "m1-l1-q2",
+              "lesson": "Lesson 1. What Is Human-Computer Interaction (HCI)?",
+              "question": "How is Human-Computer Interaction described in terms of its academic scope?",
+              "options": [
+                "A single-branch hardware engineering specialty",
+                "A multidisciplinary field",
+                "A subset of graphic printing only",
+                "A branch of pure theoretical mathematics"
+              ],
+              "correctAnswer": "A multidisciplinary field",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 explicitly defines HCI as a multidisciplinary field."
+            },
+            {
+              "id": "m1-l1-q3",
+              "lesson": "Lesson 1. What Is Human-Computer Interaction (HCI)?",
+              "question": "According to Lesson 1, what are the three qualities HCI aims to give technology to improve human-computer interaction?",
+              "options": [
+                "Cheaper, heavier, and offline",
+                "User-friendly, efficient, and enjoyable",
+                "Encrypted, hidden, and complex",
+                "Automated, loud, and colorful"
+              ],
+              "correctAnswer": "User-friendly, efficient, and enjoyable",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 states HCI aims to make technology more user-friendly, efficient, and enjoyable."
+            },
+            {
+              "id": "m1-l1-q4",
+              "lesson": "Lesson 1. What Is Human-Computer Interaction (HCI)?",
+              "question": "Besides designing computer systems and technologies that people interact with, what else does HCI focus on?",
+              "options": [
+                "Manufacturing silicon wafers",
+                "Evaluating those systems and technologies",
+                "Writing BIOS firmware in assembly",
+                "Selling extended retail warranties"
+              ],
+              "correctAnswer": "Evaluating those systems and technologies",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 states HCI focuses on designing and evaluating computer systems and technologies that people interact with."
+            },
+            {
+              "id": "m1-l1-q5",
+              "lesson": "Lesson 1. What Is Human-Computer Interaction (HCI)?",
+              "question": "In the Module 1 introduction to HCI, which of the following is listed as one of the disciplines covered?",
+              "options": [
+                "Astrophysics",
+                "Cognitive science",
+                "Marine biology",
+                "Civil architecture"
+              ],
+              "correctAnswer": "Cognitive science",
+              "correctIndex": 1,
+              "explanation": "The introduction lists computer science, behavioral sciences, cognitive science, ergonomics, psychology, and design principles."
+            },
+            {
+              "id": "m1-l1-q6",
+              "lesson": "Lesson 1. What Is Human-Computer Interaction (HCI)?",
+              "question": "What does an HCI specialist consider when developing and deploying computer systems?",
+              "options": [
+                "How to minimize screen resolution",
+                "How to satisfy human users",
+                "How to eliminate user feedback",
+                "How to restrict device access to engineers"
+              ],
+              "correctAnswer": "How to satisfy human users",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 explains that HCI specialists consider how to develop and deploy computer systems that satisfy human users."
+            },
+            {
+              "id": "m1-l1-q7",
+              "lesson": "Lesson 1. What Is Human-Computer Interaction (HCI)?",
+              "question": "Which three types of technologies marked the beginning of HCI's journey in the 1980s?",
+              "options": [
+                "Video games, word processors, and numerical units",
+                "Smartwatches, drones, and VR headsets",
+                "Cloud SaaS, chatbots, and IoT sensors",
+                "Touchscreens, smart TVs, and voice assistants"
+              ],
+              "correctAnswer": "Video games, word processors, and numerical units",
+              "correctIndex": 0,
+              "explanation": "The Module 1 introduction notes HCI's journey began with video games, word processors, and numerical units."
+            },
+            {
+              "id": "m1-l1-q8",
+              "lesson": "Lesson 1. What Is Human-Computer Interaction (HCI)?",
+              "question": "What three areas are explicitly included in today's HCI focus on interactive interfaces?",
+              "options": [
+                "User interface design, user-centered design, and user experience design",
+                "Compiler design, kernel scheduling, and packet routing",
+                "Battery chemistry, display soldering, and casing molding",
+                "SEO marketing, ad bidding, and social media analytics"
+              ],
+              "correctAnswer": "User interface design, user-centered design, and user experience design",
+              "correctIndex": 0,
+              "explanation": "The introduction states today's HCI includes user interface design, user-centered design, and user experience design."
+            },
+            {
+              "id": "m1-l1-q9",
+              "lesson": "Lesson 1. What Is Human-Computer Interaction (HCI)?",
+              "question": "What development made computing 'omnipresent and omnipotent' and led HCI to evolve toward more human-like interactions?",
+              "options": [
+                "The removal of keyboards from offices",
+                "The advent of the internet and explosion of mobile and diversified technologies",
+                "The invention of the floppy disk",
+                "The transition to batch punch-card processing"
+              ],
+              "correctAnswer": "The advent of the internet and explosion of mobile and diversified technologies",
+              "correctIndex": 1,
+              "explanation": "The introduction explains that the internet, mobile, voice-based, and IoT technologies made computing omnipresent and drove more human-like interaction design."
+            },
+            {
+              "id": "m1-l1-q10",
+              "lesson": "Lesson 1. What Is Human-Computer Interaction (HCI)?",
+              "question": "Which of the following additional fields were brought under HCI's realm as man-machine interactions grew more complex?",
+              "options": [
+                "Cognitive engineering, linguistics, and neuroscience",
+                "Petroleum engineering and geology",
+                "Botany and agricultural economics",
+                "Metallurgy and thermodynamics"
+              ],
+              "correctAnswer": "Cognitive engineering, linguistics, and neuroscience",
+              "correctIndex": 0,
+              "explanation": "The introduction mentions cognitive engineering, linguistics, neuroscience, and others coming under HCI's realm."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l2",
+          "title": "Lesson 2. The Rise of HCI",
+          "questions": [
+            {
+              "id": "m1-l2-q1",
+              "lesson": "Lesson 2. The Rise of HCI",
+              "question": "According to Lesson 2, which milestone in 1984 shifted computer usage toward greater accessibility with keyboard, mouse, and icon-based interfaces?",
+              "options": [
+                "The release of the first DOS command-line interface",
+                "Apple introducing the Macintosh",
+                "The launch of the World Wide Web",
+                "The release of the Oculus Quest 2"
+              ],
+              "correctAnswer": "Apple introducing the Macintosh",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 notes Apple introducing the Macintosh in 1984 made computers much more accessible and popularized keyboard, mouse, and icon-based UIs."
+            },
+            {
+              "id": "m1-l2-q2",
+              "lesson": "Lesson 2. The Rise of HCI",
+              "question": "When did HCI originally emerge as a means of examining how and why computers might be made more user-friendly?",
+              "options": [
+                "Late 1950s",
+                "Early 1980s",
+                "Mid 1990s",
+                "Early 2010s"
+              ],
+              "correctAnswer": "Early 1980s",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 states HCI emerged in the early 1980s."
+            },
+            {
+              "id": "m1-l2-q3",
+              "lesson": "Lesson 2. The Rise of HCI",
+              "question": "Which combination of interaction tools became popular after the Macintosh was introduced in 1984?",
+              "options": [
+                "Joystick, CRT light pen, and dial",
+                "Keyboard, mouse, and icon-based user interfaces",
+                "Voice commands, smart glasses, and haptics",
+                "Pre-touch sensors and Paper ID"
+              ],
+              "correctAnswer": "Keyboard, mouse, and icon-based user interfaces",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 specifies keyboard, mouse, and icon-based user interfaces were popular during this period."
+            },
+            {
+              "id": "m1-l2-q4",
+              "lesson": "Lesson 2. The Rise of HCI",
+              "question": "How quickly did the HCI research area expand after emerging in the early 1980s?",
+              "options": [
+                "It stayed limited to video game arcades for 30 years",
+                "In a short period of time, it expanded to practically encompass all IT",
+                "It shrank as personal computers became obsolete",
+                "It remained confined to university psychology labs"
+              ],
+              "correctAnswer": "In a short period of time, it expanded to practically encompass all IT",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 states that in a short period of time, the research area expanded to practically encompass all IT."
+            },
+            {
+              "id": "m1-l2-q5",
+              "lesson": "Lesson 2. The Rise of HCI",
+              "question": "Why are new HCI methodologies striving to personalize interaction tools and processes as much as feasible?",
+              "options": [
+                "To accommodate people with various preferences, disabilities, and fears",
+                "To force every user to learn the same command-line script",
+                "To reduce the number of icons on desktop screens",
+                "To limit computer use to trained IT professionals"
+              ],
+              "correctAnswer": "To accommodate people with various preferences, disabilities, and fears",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 states new HCI methodologies give users additional options and adopt a more humane stance to accommodate various preferences, disabilities, and fears."
+            },
+            {
+              "id": "m1-l2-q6",
+              "lesson": "Lesson 2. The Rise of HCI",
+              "question": "According to Lesson 2, what ensures that the field of HCI will keep growing?",
+              "options": [
+                "More information about users and computers continues to be learned",
+                "Computers are no longer changing in form factor",
+                "All software has already achieved perfect usability",
+                "Only one hardware vendor exists globally"
+              ],
+              "correctAnswer": "More information about users and computers continues to be learned",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 says HCI will keep growing as more information about users and computers is learned."
+            },
+            {
+              "id": "m1-l2-q7",
+              "lesson": "Lesson 2. The Rise of HCI",
+              "question": "In Lesson 2, what kind of stance are new HCI methodologies adopting toward users?",
+              "options": [
+                "A strictly mechanical stance",
+                "A more humane stance",
+                "A cost-cutting hardware stance",
+                "An exclusive expert-only stance"
+              ],
+              "correctAnswer": "A more humane stance",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 notes new HCI methodologies adopt a more humane stance."
+            },
+            {
+              "id": "m1-l2-q8",
+              "lesson": "Lesson 2. The Rise of HCI",
+              "question": "Where are sign systems adopting HCI-related technologies more swiftly according to Lesson 2?",
+              "options": [
+                "Deep-sea submarines only",
+                "Phones, homes, and other personal devices",
+                "Mainframe tape vaults",
+                "Agricultural tractors exclusively"
+              ],
+              "correctAnswer": "Phones, homes, and other personal devices",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 notes sign systems are adopting technologies created for phones, homes, and other personal devices more swiftly."
+            },
+            {
+              "id": "m1-l2-q9",
+              "lesson": "Lesson 2. The Rise of HCI",
+              "question": "What happened to communication with computers when Apple introduced the Macintosh in 1984?",
+              "options": [
+                "It became simpler and computer usage became much more accessible",
+                "It required memorizing assembly mnemonics",
+                "It restricted computers to corporate accounting departments",
+                "It eliminated the need for displays"
+              ],
+              "correctAnswer": "It became simpler and computer usage became much more accessible",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 states the usage of computers became much more accessible, making communication simpler."
+            },
+            {
+              "id": "m1-l2-q10",
+              "lesson": "Lesson 2. The Rise of HCI",
+              "question": "What was the initial motivating question behind HCI's emergence in the early 1980s?",
+              "options": [
+                "How to reduce CPU manufacturing costs",
+                "How and why computers might be made more user-friendly",
+                "How to connect satellites via fiber optics",
+                "How to replace electricity with solar power"
+              ],
+              "correctAnswer": "How and why computers might be made more user-friendly",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 begins by stating HCI emerged to examine how and why computers might be made more user-friendly."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l3",
+          "title": "Lesson 3. Importance of HCI",
+          "questions": [
+            {
+              "id": "m1-l3-q1",
+              "lesson": "Lesson 3. Importance of HCI",
+              "question": "In Lesson 3, how does HCI contribute to cost savings for organizations?",
+              "options": [
+                "By eliminating the need for software updates",
+                "By removing all security and privacy controls",
+                "Reducing customer support needs, errors, and rework",
+                "By replacing user testing with automated advertising"
+              ],
+              "correctAnswer": "Reducing customer support needs, errors, and rework",
+              "correctIndex": 2,
+              "explanation": "Lesson 3 explains HCI leads to cost savings through reduced customer support needs, fewer errors and rework, and increased user efficiency."
+            },
+            {
+              "id": "m1-l3-q2",
+              "lesson": "Lesson 3. Importance of HCI",
+              "question": "Which communities especially benefit from intuitive HCI designs according to Lesson 3?",
+              "options": [
+                "Only kernel developers",
+                "Communities lacking knowledge and formal training on specific computing systems",
+                "Manufacturers of server racks",
+                "Users who already memorized command-line syntax"
+              ],
+              "correctAnswer": "Communities lacking knowledge and formal training on specific computing systems",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 states HCI is especially helpful for communities lacking knowledge and formal training on interacting with specific computing systems."
+            },
+            {
+              "id": "m1-l3-q3",
+              "lesson": "Lesson 3. Importance of HCI",
+              "question": "What three adjectives describe user interactions ensured by user-friendly interfaces in Lesson 3?",
+              "options": [
+                "Hidden, vague, and automated",
+                "Clear, precise, and natural",
+                "Fast, loud, and colorful",
+                "Complex, rigid, and technical"
+              ],
+              "correctAnswer": "Clear, precise, and natural",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 states user-friendly interfaces ensure that user interactions are clear, precise, and natural."
+            },
+            {
+              "id": "m1-l3-q4",
+              "lesson": "Lesson 3. Importance of HCI",
+              "question": "How does HCI increase productivity and efficiency?",
+              "options": [
+                "By streamlining tasks and workflows and reducing user effort and cognitive load",
+                "By adding more confirmation steps to every menu",
+                "By hiding icons inside nested folders",
+                "By increasing the number of hardware buttons"
+              ],
+              "correctAnswer": "By streamlining tasks and workflows and reducing user effort and cognitive load",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 notes HCI streamlines tasks and workflows by reducing user effort and cognitive load."
+            },
+            {
+              "id": "m1-l3-q5",
+              "lesson": "Lesson 3. Importance of HCI",
+              "question": "In which high-stakes fields is reducing errors and frustration especially critical according to Lesson 3?",
+              "options": [
+                "Aviation, healthcare, and finance",
+                "Fashion, landscaping, and pottery",
+                "Board games, comics, and toys",
+                "Poetry, theater, and sculpture"
+              ],
+              "correctAnswer": "Aviation, healthcare, and finance",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 explicitly names aviation, healthcare, and finance as fields where errors can have serious consequences."
+            },
+            {
+              "id": "m1-l3-q6",
+              "lesson": "Lesson 3. Importance of HCI",
+              "question": "What does 'Enhancing Accessibility and Inclusivity' ensure?",
+              "options": [
+                "Technology is accessible to individuals with disabilities with equal access to information and services",
+                "Only high-income users can purchase devices",
+                "Interfaces are designed exclusively in English",
+                "All visual cues are removed from websites"
+              ],
+              "correctAnswer": "Technology is accessible to individuals with disabilities with equal access to information and services",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 states HCI ensures technology is accessible to individuals with disabilities, promoting inclusivity and equal access."
+            },
+            {
+              "id": "m1-l3-q7",
+              "lesson": "Lesson 3. Importance of HCI",
+              "question": "Which key aspects of HCI help improve decision-making in data analytics and business intelligence?",
+              "options": [
+                "Effective data visualization and information presentation",
+                "Longer loading animations",
+                "Removing charts in favor of raw binary logs",
+                "Limiting data access to weekends"
+              ],
+              "correctAnswer": "Effective data visualization and information presentation",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 highlights effective data visualization and information presentation as ways HCI turns complex data into actionable insights."
+            },
+            {
+              "id": "m1-l3-q8",
+              "lesson": "Lesson 3. Importance of HCI",
+              "question": "Which critical systems are mentioned in Lesson 3 as relying on HCI to enhance safety?",
+              "options": [
+                "Self-driving cars, medical devices, and industrial equipment",
+                "Word processors, photo filters, and calculators",
+                "Podcast apps, music players, and e-books",
+                "Alarm clocks, lamps, and wall calendars"
+              ],
+              "correctAnswer": "Self-driving cars, medical devices, and industrial equipment",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 cites self-driving cars, medical devices, and industrial equipment as critical systems where HCI reduces accidents."
+            },
+            {
+              "id": "m1-l3-q9",
+              "lesson": "Lesson 3. Importance of HCI",
+              "question": "Which ethical concerns are explicitly listed under Ethical Considerations in Lesson 3?",
+              "options": [
+                "Data privacy, algorithmic bias, and the social impact of technology",
+                "Font licensing, ink pricing, and paper weight",
+                "Cable length, plug color, and box dimensions",
+                "Office seating charts and lunch breaks"
+              ],
+              "correctAnswer": "Data privacy, algorithmic bias, and the social impact of technology",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 lists data privacy, algorithmic bias, and the social impact of technology."
+            },
+            {
+              "id": "m1-l3-q10",
+              "lesson": "Lesson 3. Importance of HCI",
+              "question": "How does prioritizing HCI give businesses a competitive advantage?",
+              "options": [
+                "User-friendly products are more likely to attract and retain customers, increasing market share and profitability",
+                "It guarantees zero competition in any market",
+                "It eliminates the need to hire engineers",
+                "It lets companies skip customer support altogether"
+              ],
+              "correctAnswer": "User-friendly products are more likely to attract and retain customers, increasing market share and profitability",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 states user-friendly products attract and retain customers, resulting in increased market share and profitability."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l4",
+          "title": "Lesson 4. Components of Human-Computer Interaction",
+          "questions": [
+            {
+              "id": "m1-l4-q1",
+              "lesson": "Lesson 4. Components of Human-Computer Interaction",
+              "question": "In Lesson 4, what must teams balance when addressing the Interface component of a real system?",
+              "options": [
+                "Screen brightness against battery drain only",
+                "Ideal user needs against schedule and budget feasibility",
+                "Hardware weight against manufacturing color choices",
+                "Marketing slogans against employee vacation schedules"
+              ],
+              "correctAnswer": "Ideal user needs against schedule and budget feasibility",
+              "correctIndex": 1,
+              "explanation": "Lesson 4 emphasizes balancing what would be ideal for users with what is feasible given schedule and budget."
+            },
+            {
+              "id": "m1-l4-q2",
+              "lesson": "Lesson 4. Components of Human-Computer Interaction",
+              "question": "How many essential elements compose HCI according to Lesson 4?",
+              "options": [
+                "Two",
+                "Three",
+                "Four",
+                "Six"
+              ],
+              "correctAnswer": "Four",
+              "correctIndex": 2,
+              "explanation": "Lesson 4 lists four essential elements: The User, The Goal-Oriented Task, The Interface, and The Context."
+            },
+            {
+              "id": "m1-l4-q3",
+              "lesson": "Lesson 4. Components of Human-Computer Interaction",
+              "question": "Which component refers to an individual or a group of individuals who work together on a project?",
+              "options": [
+                "The Interface",
+                "The User",
+                "The Context",
+                "The Goal-Oriented Task"
+              ],
+              "correctAnswer": "The User",
+              "correctIndex": 1,
+              "explanation": "Lesson 4 defines 'The User' as an individual or a group of individuals working together."
+            },
+            {
+              "id": "m1-l4-q4",
+              "lesson": "Lesson 4. Components of Human-Computer Interaction",
+              "question": "Which three human sensory systems are explicitly mentioned under The User component?",
+              "options": [
+                "Sight, hearing, and touch",
+                "Taste, smell, and balance",
+                "Sight, smell, and taste",
+                "Hearing, balance, and temperature"
+              ],
+              "correctAnswer": "Sight, hearing, and touch",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 mentions appreciating how people's sensory systems (sight, hearing, touch) relay information."
+            },
+            {
+              "id": "m1-l4-q5",
+              "lesson": "Lesson 4. Components of Human-Computer Interaction",
+              "question": "What term describes the different conceptions users form about their interactions?",
+              "options": [
+                "Mental models",
+                "Binary trees",
+                "Wireframe grids",
+                "Hardware drivers"
+              ],
+              "correctAnswer": "Mental models",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 notes different users form different conceptions or mental models about their interactions."
+            },
+            {
+              "id": "m1-l4-q6",
+              "lesson": "Lesson 4. Components of Human-Computer Interaction",
+              "question": "Besides individual learning differences, what other differences play a part in the User component?",
+              "options": [
+                "Cultural and national differences",
+                "Preferred keyboard colors only",
+                "Internet router brands",
+                "Monitor stand heights"
+              ],
+              "correctAnswer": "Cultural and national differences",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 states cultural and national differences play a part."
+            },
+            {
+              "id": "m1-l4-q7",
+              "lesson": "Lesson 4. Components of Human-Computer Interaction",
+              "question": "In Lesson 4, when discussing the design of a website, what is considered 'the computer'?",
+              "options": [
+                "Only the server rack in the data center",
+                "The Website itself",
+                "Only the user's keyboard",
+                "The ISP's fiber cable"
+              ],
+              "correctAnswer": "The Website itself",
+              "correctIndex": 1,
+              "explanation": "Lesson 4 states if discussing the design of a Website, the Website itself is referred to as 'the computer.'"
+            },
+            {
+              "id": "m1-l4-q8",
+              "lesson": "Lesson 4. Components of Human-Computer Interaction",
+              "question": "Which everyday devices are cited in Lesson 4 as also being considered 'computers'?",
+              "options": [
+                "Mobile phones or VCRs",
+                "Wooden desks or chairs",
+                "Printed textbooks or notebooks",
+                "Glass bottles or mugs"
+              ],
+              "correctAnswer": "Mobile phones or VCRs",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 explicitly cites mobile phones or VCRs as devices considered 'computers.'"
+            },
+            {
+              "id": "m1-l4-q9",
+              "lesson": "Lesson 4. Components of Human-Computer Interaction",
+              "question": "Which interface-related factors are explicitly listed in Lesson 4?",
+              "options": [
+                "Type of interaction, screen resolution, display size, and color contrast",
+                "CPU cache size, RAM voltage, and fan RPM",
+                "Shipping weight, box color, and barcode format",
+                "Warranty length and store location"
+              ],
+              "correctAnswer": "Type of interaction, screen resolution, display size, and color contrast",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 lists type of interaction, screen resolution, display size, and color contrast."
+            },
+            {
+              "id": "m1-l4-q10",
+              "lesson": "Lesson 4. Components of Human-Computer Interaction",
+              "question": "What does 'The Context' component account for in HCI?",
+              "options": [
+                "The context and environment in which the system is accessed",
+                "Only the programming language used",
+                "The developer's home address",
+                "The retail price of the monitor"
+              ],
+              "correctAnswer": "The context and environment in which the system is accessed",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 defines Context as factoring in the context and environment in which the system is accessed."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l5",
+          "title": "Lesson 5. Examples of HCI",
+          "questions": [
+            {
+              "id": "m1-l5-q1",
+              "lesson": "Lesson 5. Examples of HCI",
+              "question": "According to Lesson 5, how does 'Paper ID' function as an HCI development?",
+              "options": [
+                "It replaces passwords with biometric eye scans",
+                "It prints QR codes onto plastic credit cards",
+                "Digitizes paper to sense gestures and link to IoT",
+                "It translates spoken English into written Braille"
+              ],
+              "correctAnswer": "Digitizes paper to sense gestures and link to IoT",
+              "correctIndex": 2,
+              "explanation": "Lesson 5 describes Paper ID as digitizing paper so it acts as a touchscreen, senses the environment, detects gestures, and connects to IoT devices."
+            },
+            {
+              "id": "m1-l5-q2",
+              "lesson": "Lesson 5. Examples of HCI",
+              "question": "According to the May 2022 IoT Analytics report cited in Lesson 5, how many global IoT endpoints were expected by 2025?",
+              "options": [
+                "2.5 billion",
+                "14.4 billion",
+                "27 billion (approx.)",
+                "100 billion"
+              ],
+              "correctAnswer": "27 billion (approx.)",
+              "correctIndex": 2,
+              "explanation": "Lesson 5 cites 14.4 billion in 2022 and growth to approximately 27 billion by 2025."
+            },
+            {
+              "id": "m1-l5-q3",
+              "lesson": "Lesson 5. Examples of HCI",
+              "question": "What does 'pre-touch sensing' allow a phone to detect?",
+              "options": [
+                "How the user holds the phone or which finger approaches the screen first",
+                "The user's blood pressure and cholesterol",
+                "The exact Wi-Fi password of nearby routers",
+                "The room's carbon dioxide level"
+              ],
+              "correctAnswer": "How the user holds the phone or which finger approaches the screen first",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 states pre-touch phones detect how the user holds the phone or which finger approaches the screen first."
+            },
+            {
+              "id": "m1-l5-q4",
+              "lesson": "Lesson 5. Examples of HCI",
+              "question": "What components do eye-tracking devices use to capture a user's gaze point?",
+              "options": [
+                "Microphones and subwoofers",
+                "Cameras and embedded light sources",
+                "Infrared heaters and fans",
+                "GPS satellites and barometers"
+              ],
+              "correctAnswer": "Cameras and embedded light sources",
+              "correctIndex": 1,
+              "explanation": "Lesson 5 notes eye-tracking devices use cameras with embedded light sources, plus ML algorithms and image processing."
+            },
+            {
+              "id": "m1-l5-q5",
+              "lesson": "Lesson 5. Examples of HCI",
+              "question": "Which road-safety application uses eye-tracking technology according to Lesson 5?",
+              "options": [
+                "Driver monitoring systems",
+                "Automated toll booths",
+                "Tire pressure gauges",
+                "Headlight dimmers"
+              ],
+              "correctAnswer": "Driver monitoring systems",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 mentions 'driver monitoring systems' that ensure road security."
+            },
+            {
+              "id": "m1-l5-q6",
+              "lesson": "Lesson 5. Examples of HCI",
+              "question": "Which four voice assistant products are named in Lesson 5 as examples of speech recognition technology?",
+              "options": [
+                "Alexa, Cortana, Google Assistant, and Siri",
+                "Clippy, Bonzi, Watson, and DeepMind",
+                "Linux, macOS, Windows, and Android",
+                "Skype, Zoom, Slack, and Teams"
+              ],
+              "correctAnswer": "Alexa, Cortana, Google Assistant, and Siri",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 names Amazon's Alexa, Microsoft's Cortana, Google's Google Assistant, and Apple's Siri."
+            },
+            {
+              "id": "m1-l5-q7",
+              "lesson": "Lesson 5. Examples of HCI",
+              "question": "In Lesson 5, how can smart AR/VR glasses assist a chef?",
+              "options": [
+                "By allowing the chef to learn and prepare a target dish simultaneously hands-free",
+                "By automatically purchasing groceries from the bank",
+                "By washing utensils inside the dishwasher",
+                "By regulating the kitchen thermostat only"
+              ],
+              "correctAnswer": "By allowing the chef to learn and prepare a target dish simultaneously hands-free",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 uses the example of a chef learning a new recipe hands-free while preparing the dish."
+            },
+            {
+              "id": "m1-l5-q8",
+              "lesson": "Lesson 5. Examples of HCI",
+              "question": "Which AR/VR headset is specifically mentioned in Lesson 5 as supporting maintenance teams?",
+              "options": [
+                "Oculus Quest 2",
+                "Nintendo Virtual Boy",
+                "Google Glass Enterprise 1",
+                "Sony PlayStation VR1"
+              ],
+              "correctAnswer": "Oculus Quest 2",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 explicitly cites 'Oculus Quest 2.'"
+            },
+            {
+              "id": "m1-l5-q9",
+              "lesson": "Lesson 5. Examples of HCI",
+              "question": "What do 'Dexta Haptic Gloves' sense and memorize?",
+              "options": [
+                "Touch parameters like hardness/softness and finger movements by locking/unlocking joints",
+                "Heart rate and body temperature only",
+                "Spoken commands in 50 languages",
+                "Screen resolution and brightness"
+              ],
+              "correctAnswer": "Touch parameters like hardness/softness and finger movements by locking/unlocking joints",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 states Dexta Haptic Gloves sense hardness/softness and memorize finger movements by locking and unlocking joints."
+            },
+            {
+              "id": "m1-l5-q10",
+              "lesson": "Lesson 5. Examples of HCI",
+              "question": "According to the 'Breaking Barriers 2020' survey by Fuze cited in Lesson 5, what percentage of employees feel more productive working remotely?",
+              "options": [
+                "35%",
+                "50%",
+                "83%",
+                "98%"
+              ],
+              "correctAnswer": "83%",
+              "correctIndex": 2,
+              "explanation": "Lesson 5 reports around 83% of employees feel more productive working remotely."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l6",
+          "title": "Lesson 6. Goals of HCI",
+          "questions": [
+            {
+              "id": "m1-l6-q1",
+              "lesson": "Lesson 6. Goals of HCI",
+              "question": "In Lesson 6, which example illustrates the usability characteristic of utility?",
+              "options": [
+                "A confirmation dialog box before deleting a file",
+                "An IDE offering intermittent help via suggestions",
+                "A colorful icon that looks aesthetically pleasing",
+                "A keyboard shortcut that executes in under a second"
+              ],
+              "correctAnswer": "An IDE offering intermittent help via suggestions",
+              "correctIndex": 1,
+              "explanation": "Lesson 6 defines utility as functionalities and tools to complete the intended task, giving an IDE offering suggestions as an example."
+            },
+            {
+              "id": "m1-l6-q2",
+              "lesson": "Lesson 6. Goals of HCI",
+              "question": "What is the principal objective of HCI according to Lesson 6?",
+              "options": [
+                "To develop functional systems that are usable, safe, and efficient for end-users",
+                "To maximize server CPU utilization above 99%",
+                "To eliminate graphical user interfaces completely",
+                "To reduce screen sizes below two inches"
+              ],
+              "correctAnswer": "To develop functional systems that are usable, safe, and efficient for end-users",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 opens with developing functional systems that are usable, safe, and efficient for end-users."
+            },
+            {
+              "id": "m1-l6-q3",
+              "lesson": "Lesson 6. Goals of HCI",
+              "question": "What are the two relevant areas developers must focus on to realize HCI goals?",
+              "options": [
+                "Marketing and sales",
+                "Usability and user experience",
+                "Hardware and networking",
+                "Pricing and packaging"
+              ],
+              "correctAnswer": "Usability and user experience",
+              "correctIndex": 1,
+              "explanation": "Lesson 6 names usability and user experience as the two relevant areas."
+            },
+            {
+              "id": "m1-l6-q4",
+              "lesson": "Lesson 6. Goals of HCI",
+              "question": "Which operating system example in Lesson 6 illustrates 'How to use it' (easy to learn and remember)?",
+              "options": [
+                "User-friendly OS interfaces are easier to understand than DOS command-line interfaces",
+                "Linux is identical to DOS",
+                "Command-line interfaces require no learning",
+                "Operating systems never need interfaces"
+              ],
+              "correctAnswer": "User-friendly OS interfaces are easier to understand than DOS command-line interfaces",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 contrasts user-friendly OS interfaces with DOS command-line interfaces."
+            },
+            {
+              "id": "m1-l6-q5",
+              "lesson": "Lesson 6. Goals of HCI",
+              "question": "How can a safe HCI system help users after they commit a mistake?",
+              "options": [
+                "By locking their account permanently",
+                "By providing recovery plans",
+                "By hiding the error message",
+                "By disabling the mouse"
+              ],
+              "correctAnswer": "By providing recovery plans",
+              "correctIndex": 1,
+              "explanation": "Lesson 6 mentions preventing accidental activation and providing recovery plans once a user commits mistakes."
+            },
+            {
+              "id": "m1-l6-q6",
+              "lesson": "Lesson 6. Goals of HCI",
+              "question": "In Lesson 6, how is an 'Efficient' system defined?",
+              "options": [
+                "How good the system is at accomplishing intended tasks and supporting users to complete them",
+                "How bright the monitor backlight is",
+                "How many ads it displays per minute",
+                "How heavy the laptop chassis is"
+              ],
+              "correctAnswer": "How good the system is at accomplishing intended tasks and supporting users to complete them",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 defines efficiency as how good the system is at accomplishing tasks and supporting users."
+            },
+            {
+              "id": "m1-l6-q7",
+              "lesson": "Lesson 6. Goals of HCI",
+              "question": "What does 'Effective' describe in Lesson 6?",
+              "options": [
+                "Providing high-quality performance and achieving the desired goals",
+                "Reducing font sizes to fit more text",
+                "Eliminating all menus",
+                "Maximizing battery drain"
+              ],
+              "correctAnswer": "Providing high-quality performance and achieving the desired goals",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 states a practical/effective system provides high-quality performance and achieves desired goals."
+            },
+            {
+              "id": "m1-l6-q8",
+              "lesson": "Lesson 6. Goals of HCI",
+              "question": "When do users find a computing system 'Enjoyable' to use according to Lesson 6?",
+              "options": [
+                "When the interface is less complex to interpret and understand",
+                "When it has the maximum number of hidden menus",
+                "When it crashes unpredictably",
+                "When it requires memorizing 20 passwords"
+              ],
+              "correctAnswer": "When the interface is less complex to interpret and understand",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 states users find a system enjoyable when the interface is less complex to interpret and understand."
+            },
+            {
+              "id": "m1-l6-q9",
+              "lesson": "Lesson 6. Goals of HCI",
+              "question": "Which of the following is listed as a desirable user experience trait in Lesson 6?",
+              "options": [
+                "Frustrating",
+                "Motivating",
+                "Annoying",
+                "Unpleasant"
+              ],
+              "correctAnswer": "Motivating",
+              "correctIndex": 1,
+              "explanation": "Lesson 6 lists desirable traits as satisfying, enjoyable, motivating, or surprising."
+            },
+            {
+              "id": "m1-l6-q10",
+              "lesson": "Lesson 6. Goals of HCI",
+              "question": "Which of the following is listed as an undesirable user experience trait in Lesson 6?",
+              "options": [
+                "Satisfying",
+                "Surprising",
+                "Frustrating",
+                "Enjoyable"
+              ],
+              "correctAnswer": "Frustrating",
+              "correctIndex": 2,
+              "explanation": "Lesson 6 lists undesirable traits as frustrating, unpleasant, or annoying."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l7",
+          "title": "Lesson 7. Principles of HCI",
+          "questions": [
+            {
+              "id": "m1-l7-q1",
+              "lesson": "Lesson 7. Principles of HCI",
+              "question": "Which guideline is explicitly listed among the principles of HCI in Lesson 7?",
+              "options": [
+                "Minimize screen contrast",
+                "Tolerance for errors",
+                "Eliminate keyboard shortcuts",
+                "Prioritize hardware over users"
+              ],
+              "correctAnswer": "Tolerance for errors",
+              "correctIndex": 1,
+              "explanation": "Lesson 7 lists tolerance for errors."
+            },
+            {
+              "id": "m1-l7-q2",
+              "lesson": "Lesson 7. Principles of HCI",
+              "question": "How many crucial HCI guidelines are bulleted in Lesson 7?",
+              "options": [
+                "Two",
+                "Three",
+                "Four",
+                "Eight"
+              ],
+              "correctAnswer": "Four",
+              "correctIndex": 2,
+              "explanation": "Lesson 7 has four bullets."
+            },
+            {
+              "id": "m1-l7-q3",
+              "lesson": "Lesson 7. Principles of HCI",
+              "question": "Which guideline pairs 'familiarity' with another key learning quality?",
+              "options": [
+                "Design for familiarity and learnability",
+                "Design for familiarity and obscurity",
+                "Design for familiarity and rigidity",
+                "Design for familiarity and complexity"
+              ],
+              "correctAnswer": "Design for familiarity and learnability",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 lists 'Design for familiarity and learnability.'"
+            },
+            {
+              "id": "m1-l7-q4",
+              "lesson": "Lesson 7. Principles of HCI",
+              "question": "How should interface elements be presented according to Lesson 7?",
+              "options": [
+                "Hidden and technical",
+                "Readable and approachable",
+                "Tiny and unlabelled",
+                "Flashing and crowded"
+              ],
+              "correctAnswer": "Readable and approachable",
+              "correctIndex": 1,
+              "explanation": "Lesson 7 states 'Make the elements readable and approachable.'"
+            },
+            {
+              "id": "m1-l7-q5",
+              "lesson": "Lesson 7. Principles of HCI",
+              "question": "Which single-word principle in Lesson 7 emphasizes adaptability?",
+              "options": [
+                "Flexibility",
+                "Rigidity",
+                "Complexity",
+                "Secrecy"
+              ],
+              "correctAnswer": "Flexibility",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 lists 'Flexibility.'"
+            },
+            {
+              "id": "m1-l7-q6",
+              "lesson": "Lesson 7. Principles of HCI",
+              "question": "What range of concepts do HCI regulations span according to Lesson 7?",
+              "options": [
+                "From general norms and design guidelines to abstract design principles",
+                "From tax laws to traffic tickets",
+                "From hardware voltages to screen glass thickness",
+                "From marketing budgets to retail leases"
+              ],
+              "correctAnswer": "From general norms and design guidelines to abstract design principles",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 states these regulations range from general norms and design guidelines to abstract design principles."
+            },
+            {
+              "id": "m1-l7-q7",
+              "lesson": "Lesson 7. Principles of HCI",
+              "question": "Which of the following is NOT one of the four guidelines listed in Lesson 7?",
+              "options": [
+                "Tolerance for errors",
+                "Flexibility",
+                "Design for familiarity and learnability",
+                "Maximize button count"
+              ],
+              "correctAnswer": "Maximize button count",
+              "correctIndex": 3,
+              "explanation": "Maximize button count is not listed in Lesson 7."
+            },
+            {
+              "id": "m1-l7-q8",
+              "lesson": "Lesson 7. Principles of HCI",
+              "question": "Why does Lesson 7 recommend making elements readable and approachable?",
+              "options": [
+                "As one of the most crucial HCI guidelines for usability",
+                "To slow down novice users",
+                "To increase printing ink consumption",
+                "To hide key functions from users"
+              ],
+              "correctAnswer": "As one of the most crucial HCI guidelines for usability",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 frames it as one of the most crucial HCI guidelines."
+            },
+            {
+              "id": "m1-l7-q9",
+              "lesson": "Lesson 7. Principles of HCI",
+              "question": "Who established the numerous concepts, norms, and guidelines discussed in Lesson 7?",
+              "options": [
+                "Researchers and designers in the field of human-computer interaction",
+                "Only hardware store clerks",
+                "Movie stunt coordinators",
+                "Airline pilots exclusively"
+              ],
+              "correctAnswer": "Researchers and designers in the field of human-computer interaction",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 begins with 'Researchers and designers in the field of human-computer interaction...'"
+            },
+            {
+              "id": "m1-l7-q10",
+              "lesson": "Lesson 7. Principles of HCI",
+              "question": "Which principle directly encourages interfaces that forgive user mistakes?",
+              "options": [
+                "Tolerance for errors",
+                "Flexibility",
+                "Readability",
+                "Familiarity"
+              ],
+              "correctAnswer": "Tolerance for errors",
+              "correctIndex": 0,
+              "explanation": "Tolerance for errors is the principle addressing mistakes."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l8",
+          "title": "Lesson 8. Future Scope of HCI",
+          "questions": [
+            {
+              "id": "m1-l8-q1",
+              "lesson": "Lesson 8. Future Scope of HCI",
+              "question": "Which set of prototypes is explicitly identified under the Future Scope of HCI in Lesson 8?",
+              "options": [
+                "Dexta haptic gloves, pre-touch sensing, and PaperID",
+                "CRT monitors, floppy disks, and dot-matrix printers",
+                "Punch cards, vacuum tubes, and batch mainframes",
+                "Landline rotary phones, VCRs, and analog radios"
+              ],
+              "correctAnswer": "Dexta haptic gloves, pre-touch sensing, and PaperID",
+              "correctIndex": 0,
+              "explanation": "Lesson 8 lists Dexta haptic gloves, pre-touch sensing, and PaperID."
+            },
+            {
+              "id": "m1-l8-q2",
+              "lesson": "Lesson 8. Future Scope of HCI",
+              "question": "How many prototypes are listed in Lesson 8?",
+              "options": [
+                "Two",
+                "Three",
+                "Five",
+                "Ten"
+              ],
+              "correctAnswer": "Three",
+              "correctIndex": 1,
+              "explanation": "Lesson 8 lists three prototypes."
+            },
+            {
+              "id": "m1-l8-q3",
+              "lesson": "Lesson 8. Future Scope of HCI",
+              "question": "Which Lesson 8 prototype uses VR gloves to simulate touch parameters?",
+              "options": [
+                "Dexta haptic gloves",
+                "Pre-touch sensing",
+                "PaperID",
+                "Macintosh"
+              ],
+              "correctAnswer": "Dexta haptic gloves",
+              "correctIndex": 0,
+              "explanation": "Dexta haptic gloves are VR gloves that sense and replicate touch."
+            },
+            {
+              "id": "m1-l8-q4",
+              "lesson": "Lesson 8. Future Scope of HCI",
+              "question": "Which Lesson 8 prototype predicts user intent before the finger touches the screen?",
+              "options": [
+                "Pre-touch sensing",
+                "PaperID",
+                "Dexta haptic gloves",
+                "DOS"
+              ],
+              "correctAnswer": "Pre-touch sensing",
+              "correctIndex": 0,
+              "explanation": "Pre-touch sensing detects how a phone is held or which finger approaches first."
+            },
+            {
+              "id": "m1-l8-q5",
+              "lesson": "Lesson 8. Future Scope of HCI",
+              "question": "Which Lesson 8 prototype digitizes paper to act like a touchscreen and connect to IoT?",
+              "options": [
+                "PaperID",
+                "Dexta haptic gloves",
+                "Pre-touch sensing",
+                "Oculus Quest 2"
+              ],
+              "correctAnswer": "PaperID",
+              "correctIndex": 0,
+              "explanation": "PaperID digitizes paper for gesture sensing and IoT connections."
+            },
+            {
+              "id": "m1-l8-q6",
+              "lesson": "Lesson 8. Future Scope of HCI",
+              "question": "Who is creating the prototypes listed in Lesson 8?",
+              "options": [
+                "Businesses around the globe employing HCI theories",
+                "Only high school students",
+                "Retired postal workers",
+                "Unlicensed toy makers exclusively"
+              ],
+              "correctAnswer": "Businesses around the globe employing HCI theories",
+              "correctIndex": 0,
+              "explanation": "Lesson 8 specifies 'businesses around the globe employing HCI theories.'"
+            },
+            {
+              "id": "m1-l8-q7",
+              "lesson": "Lesson 8. Future Scope of HCI",
+              "question": "Which of the following is NOT listed in Lesson 8?",
+              "options": [
+                "Dexta haptic gloves",
+                "Pre-touch sensing",
+                "PaperID",
+                "Quantum fax machines"
+              ],
+              "correctAnswer": "Quantum fax machines",
+              "correctIndex": 3,
+              "explanation": "Quantum fax machines are not in the module."
+            },
+            {
+              "id": "m1-l8-q8",
+              "lesson": "Lesson 8. Future Scope of HCI",
+              "question": "The prototypes in Lesson 8 are built by employing what?",
+              "options": [
+                "HCI theories",
+                "Legacy punch-card rules",
+                "Analog radio laws",
+                "Paper accounting ledgers"
+              ],
+              "correctAnswer": "HCI theories",
+              "correctIndex": 0,
+              "explanation": "Lesson 8 states they employ HCI theories."
+            },
+            {
+              "id": "m1-l8-q9",
+              "lesson": "Lesson 8. Future Scope of HCI",
+              "question": "Which two prototypes in Lesson 8 also appear in Lesson 5 under IoT technology?",
+              "options": [
+                "Pre-touch sensing and PaperID",
+                "Dexta haptic gloves and Alexa",
+                "Siri and Cortana",
+                "SaaS and DOS"
+              ],
+              "correctAnswer": "Pre-touch sensing and PaperID",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 covers pre-touch sensing and Paper ID under IoT technology."
+            },
+            {
+              "id": "m1-l8-q10",
+              "lesson": "Lesson 8. Future Scope of HCI",
+              "question": "Which Lesson 8 prototype appears in Lesson 5 under AR/VR technology?",
+              "options": [
+                "Dexta haptic gloves",
+                "PaperID",
+                "Pre-touch sensing",
+                "Fuze survey"
+              ],
+              "correctAnswer": "Dexta haptic gloves",
+              "correctIndex": 0,
+              "explanation": "Dexta Haptic Gloves appear in Lesson 5 under AR/VR technology."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 2,
+      "title": "What is Interaction Design?",
+      "lessons": [
+        {
+          "lessonId": "m2-l1",
+          "title": "Lesson 1. Good and Poor Design",
+          "questions": [
+            {
+              "id": "m2-l1-q1",
+              "lesson": "Lesson 1. Good and Poor Design",
+              "question": "In Lesson 1, why would Durrell Bishop's marble answering machine be impractical in a hotel setting?",
+              "options": [
+                "It requires an internet connection in every room",
+                "Marbles can be lost and messages lack user identification",
+                "It plays messages too loudly for quiet hotel hallways",
+                "It needs a six-step password process to listen to calls"
+              ],
+              "correctAnswer": "Marbles can be lost and messages lack user identification",
+              "correctIndex": 1,
+              "explanation": "Marbles could be lost or taken as souvenirs, and hotels require identifying the user before playing messages."
+            },
+            {
+              "id": "m2-l1-q2",
+              "lesson": "Lesson 1. Good and Poor Design",
+              "question": "What is a central concern of interaction design according to Lesson 1?",
+              "options": [
+                "Developing interactive products that are usable",
+                "Making devices as complex as possible",
+                "Eliminating physical buttons completely",
+                "Maximizing instruction card length"
+              ],
+              "correctAnswer": "Developing interactive products that are usable",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 states a central concern is developing usable interactive products (easy to learn, effective, enjoyable)."
+            },
+            {
+              "id": "m2-l1-q3",
+              "lesson": "Lesson 1. Good and Poor Design",
+              "question": "In the hotel voice-mail example, how many steps did it take to access a message?",
+              "options": [
+                "One step",
+                "Two steps",
+                "Six steps",
+                "Twelve steps"
+              ],
+              "correctAnswer": "Six steps",
+              "correctIndex": 2,
+              "explanation": "The front desk explains it takes six steps to access a message."
+            },
+            {
+              "id": "m2-l1-q4",
+              "lesson": "Lesson 1. Good and Poor Design",
+              "question": "Who created the marble answering machine?",
+              "options": [
+                "Don Norman",
+                "Durrell Bishop",
+                "Jakob Nielsen",
+                "Dan Saffer"
+              ],
+              "correctAnswer": "Durrell Bishop",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 attributes the marble answering machine to Durrell Bishop at the Royal College of Art in London."
+            },
+            {
+              "id": "m2-l1-q5",
+              "lesson": "Lesson 1. Good and Poor Design",
+              "question": "How does the marble answering machine indicate how many incoming messages are waiting?",
+              "options": [
+                "By blinking a red LED",
+                "By the number of marbles moved into the pinball-like chute",
+                "By printing a paper receipt",
+                "By playing a loud beep tone"
+              ],
+              "correctAnswer": "By the number of marbles moved into the pinball-like chute",
+              "correctIndex": 1,
+              "explanation": "Marbles in the pinball-like chute visually show the number of messages at a glance."
+            },
+            {
+              "id": "m2-l1-q6",
+              "lesson": "Lesson 1. Good and Poor Design",
+              "question": "What happens when you drop a marble into the second dent on the marble answering machine?",
+              "options": [
+                "It deletes the message permanently",
+                "It dials the caller who left the message",
+                "It orders room service",
+                "It switches the phone off"
+              ],
+              "correctAnswer": "It dials the caller who left the message",
+              "correctIndex": 1,
+              "explanation": "Dropping the marble into a different dent dials the caller who left the message."
+            },
+            {
+              "id": "m2-l1-q7",
+              "lesson": "Lesson 1. Good and Poor Design",
+              "question": "Which physical form did the classic TiVo remote control use to fit comfortably in the palm?",
+              "options": [
+                "A rigid square slab",
+                "A peanut shape",
+                "A triangular wedge",
+                "A circular puck"
+              ],
+              "correctAnswer": "A peanut shape",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 describes the TiVo remote as having a peanut shape."
+            },
+            {
+              "id": "m2-l1-q8",
+              "lesson": "Lesson 1. Good and Poor Design",
+              "question": "What term does Lesson 1 use for remote controls where 'buttons breed like rabbits—a button for every new function'?",
+              "options": [
+                "Buttonitis",
+                "Menu fatigue",
+                "Click bloat",
+                "Icon drift"
+              ],
+              "correctAnswer": "Buttonitis",
+              "correctIndex": 0,
+              "explanation": "TiVo resisted the trap of 'buttonitis.'"
+            },
+            {
+              "id": "m2-l1-q9",
+              "lesson": "Lesson 1. Good and Poor Design",
+              "question": "How did TiVo avoid putting too many physical buttons on its remote control?",
+              "options": [
+                "By restricting physical buttons to essential ones and moving other functions to on-screen menus/dialog boxes",
+                "By removing TV menus entirely",
+                "By requiring voice commands for volume",
+                "By selling five separate remotes per TV"
+              ],
+              "correctAnswer": "By restricting physical buttons to essential ones and moving other functions to on-screen menus/dialog boxes",
+              "correctIndex": 0,
+              "explanation": "Essential buttons stayed on the remote while other functions moved to on-screen menus and dialog boxes."
+            },
+            {
+              "id": "m2-l1-q10",
+              "lesson": "Lesson 1. Good and Poor Design",
+              "question": "Why is the marble answering machine more suitable for a home setting than a hotel?",
+              "options": [
+                "Provided there are no children tempted to play with the marbles, it is safer from theft and needs no hotel-style user ID",
+                "It only works with home Wi-Fi",
+                "Hotels have no tables",
+                "It cannot store more than one message"
+              ],
+              "correctAnswer": "Provided there are no children tempted to play with the marbles, it is safer from theft and needs no hotel-style user ID",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 notes it fits a home setting provided there are no children who might play with the marbles."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l2",
+          "title": "Lesson 2. What to Design",
+          "questions": [
+            {
+              "id": "m2-l2-q1",
+              "lesson": "Lesson 2. What to Design",
+              "question": "In Lesson 2, what drawback is noted alongside the efficiency of self-checkouts and automated luggage check-ins?",
+              "options": [
+                "They require users to know command-line syntax",
+                "They can only operate during daytime hours",
+                "Impersonal interaction where user mistakes feel frustrating",
+                "They consume more paper receipts than staffed counters"
+              ],
+              "correctAnswer": "Impersonal interaction where user mistakes feel frustrating",
+              "correctIndex": 2,
+              "explanation": "Self-service is impersonal, puts the onus on the user, and mistakes can be frustrating or mortifying."
+            },
+            {
+              "id": "m2-l2-q2",
+              "lesson": "Lesson 2. What to Design",
+              "question": "What three initial questions about users must designers consider when designing interactive products?",
+              "options": [
+                "Who will use them, how they will be used, and where they will be used",
+                "What color the box is, who prints it, and how it ships",
+                "How fast the CPU runs, how much RAM it has, and its price",
+                "Which font is newest, loudest, and cheapest"
+              ],
+              "correctAnswer": "Who will use them, how they will be used, and where they will be used",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 begins by noting who, how, and where."
+            },
+            {
+              "id": "m2-l2-q3",
+              "lesson": "Lesson 2. What to Design",
+              "question": "If the activity is online banking, what three interface qualities does Lesson 2 call essential?",
+              "options": [
+                "Secure, trustworthy, and easy to navigate",
+                "Colorful, loud, and animated",
+                "Hidden, complex, and playful",
+                "Offline, unencrypted, and slow"
+              ],
+              "correctAnswer": "Secure, trustworthy, and easy to navigate",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 states an online banking interface must be secure, trustworthy, and easy to navigate."
+            },
+            {
+              "id": "m2-l2-q4",
+              "lesson": "Lesson 2. What to Design",
+              "question": "Which popular household IoT-enabled products are mentioned in Lesson 2?",
+              "options": [
+                "Smart heating/lighting, home security systems, and doorbell webcams",
+                "Typewriters and fax machines",
+                "Mechanical watches and film cameras",
+                "CRT televisions and VCRs"
+              ],
+              "correctAnswer": "Smart heating/lighting, home security systems, and doorbell webcams",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 lists smart heating, lighting, home security, and doorbell webcams."
+            },
+            {
+              "id": "m2-l2-q5",
+              "lesson": "Lesson 2. What to Design",
+              "question": "What term describes everyday consumer items like cameras, microwaves, and washing machines whose interfaces are now predominantly digital?",
+              "options": [
+                "Consumer electronics",
+                "Legacy mainframes",
+                "Heavy industry",
+                "Analog mechanics"
+              ],
+              "correctAnswer": "Consumer electronics",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 refers to them as consumer electronics."
+            },
+            {
+              "id": "m2-l2-q6",
+              "lesson": "Lesson 2. What to Design",
+              "question": "Which of the following is NOT listed as a novel material in Lesson 2?",
+              "options": [
+                "E-textiles",
+                "Wearables",
+                "Vacuum tubes",
+                "Multitouch displays"
+              ],
+              "correctAnswer": "Vacuum tubes",
+              "correctIndex": 2,
+              "explanation": "Vacuum tubes are not mentioned as novel materials."
+            },
+            {
+              "id": "m2-l2-q7",
+              "lesson": "Lesson 2. What to Design",
+              "question": "What alternative to 'using intuition and hoping for the best' does Lesson 2 recommend?",
+              "options": [
+                "Being more principled by basing decisions on an understanding of users",
+                "Copying competitors blindly",
+                "Skipping user research to save time",
+                "Asking only the marketing department"
+              ],
+              "correctAnswer": "Being more principled by basing decisions on an understanding of users",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 recommends basing design choices on an understanding of users."
+            },
+            {
+              "id": "m2-l2-q8",
+              "lesson": "Lesson 2. What to Design",
+              "question": "Which of the following is part of the principled user-understanding checklist in Lesson 2?",
+              "options": [
+                "Considering what people are good and bad at",
+                "Ignoring what people currently do",
+                "Keeping users out of the design process",
+                "Assuming one layout fits everyone"
+              ],
+              "correctAnswer": "Considering what people are good and bad at",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 explicitly lists considering what people are good and bad at."
+            },
+            {
+              "id": "m2-l2-q9",
+              "lesson": "Lesson 2. What to Design",
+              "question": "What is the key question for interaction design quoted in Lesson 2?",
+              "options": [
+                "How do you optimize users' interactions so they support activities in effective, useful, usable, and pleasurable ways?",
+                "How do you maximize hardware profit margins?",
+                "How do you write code without comments?",
+                "How do you eliminate all user choices?"
+              ],
+              "correctAnswer": "How do you optimize users' interactions so they support activities in effective, useful, usable, and pleasurable ways?",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 quotes this exact key question."
+            },
+            {
+              "id": "m2-l2-q10",
+              "lesson": "Lesson 2. What to Design",
+              "question": "Why are self-checkouts at grocery stores and libraries increasingly common despite being impersonal?",
+              "options": [
+                "They are more cost-effective and efficient",
+                "Customers prefer reading error codes",
+                "Staff cannot scan barcodes",
+                "They require zero maintenance"
+              ],
+              "correctAnswer": "They are more cost-effective and efficient",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 states self-checkouts are more cost-effective and efficient."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l3",
+          "title": "Lesson 3. What is Interaction Design?",
+          "questions": [
+            {
+              "id": "m2-l3-q1",
+              "lesson": "Lesson 3. What is Interaction Design?",
+              "question": "According to Lesson 3, why can communication breakdowns occur in multidisciplinary interaction design teams?",
+              "options": [
+                "Teams are legally barred from sharing design sketches",
+                "Members use the same terms with different meanings",
+                "Only graphic designers are allowed to speak in meetings",
+                "Programmers refuse to collaborate with product managers"
+              ],
+              "correctAnswer": "Members use the same terms with different meanings",
+              "correctIndex": 1,
+              "explanation": "Members from different fields use terms like 'representation' differently, causing misunderstandings."
+            },
+            {
+              "id": "m2-l3-q2",
+              "lesson": "Lesson 3. What is Interaction Design?",
+              "question": "How does the module define interaction design?",
+              "options": [
+                "Designing interactive products to support the way people communicate and interact in their everyday and working lives",
+                "Coding database schemas for enterprise banks",
+                "Selling smartphones in retail stores",
+                "Repairing broken laptop hinges"
+              ],
+              "correctAnswer": "Designing interactive products to support the way people communicate and interact in their everyday and working lives",
+              "correctIndex": 0,
+              "explanation": "That is the exact definition opening Lesson 3."
+            },
+            {
+              "id": "m2-l3-q3",
+              "lesson": "Lesson 3. What is Interaction Design?",
+              "question": "Who described interaction design as 'designing spaces for human communication and interaction' (1997)?",
+              "options": [
+                "Terry Winograd",
+                "John Thackara",
+                "Dan Saffer",
+                "Don Norman"
+              ],
+              "correctAnswer": "Terry Winograd",
+              "correctIndex": 0,
+              "explanation": "Terry Winograd (1997) is credited with this description."
+            },
+            {
+              "id": "m2-l3-q4",
+              "lesson": "Lesson 3. What is Interaction Design?",
+              "question": "Who viewed interaction design as 'the why as well as the how of our daily interactions using computers' (2001)?",
+              "options": [
+                "John Thackara",
+                "Terry Winograd",
+                "Dan Saffer",
+                "Durrell Bishop"
+              ],
+              "correctAnswer": "John Thackara",
+              "correctIndex": 0,
+              "explanation": "John Thackara (2001) gave that view."
+            },
+            {
+              "id": "m2-l3-q5",
+              "lesson": "Lesson 3. What is Interaction Design?",
+              "question": "Who emphasized the artistic side, calling it 'the art of facilitating interactions between humans through products and services' (2010)?",
+              "options": [
+                "Dan Saffer",
+                "John Thackara",
+                "Terry Winograd",
+                "Jakob Nielsen"
+              ],
+              "correctAnswer": "Dan Saffer",
+              "correctIndex": 0,
+              "explanation": "Dan Saffer (2010) emphasized the artistic aspect."
+            },
+            {
+              "id": "m2-l3-q6",
+              "lesson": "Lesson 3. What is Interaction Design?",
+              "question": "Which term is used more widely in industry to refer to the profession?",
+              "options": [
+                "User eXperience (UX)",
+                "Cognitive Ergonomics",
+                "Informatics",
+                "Cybernetics"
+              ],
+              "correctAnswer": "User eXperience (UX)",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 notes UX is used more widely in industry to refer to the profession."
+            },
+            {
+              "id": "m2-l3-q7",
+              "lesson": "Lesson 3. What is Interaction Design?",
+              "question": "Which field focuses on applying computing technology in domains like business, health, and education?",
+              "options": [
+                "Information systems",
+                "Film industry",
+                "Industrial design",
+                "Artist-design"
+              ],
+              "correctAnswer": "Information systems",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 describes information systems this way."
+            },
+            {
+              "id": "m2-l3-q8",
+              "lesson": "Lesson 3. What is Interaction Design?",
+              "question": "What is ubiquitous computing concerned with?",
+              "options": [
+                "Pervasive computing technologies (e.g., IoT) and how they facilitate social interactions and human experiences",
+                "Designing paper brochures",
+                "Fixing landline cables",
+                "Writing desktop antivirus tools"
+              ],
+              "correctAnswer": "Pervasive computing technologies (e.g., IoT) and how they facilitate social interactions and human experiences",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 defines ubiquitous computing as pervasive computing technologies like IoT."
+            },
+            {
+              "id": "m2-l3-q9",
+              "lesson": "Lesson 3. What is Interaction Design?",
+              "question": "What is a major benefit of bringing people with different backgrounds onto a design team?",
+              "options": [
+                "More ideas generated, new methods developed, and more creative, original designs",
+                "Zero project costs",
+                "No need for meetings",
+                "Guaranteed agreement on every decision"
+              ],
+              "correctAnswer": "More ideas generated, new methods developed, and more creative, original designs",
+              "correctIndex": 0,
+              "explanation": "Diverse backgrounds yield more ideas, new methods, and creative/original designs."
+            },
+            {
+              "id": "m2-l3-q10",
+              "lesson": "Lesson 3. What is Interaction Design?",
+              "question": "What is the main downside noted for large multidisciplinary design teams?",
+              "options": [
+                "Higher costs and greater difficulty communicating and making progress",
+                "Too few ideas are generated",
+                "Nobody knows how to program",
+                "They cannot use computers"
+              ],
+              "correctAnswer": "Higher costs and greater difficulty communicating and making progress",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 notes the downside is costs and harder communication/progress."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l4",
+          "title": "Lesson 4. The User Experience",
+          "questions": [
+            {
+              "id": "m2-l4-q1",
+              "lesson": "Lesson 4. The User Experience",
+              "question": "In Lesson 4, what is the distinction between designing a user experience and designing for a user experience?",
+              "options": [
+                "One uses wireframes while the other uses final code",
+                "Designers craft features that evoke feelings, not feelings",
+                "Only senior managers are permitted to design UX",
+                "Usability applies to hardware while UX applies to software"
+              ],
+              "correctAnswer": "Designers craft features that evoke feelings, not feelings",
+              "correctIndex": 1,
+              "explanation": "One cannot design a UX directly, only create design features that evoke it."
+            },
+            {
+              "id": "m2-l4-q2",
+              "lesson": "Lesson 4. The User Experience",
+              "question": "What does adding 'D' to UX (forming UXD) encourage?",
+              "options": [
+                "Design thinking focusing on the quality of the user experience rather than just design methods",
+                "Switching to dark mode only",
+                "Drawing wireframes without users",
+                "Replacing research with guesswork"
+              ],
+              "correctAnswer": "Design thinking focusing on the quality of the user experience rather than just design methods",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 cites Allanwood and Beare (2014) on UXD."
+            },
+            {
+              "id": "m2-l4-q3",
+              "lesson": "Lesson 4. The User Experience",
+              "question": "What is the first requirement for an exemplary user experience according to Lesson 4?",
+              "options": [
+                "Meet the exact needs of the customer, without fuss or bother",
+                "Include as many animations as possible",
+                "Use the most expensive hardware",
+                "Add extra steps for security"
+              ],
+              "correctAnswer": "Meet the exact needs of the customer, without fuss or bother",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 states meeting the exact needs of the customer without fuss or bother comes first."
+            },
+            {
+              "id": "m2-l4-q4",
+              "lesson": "Lesson 4. The User Experience",
+              "question": "In the movie-review website example, why might UX still be poor even with a perfect UI?",
+              "options": [
+                "If the underlying database lacks small independent releases",
+                "If the font is black",
+                "If the site loads too fast",
+                "If there are no pop-up ads"
+              ],
+              "correctAnswer": "If the underlying database lacks small independent releases",
+              "correctIndex": 0,
+              "explanation": "A perfect UI with missing content in the database still yields poor UX."
+            },
+            {
+              "id": "m2-l4-q5",
+              "lesson": "Lesson 4. The User Experience",
+              "question": "Which of the following is NOT one of the six usability goals?",
+              "options": [
+                "Effectiveness",
+                "Efficiency",
+                "Safety",
+                "Profitability"
+              ],
+              "correctAnswer": "Profitability",
+              "correctIndex": 3,
+              "explanation": "The six goals are effectiveness, efficiency, safety, utility, learnability, and memorability."
+            },
+            {
+              "id": "m2-l4-q6",
+              "lesson": "Lesson 4. The User Experience",
+              "question": "Which patented Amazon.com feature is cited as an example of efficiency?",
+              "options": [
+                "One-click option",
+                "Two-factor authentication",
+                "Endless scroll",
+                "Dark mode toggle"
+              ],
+              "correctAnswer": "One-click option",
+              "correctIndex": 0,
+              "explanation": "Amazon's one-click option requires only a single click for repeat purchases."
+            },
+            {
+              "id": "m2-l4-q7",
+              "lesson": "Lesson 4. The User Experience",
+              "question": "What are the three classifications of impairment listed under Accessibility?",
+              "options": [
+                "Sensory, physical, and cognitive",
+                "Temporary, optical, and audio",
+                "Permanent, local, and remote",
+                "Mobile, desktop, and web"
+              ],
+              "correctAnswer": "Sensory, physical, and cognitive",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 lists sensory, physical, and cognitive impairments."
+            },
+            {
+              "id": "m2-l4-q8",
+              "lesson": "Lesson 4. The User Experience",
+              "question": "Which mainstream technology originally started as a solution to an accessibility challenge for hearing-impaired people?",
+              "options": [
+                "SMS",
+                "Bluetooth",
+                "Wi-Fi",
+                "GPS"
+              ],
+              "correctAnswer": "SMS",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 notes SMS was originally designed for hearing-impaired people."
+            },
+            {
+              "id": "m2-l4-q9",
+              "lesson": "Lesson 4. The User Experience",
+              "question": "What term describes a state of intense emotional involvement where time flies?",
+              "options": [
+                "Flow",
+                "Buttonitis",
+                "Utility",
+                "Memorability"
+              ],
+              "correctAnswer": "Flow",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 defines flow as intense emotional involvement where time flies."
+            },
+            {
+              "id": "m2-l4-q10",
+              "lesson": "Lesson 4. The User Experience",
+              "question": "What did Dan Saffer (2014) call small one-off actions at an interface (like turning a smooth knob or flicking a menu) that have a big UX impact?",
+              "options": [
+                "Micro-interactions",
+                "Macro-tasks",
+                "Wireframes",
+                "Cognitive loads"
+              ],
+              "correctAnswer": "Micro-interactions",
+              "correctIndex": 0,
+              "explanation": "Dan Saffer (2014) termed these micro-interactions."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l5",
+          "title": "Lesson 5. Design Principles",
+          "questions": [
+            {
+              "id": "m2-l5-q1",
+              "lesson": "Lesson 5. Design Principles",
+              "question": "According to Lesson 5 and Don Norman (1999), how do screen-based interfaces differ from physical objects regarding affordance?",
+              "options": [
+                "Screen interfaces have only real, physical affordances",
+                "Physical objects cannot be used without written manuals",
+                "They rely on perceived affordances as learned conventions",
+                "Screen interfaces never use buttons, icons, or scrollbars"
+              ],
+              "correctAnswer": "They rely on perceived affordances as learned conventions",
+              "correctIndex": 2,
+              "explanation": "Virtual screen-based interfaces rely on perceived affordances—learned conventions."
+            },
+            {
+              "id": "m2-l5-q2",
+              "lesson": "Lesson 5. Design Principles",
+              "question": "What are the five most common design principles detailed in Lesson 5?",
+              "options": [
+                "Visibility, feedback, constraints, consistency, and affordance",
+                "Speed, cost, size, color, and weight",
+                "HTML, CSS, JS, SQL, and Python",
+                "Input, output, storage, RAM, and CPU"
+              ],
+              "correctAnswer": "Visibility, feedback, constraints, consistency, and affordance",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 covers visibility, feedback, constraints, consistency, and affordance."
+            },
+            {
+              "id": "m2-l5-q3",
+              "lesson": "Lesson 5. Design Principles",
+              "question": "Which principle (Morville, 2005) refers to the degree to which a particular object is easy to discover or locate?",
+              "options": [
+                "Findability",
+                "Constraints",
+                "Feedback",
+                "Affordance"
+              ],
+              "correctAnswer": "Findability",
+              "correctIndex": 0,
+              "explanation": "Findability refers to how easy an object is to discover or locate."
+            },
+            {
+              "id": "m2-l5-q4",
+              "lesson": "Lesson 5. Design Principles",
+              "question": "What is the Cincinnati airport restroom sign example used to illustrate?",
+              "options": [
+                "Poor visibility of automated sensor faucets",
+                "High consistency in menu bars",
+                "Ideal affordance for keyboards",
+                "Fast audio feedback"
+              ],
+              "correctAnswer": "Poor visibility of automated sensor faucets",
+              "correctIndex": 0,
+              "explanation": "The sign tries to explain an invisible automatic sensor faucet that fails with black clothing."
+            },
+            {
+              "id": "m2-l5-q5",
+              "lesson": "Lesson 5. Design Principles",
+              "question": "What does 'feedback' involve in interaction design?",
+              "options": [
+                "Sending back information about what action has been done and accomplished",
+                "Hiding buttons after one click",
+                "Restricting menu choices",
+                "Removing sound effects"
+              ],
+              "correctAnswer": "Sending back information about what action has been done and accomplished",
+              "correctIndex": 0,
+              "explanation": "Feedback informs users what action occurred and what was accomplished."
+            },
+            {
+              "id": "m2-l5-q6",
+              "lesson": "Lesson 5. Design Principles",
+              "question": "What is a common GUI example of logical constraining?",
+              "options": [
+                "Deactivating menu options by shading them gray",
+                "Making every button bright red",
+                "Adding more toolbar icons",
+                "Playing music on startup"
+              ],
+              "correctAnswer": "Deactivating menu options by shading them gray",
+              "correctIndex": 0,
+              "explanation": "Graying out unavailable menu options restricts users to permissible actions."
+            },
+            {
+              "id": "m2-l5-q7",
+              "lesson": "Lesson 5. Design Principles",
+              "question": "What does 'consistency' refer to in interface design?",
+              "options": [
+                "Having similar operations and elements for achieving similar tasks",
+                "Using random colors on every page",
+                "Changing shortcuts every week",
+                "Putting icons in different places each session"
+              ],
+              "correctAnswer": "Having similar operations and elements for achieving similar tasks",
+              "correctIndex": 0,
+              "explanation": "Consistent interfaces follow rules using similar operations and elements for similar tasks."
+            },
+            {
+              "id": "m2-l5-q8",
+              "lesson": "Lesson 5. Design Principles",
+              "question": "At a simple level, what does 'to afford' mean according to Norman (1988)?",
+              "options": [
+                "To give a clue",
+                "To block access",
+                "To hide details",
+                "To erase data"
+              ],
+              "correctAnswer": "To give a clue",
+              "correctIndex": 0,
+              "explanation": "Norman (1988) defines afford as 'to give a clue.'"
+            },
+            {
+              "id": "m2-l5-q9",
+              "lesson": "Lesson 5. Design Principles",
+              "question": "Which of the following is an example of a physical constraint that is ambiguous (Figure 1.7)?",
+              "options": [
+                "Identical-looking PS/2 mouse and keyboard ports on the back of a PC",
+                "A grayed-out Save menu item",
+                "A guitar string vibrating",
+                "A car steering wheel"
+              ],
+              "correctAnswer": "Identical-looking PS/2 mouse and keyboard ports on the back of a PC",
+              "correctIndex": 0,
+              "explanation": "Figure 1.7 shows two identical round connectors on the back of a computer."
+            },
+            {
+              "id": "m2-l5-q10",
+              "lesson": "Lesson 5. Design Principles",
+              "question": "How are design principles intended to be used by designers?",
+              "options": [
+                "As generalizable abstractions/triggers to orient thinking, not rigid pixel specifications",
+                "As exact CSS stylesheets",
+                "As legal contracts with customers",
+                "As automated code generators"
+              ],
+              "correctAnswer": "As generalizable abstractions/triggers to orient thinking, not rigid pixel specifications",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 states they act as triggers/abstractions, not prescriptions of exact icon designs."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l6",
+          "title": "Lesson 6. Applying Design Principles in Practice",
+          "questions": [
+            {
+              "id": "m2-l6-q1",
+              "lesson": "Lesson 6. Applying Design Principles in Practice",
+              "question": "In Lesson 6, what point does Jonathan Grudin's (1989) knife-storage analogy make about consistency?",
+              "options": [
+                "Every tool in a home should always be stored in one drawer",
+                "Inconsistency can slow learning yet aid task-context use",
+                "Consistent interfaces are always faster for expert users",
+                "Designers should ignore context when placing menu items"
+              ],
+              "correctAnswer": "Inconsistency can slow learning yet aid task-context use",
+              "correctIndex": 1,
+              "explanation": "Grudin shows inconsistency can slow learning initially yet make tools easier to find in context."
+            },
+            {
+              "id": "m2-l6-q2",
+              "lesson": "Lesson 6. Applying Design Principles in Practice",
+              "question": "What happens when you try to constrain an interface more strictly?",
+              "options": [
+                "Information can become less visible",
+                "Every button grows larger",
+                "It always increases aesthetic beauty",
+                "Users never need to learn anything"
+              ],
+              "correctAnswer": "Information can become less visible",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 notes the trade-off: the more you constrain an interface, the less visible information becomes."
+            },
+            {
+              "id": "m2-l6-q3",
+              "lesson": "Lesson 6. Applying Design Principles in Practice",
+              "question": "What risk arises when over-applying affordance by making screen elements resemble physical objects?",
+              "options": [
+                "The interface can become cluttered and difficult to use",
+                "The screen turns completely blank",
+                "Text automatically translates",
+                "Audio feedback stops working"
+              ],
+              "correctAnswer": "The interface can become cluttered and difficult to use",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 warns it can become cluttered and difficult to use."
+            },
+            {
+              "id": "m2-l6-q4",
+              "lesson": "Lesson 6. Applying Design Principles in Practice",
+              "question": "What trade-off can occur when prioritizing aesthetics?",
+              "options": [
+                "The more aesthetic an interface is, the less usable it can become",
+                "It guarantees zero errors",
+                "It removes all constraints",
+                "It shrinks file sizes"
+              ],
+              "correctAnswer": "The more aesthetic an interface is, the less usable it can become",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 explicitly notes this potential trade-off."
+            },
+            {
+              "id": "m2-l6-q5",
+              "lesson": "Lesson 6. Applying Design Principles in Practice",
+              "question": "In Grudin's analogy, where are putty knives and paint-scraping knives stored?",
+              "options": [
+                "In the garage with home improvement tools",
+                "In the top kitchen drawer",
+                "In a dining room cabinet",
+                "In a backpack"
+              ],
+              "correctAnswer": "In the garage with home improvement tools",
+              "correctIndex": 0,
+              "explanation": "They are kept in the garage near project tools."
+            },
+            {
+              "id": "m2-l6-q6",
+              "lesson": "Lesson 6. Applying Design Principles in Practice",
+              "question": "In Grudin's analogy, where are carving knives and bread knives placed?",
+              "options": [
+                "In a wooden block",
+                "Under the bed",
+                "In the garage",
+                "In one's pocket"
+              ],
+              "correctAnswer": "In a wooden block",
+              "correctIndex": 0,
+              "explanation": "Knives that don't fit or are too sharp for the drawer go in a wooden block."
+            },
+            {
+              "id": "m2-l6-q7",
+              "lesson": "Lesson 6. Applying Design Principles in Practice",
+              "question": "Where are the best knives for special occasions kept in Grudin's analogy?",
+              "options": [
+                "In the cabinet in another room for safekeeping",
+                "In the sink drawer",
+                "On the coffee table",
+                "In the toolbox"
+              ],
+              "correctAnswer": "In the cabinet in another room for safekeeping",
+              "correctIndex": 0,
+              "explanation": "Best knives are kept in the cabinet in another room."
+            },
+            {
+              "id": "m2-l6-q8",
+              "lesson": "Lesson 6. Applying Design Principles in Practice",
+              "question": "Where are jack-knives stored in Grudin's analogy?",
+              "options": [
+                "In one's pockets or backpack",
+                "In the wooden block",
+                "In the top drawer by the sink",
+                "In the dining cabinet"
+              ],
+              "correctAnswer": "In one's pockets or backpack",
+              "correctIndex": 0,
+              "explanation": "Jack-knives are kept in pockets or backpacks."
+            },
+            {
+              "id": "m2-l6-q9",
+              "lesson": "Lesson 6. Applying Design Principles in Practice",
+              "question": "Why does Lesson 6 say consistency can be a problematic design principle?",
+              "options": [
+                "Making an interface consistent with one thing can make it inconsistent with something else",
+                "Users dislike all rules",
+                "Computers cannot render consistent fonts",
+                "It violates legal standards"
+              ],
+              "correctAnswer": "Making an interface consistent with one thing can make it inconsistent with something else",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 explicitly points out this tension."
+            },
+            {
+              "id": "m2-l6-q10",
+              "lesson": "Lesson 6. Applying Design Principles in Practice",
+              "question": "What is the overall takeaway of Lesson 6 on applying multiple design principles?",
+              "options": [
+                "Trade-offs arise among principles and even within a single principle",
+                "All principles can always be maximized simultaneously",
+                "Only visibility matters",
+                "Ignore consistency in every app"
+              ],
+              "correctAnswer": "Trade-offs arise among principles and even within a single principle",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 opens and centers on trade-offs among and within principles."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l7",
+          "title": "Lesson 7. What is Wireframing?",
+          "questions": [
+            {
+              "id": "m2-l7-q1",
+              "lesson": "Lesson 7. What is Wireframing?",
+              "question": "In Lesson 7, which wireframe fidelity is best suited for quick brainstorming and discarding ideas without polish?",
+              "options": [
+                "Low-fidelity wireframes",
+                "Mid-fidelity wireframes",
+                "High-fidelity wireframes",
+                "Production-ready mockups"
+              ],
+              "correctAnswer": "Low-fidelity wireframes",
+              "correctIndex": 0,
+              "explanation": "Low-fidelity wireframes value speed and flexibility for brainstorming and iterating without polish."
+            },
+            {
+              "id": "m2-l7-q2",
+              "lesson": "Lesson 7. What is Wireframing?",
+              "question": "How is a wireframe often described in Lesson 7?",
+              "options": [
+                "The 'blueprint' of design",
+                "The final marketing brochure",
+                "The compiled backend binary",
+                "The legal terms of service"
+              ],
+              "correctAnswer": "The 'blueprint' of design",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 describes it as the 'blueprint' of design."
+            },
+            {
+              "id": "m2-l7-q3",
+              "lesson": "Lesson 7. What is Wireframing?",
+              "question": "What three aspects does a wireframe focus on after stripping away decorative elements?",
+              "options": [
+                "Structure, layout, and functionality",
+                "Color gradients, shadows, and animations",
+                "Pricing, ads, and SEO",
+                "Server RAM, bandwidth, and uptime"
+              ],
+              "correctAnswer": "Structure, layout, and functionality",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 specifies structure, layout, and functionality."
+            },
+            {
+              "id": "m2-l7-q4",
+              "lesson": "Lesson 7. What is Wireframing?",
+              "question": "Which wireframe level adds actual text, annotations, or clearer navigation flows to test user journeys?",
+              "options": [
+                "Mid-fidelity wireframes",
+                "Low-fidelity wireframes",
+                "High-fidelity wireframes",
+                "Paper napkins"
+              ],
+              "correctAnswer": "Mid-fidelity wireframes",
+              "correctIndex": 0,
+              "explanation": "Mid-fidelity wireframes bridge abstract sketches and realistic prototypes."
+            },
+            {
+              "id": "m2-l7-q5",
+              "lesson": "Lesson 7. What is Wireframing?",
+              "question": "Which wireframe level includes fonts, colors, logos, and interactive elements?",
+              "options": [
+                "High-fidelity wireframes",
+                "Low-fidelity wireframes",
+                "Mid-fidelity wireframes",
+                "Flowcharts only"
+              ],
+              "correctAnswer": "High-fidelity wireframes",
+              "correctIndex": 0,
+              "explanation": "High-fidelity wireframes closely resemble the final product."
+            },
+            {
+              "id": "m2-l7-q6",
+              "lesson": "Lesson 7. What is Wireframing?",
+              "question": "Which collaborative wireframing tool is explicitly named in Lesson 7's best practices?",
+              "options": [
+                "Figma",
+                "Photoshop 1.0",
+                "Notepad",
+                "Excel"
+              ],
+              "correctAnswer": "Figma",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 names Figma for collaborative wireframing."
+            },
+            {
+              "id": "m2-l7-q7",
+              "lesson": "Lesson 7. What is Wireframing?",
+              "question": "Why should wireframes match the target device's screen size?",
+              "options": [
+                "To ensure layouts are realistic and responsive",
+                "To increase file size",
+                "To force desktop views on phones",
+                "To add extra margins"
+              ],
+              "correctAnswer": "To ensure layouts are realistic and responsive",
+              "correctIndex": 0,
+              "explanation": "Matching screen size ensures realistic, responsive layouts."
+            },
+            {
+              "id": "m2-l7-q8",
+              "lesson": "Lesson 7. What is Wireframing?",
+              "question": "What does 'Keep it simple' recommend using in wireframes?",
+              "options": [
+                "Grayscale, basic fonts, and placeholders",
+                "Neon gradients and stock videos",
+                "3D animations",
+                "Full brand photography"
+              ],
+              "correctAnswer": "Grayscale, basic fonts, and placeholders",
+              "correctIndex": 0,
+              "explanation": "Grayscale, basic fonts, and placeholders keep focus on usability."
+            },
+            {
+              "id": "m2-l7-q9",
+              "lesson": "Lesson 7. What is Wireframing?",
+              "question": "Why do wireframes encourage better feedback from stakeholders?",
+              "options": [
+                "Stakeholders critique layouts without being distracted by colors or branding",
+                "Stakeholders cannot leave comments",
+                "They hide navigation flows",
+                "They skip user objectives"
+              ],
+              "correctAnswer": "Stakeholders critique layouts without being distracted by colors or branding",
+              "correctIndex": 0,
+              "explanation": "Minimal visuals keep feedback focused on structure and flow."
+            },
+            {
+              "id": "m2-l7-q10",
+              "lesson": "Lesson 7. What is Wireframing?",
+              "question": "Which of the following is a success indicator for an effective wireframe?",
+              "options": [
+                "Users can navigate the wireframe without needing instructions",
+                "Stakeholders nitpick button shades",
+                "Teams delay testing until after coding",
+                "Screens are missing from the user journey"
+              ],
+              "correctAnswer": "Users can navigate the wireframe without needing instructions",
+              "correctIndex": 0,
+              "explanation": "Lesson 7 states users should navigate without needing instructions."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 3,
+      "title": "The Process of Interaction Design",
+      "lessons": [
+        {
+          "lessonId": "m3-l1",
+          "title": "Lesson 1. What is Involved in Interaction Design?",
+          "questions": [
+            {
+              "id": "m3-l1-q1",
+              "lesson": "Lesson 1. What is Involved in Interaction Design?",
+              "question": "In Lesson 1, why is involving target users important beyond gathering functional requirements?",
+              "options": [
+                "It supports expectation management and ownership",
+                "It removes the need for any software testing",
+                "It allows companies to avoid hiring developers",
+                "It guarantees zero design iterations will be needed"
+              ],
+              "correctAnswer": "It removes the need for any software testing",
+              "correctIndex": 1,
+              "explanation": "User involvement supports expectation management and ownership."
+            },
+            {
+              "id": "m3-l1-q2",
+              "lesson": "Lesson 1. What is Involved in Interaction Design?",
+              "question": "What are the four phases of the double diamond of design shown in Module 3?",
+              "options": [
+                "Discover, Define, Develop, Deliver",
+                "Plan, Code, Ship, Delete",
+                "Sketch, Paint, Print, Sell",
+                "Input, Process, Output, Store"
+              ],
+              "correctAnswer": "Discover, Define, Develop, Deliver",
+              "correctIndex": 0,
+              "explanation": "The double diamond consists of Discover, Define, Develop, and Deliver."
+            },
+            {
+              "id": "m3-l1-q3",
+              "lesson": "Lesson 1. What is Involved in Interaction Design?",
+              "question": "Who said, 'The best way to get a good idea is to get lots of ideas'?",
+              "options": [
+                "Linus Pauling",
+                "Tom Kelley",
+                "Don Norman",
+                "Alan Turing"
+              ],
+              "correctAnswer": "Linus Pauling",
+              "correctIndex": 0,
+              "explanation": "Twice Nobel Prize winner Linus Pauling is quoted in Lesson 1."
+            },
+            {
+              "id": "m3-l1-q4",
+              "lesson": "Lesson 1. What is Involved in Interaction Design?",
+              "question": "What is a prototype described as in Lesson 1?",
+              "options": [
+                "A limited version of the final product",
+                "A marketing press release",
+                "A server invoice",
+                "A complete production database"
+              ],
+              "correctAnswer": "A limited version of the final product",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 defines a prototype as a limited version of the final product."
+            },
+            {
+              "id": "m3-l1-q5",
+              "lesson": "Lesson 1. What is Involved in Interaction Design?",
+              "question": "What is the first phase of the double diamond that beginners often overlook?",
+              "options": [
+                "Exploring/understanding the problem space (Discover)",
+                "Delivering the final app",
+                "Hiring a sales team",
+                "Writing CSS"
+              ],
+              "correctAnswer": "Exploring/understanding the problem space (Discover)",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 warns beginners often skip exploring the problem space."
+            },
+            {
+              "id": "m3-l1-q6",
+              "lesson": "Lesson 1. What is Involved in Interaction Design?",
+              "question": "Which example illustrates years of research into the problem space in Lesson 1?",
+              "options": [
+                "Augmented reality displays and holographic navigation systems in cars (e.g., WayRay)",
+                "Desktop calculators",
+                "Rotary dial phones",
+                "Ballpoint pens"
+              ],
+              "correctAnswer": "Augmented reality displays and holographic navigation systems in cars (e.g., WayRay)",
+              "correctIndex": 0,
+              "explanation": "Figure 2.3 shows WayRay's holographic navigation display."
+            },
+            {
+              "id": "m3-l1-q7",
+              "lesson": "Lesson 1. What is Involved in Interaction Design?",
+              "question": "What is a 'product owner' considered in relation to direct target users?",
+              "options": [
+                "A proxy user at best",
+                "The sole target user",
+                "An external legislator",
+                "A hardware vendor"
+              ],
+              "correctAnswer": "A proxy user at best",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 calls the product owner a proxy user at best."
+            },
+            {
+              "id": "m3-l1-q8",
+              "lesson": "Lesson 1. What is Involved in Interaction Design?",
+              "question": "What is 'expectation management'?",
+              "options": [
+                "Making sure users' expectations of the new product are realistic with no surprises",
+                "Hiding features until launch day",
+                "Exaggerating marketing hype",
+                "Replacing training with manuals"
+              ],
+              "correctAnswer": "Making sure users' expectations of the new product are realistic with no surprises",
+              "correctIndex": 0,
+              "explanation": "Expectation management prevents disappointment and rejection."
+            },
+            {
+              "id": "m3-l1-q9",
+              "lesson": "Lesson 1. What is Involved in Interaction Design?",
+              "question": "Which system allows millions of target users to test design concepts online before launch?",
+              "options": [
+                "Online feedback exchange (OFE) systems",
+                "BIOS setup menus",
+                "Local printer queues",
+                "Tape backup drives"
+              ],
+              "correctAnswer": "Online feedback exchange (OFE) systems",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 cites online feedback exchange (OFE) systems."
+            },
+            {
+              "id": "m3-l1-q10",
+              "lesson": "Lesson 1. What is Involved in Interaction Design?",
+              "question": "What overarching design philosophy places end users as central actors in creation activities?",
+              "options": [
+                "Participatory design (cooperative design / co-design)",
+                "Waterfall coding",
+                "Hardware-first design",
+                "Closed-door design"
+              ],
+              "correctAnswer": "Participatory design (cooperative design / co-design)",
+              "correctIndex": 0,
+              "explanation": "Participatory design/co-design makes users active participants."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l2",
+          "title": "Lesson 2. What is User-Centered Approach?",
+          "questions": [
+            {
+              "id": "m3-l2-q1",
+              "lesson": "Lesson 2. What is User-Centered Approach?",
+              "question": "According to Lesson 2, what distinguishes conceptual design from concrete design when generating alternatives?",
+              "options": [
+                "Conceptual models abstract actions; concrete covers details",
+                "Conceptual design picks colors; concrete defines budgets",
+                "Concrete design happens before discovering requirements",
+                "Only concrete design requires evaluating alternatives"
+              ],
+              "correctAnswer": "Conceptual models abstract actions; concrete covers details",
+              "correctIndex": 0,
+              "explanation": "Conceptual design defines the conceptual model; concrete covers colors, sounds, images, menus, and icons."
+            },
+            {
+              "id": "m3-l2-q2",
+              "lesson": "Lesson 2. What is User-Centered Approach?",
+              "question": "Who laid down the three principles of a user-centered approach in 1985?",
+              "options": [
+                "John Gould and Clayton Lewis",
+                "Terry Winograd and Dan Saffer",
+                "Larry Page and Sergey Brin",
+                "Steve Jobs and Bill Gates"
+              ],
+              "correctAnswer": "John Gould and Clayton Lewis",
+              "correctIndex": 0,
+              "explanation": "Gould and Lewis (1985) established the three principles."
+            },
+            {
+              "id": "m3-l2-q3",
+              "lesson": "Lesson 2. What is User-Centered Approach?",
+              "question": "Which of the following is NOT one of Gould and Lewis's three principles?",
+              "options": [
+                "Early focus on users and tasks",
+                "Empirical measurement",
+                "Iterative design",
+                "Big-bang waterfall launch"
+              ],
+              "correctAnswer": "Big-bang waterfall launch",
+              "correctIndex": 3,
+              "explanation": "The three principles are early focus, empirical measurement, and iterative design."
+            },
+            {
+              "id": "m3-l2-q4",
+              "lesson": "Lesson 2. What is User-Centered Approach?",
+              "question": "What percentage of the population is affected by color blindness according to Lesson 2?",
+              "options": [
+                "About 4.5 percent",
+                "About 25 percent",
+                "About 0.1 percent",
+                "About 50 percent"
+              ],
+              "correctAnswer": "About 4.5 percent",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 cites about 4.5 percent."
+            },
+            {
+              "id": "m3-l2-q5",
+              "lesson": "Lesson 2. What is User-Centered Approach?",
+              "question": "Why is iteration inevitable according to Gould and Lewis (1985)?",
+              "options": [
+                "Because designers never get the solution right the first time",
+                "Because software licenses expire monthly",
+                "Because users forget passwords",
+                "Because hardware breaks weekly"
+              ],
+              "correctAnswer": "Because designers never get the solution right the first time",
+              "correctIndex": 0,
+              "explanation": "Designers never get the solution right the first time."
+            },
+            {
+              "id": "m3-l2-q6",
+              "lesson": "Lesson 2. What is User-Centered Approach?",
+              "question": "What are the four basic activities of interaction design?",
+              "options": [
+                "Discovering requirements, designing alternatives, prototyping, and evaluating",
+                "Coding, compiling, linking, and zipping",
+                "Buying, selling, shipping, and refunding",
+                "Writing, printing, binding, and shelving"
+              ],
+              "correctAnswer": "Discovering requirements, designing alternatives, prototyping, and evaluating",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 lists these exact four activities."
+            },
+            {
+              "id": "m3-l2-q7",
+              "lesson": "Lesson 2. What is User-Centered Approach?",
+              "question": "Which side of the double diamond does 'Discovering requirements' cover?",
+              "options": [
+                "The left side",
+                "The bottom only",
+                "The far right edge",
+                "Outside the diamond"
+              ],
+              "correctAnswer": "The left side",
+              "correctIndex": 0,
+              "explanation": "Discovering requirements covers the left side of the double diamond."
+            },
+            {
+              "id": "m3-l2-q8",
+              "lesson": "Lesson 2. What is User-Centered Approach?",
+              "question": "Does prototyping always require working software?",
+              "options": [
+                "No; paper-based prototypes and role-playing are also effective",
+                "Yes; only compiled binaries count",
+                "Yes; only live websites count",
+                "No; only 3D-printed metal counts"
+              ],
+              "correctAnswer": "No; paper-based prototypes and role-playing are also effective",
+              "correctIndex": 0,
+              "explanation": "Paper-based prototypes are quick, cheap, and effective early on."
+            },
+            {
+              "id": "m3-l2-q9",
+              "lesson": "Lesson 2. What is User-Centered Approach?",
+              "question": "How does evaluation relate to quality assurance and testing?",
+              "options": [
+                "It complements and enhances them",
+                "It replaces them completely",
+                "It prevents them from running",
+                "It ignores usability criteria"
+              ],
+              "correctAnswer": "It complements and enhances them",
+              "correctIndex": 0,
+              "explanation": "Evaluation complements and enhances QA and testing."
+            },
+            {
+              "id": "m3-l2-q10",
+              "lesson": "Lesson 2. What is User-Centered Approach?",
+              "question": "In a user-centered approach, what is the driving force behind product development?",
+              "options": [
+                "Real users and their goals, not just technology",
+                "The newest framework hype",
+                "The cheapest server host",
+                "The CEO's favorite color"
+              ],
+              "correctAnswer": "Real users and their goals, not just technology",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 states real users and their goals are the driving force."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l3",
+          "title": "Lesson 3. A Simple Lifecycle Model for Interaction Design",
+          "questions": [
+            {
+              "id": "m3-l3-q1",
+              "lesson": "Lesson 3. A Simple Lifecycle Model for Interaction Design",
+              "question": "In Lesson 3, when choosing among alternative designs, what is the primary focus of interaction design?",
+              "options": [
+                "Internal circuit board materials and friction ratings",
+                "Externally visible and measurable behavior",
+                "Confidential marketing budgets and ad schedules",
+                "The personal preferences of the lead programmer"
+              ],
+              "correctAnswer": "Externally visible and measurable behavior",
+              "correctIndex": 1,
+              "explanation": "Because UX drives interaction design, externally visible and measurable behavior is the main focus."
+            },
+            {
+              "id": "m3-l3-q2",
+              "lesson": "Lesson 3. A Simple Lifecycle Model for Interaction Design",
+              "question": "What does a lifecycle model (or process model) represent?",
+              "options": [
+                "A set of activities and how they are related",
+                "A list of employee salaries",
+                "A server hardware diagram",
+                "A retail price sheet"
+              ],
+              "correctAnswer": "A set of activities and how they are related",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 defines lifecycle model as capturing a set of activities and their relationships."
+            },
+            {
+              "id": "m3-l3-q3",
+              "lesson": "Lesson 3. A Simple Lifecycle Model for Interaction Design",
+              "question": "Which software engineering lifecycle models are mentioned in Lesson 3?",
+              "options": [
+                "Waterfall, spiral, and V models",
+                "Star, triangle, and cube models",
+                "Flat, round, and square models",
+                "Linear, random, and blind models"
+              ],
+              "correctAnswer": "Waterfall, spiral, and V models",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 cites waterfall, spiral, and V models."
+            },
+            {
+              "id": "m3-l3-q4",
+              "lesson": "Lesson 3. A Simple Lifecycle Model for Interaction Design",
+              "question": "How does the simple interaction design lifecycle model end development?",
+              "options": [
+                "With an evaluation activity ensuring the product meets UX and usability criteria",
+                "By skipping testing",
+                "With a random code freeze",
+                "By deleting the prototype"
+              ],
+              "correctAnswer": "With an evaluation activity ensuring the product meets UX and usability criteria",
+              "correctIndex": 0,
+              "explanation": "Development ends with an evaluation activity."
+            },
+            {
+              "id": "m3-l3-q5",
+              "lesson": "Lesson 3. A Simple Lifecycle Model for Interaction Design",
+              "question": "Who are 'stakeholders' in a project?",
+              "options": [
+                "Individuals or groups who can influence or be influenced by the success or failure of a project",
+                "Only the software programmers",
+                "Only the people who buy ads",
+                "Only the end users"
+              ],
+              "correctAnswer": "Individuals or groups who can influence or be influenced by the success or failure of a project",
+              "correctIndex": 0,
+              "explanation": "Stakeholders is a larger group than users alone."
+            },
+            {
+              "id": "m3-l3-q6",
+              "lesson": "Lesson 3. A Simple Lifecycle Model for Interaction Design",
+              "question": "What diagram did Ian Alexander and Suzanne Robertson (2004) suggest to model stakeholders?",
+              "options": [
+                "An onion diagram",
+                "A pie chart",
+                "A bar graph",
+                "A scatter plot"
+              ],
+              "correctAnswer": "An onion diagram",
+              "correctIndex": 0,
+              "explanation": "They suggested using an onion diagram."
+            },
+            {
+              "id": "m3-l3-q7",
+              "lesson": "Lesson 3. A Simple Lifecycle Model for Interaction Design",
+              "question": "Which agile method is NOT listed in Lesson 3?",
+              "options": [
+                "eXtreme Programming",
+                "Scrum",
+                "Kanban",
+                "Rigid Cascade"
+              ],
+              "correctAnswer": "Rigid Cascade",
+              "correctIndex": 3,
+              "explanation": "Lesson 3 lists XP, Scrum, Kanban, and DSDM."
+            },
+            {
+              "id": "m3-l3-q8",
+              "lesson": "Lesson 3. A Simple Lifecycle Model for Interaction Design",
+              "question": "When did agile software development methods begin to emerge?",
+              "options": [
+                "Late 1990s",
+                "Early 1960s",
+                "Mid 1970s",
+                "Early 2020s"
+              ],
+              "correctAnswer": "Late 1990s",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 states agile methods began to emerge in the late 1990s."
+            },
+            {
+              "id": "m3-l3-q9",
+              "lesson": "Lesson 3. A Simple Lifecycle Model for Interaction Design",
+              "question": "What do agile methods emphasize regarding practice vs. process?",
+              "options": [
+                "Practice over process (getting work done)",
+                "Process over practice",
+                "Documentation over working code",
+                "Isolation over collaboration"
+              ],
+              "correctAnswer": "Practice over process (getting work done)",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 highlights practice over process."
+            },
+            {
+              "id": "m3-l3-q10",
+              "lesson": "Lesson 3. A Simple Lifecycle Model for Interaction Design",
+              "question": "Why is settling for the first solution that is 'good enough' undesirable?",
+              "options": [
+                "Because better alternative solutions may never be considered",
+                "Because it costs less",
+                "Because users prefer older bugs",
+                "Because it ends iteration early"
+              ],
+              "correctAnswer": "Because better alternative solutions may never be considered",
+              "correctIndex": 0,
+              "explanation": "Considering alternatives is crucial in design."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 4,
+      "title": "Conceptualizing Interaction",
+      "lessons": [
+        {
+          "lessonId": "m4-l1",
+          "title": "Lesson 1. Conceptualizing Interaction",
+          "questions": [
+            {
+              "id": "m4-l1-q1",
+              "lesson": "Lesson 1. Conceptualizing Interaction",
+              "question": "In Lesson 1, which interaction type involves a proactive system initiating a request for the user to act upon?",
+              "options": [
+                "Instructing",
+                "Conversing",
+                "Manipulating",
+                "Responding"
+              ],
+              "correctAnswer": "Responding",
+              "correctIndex": 3,
+              "explanation": "Responding (Lueg et al., 2019) covers proactive systems initiating interactions."
+            },
+            {
+              "id": "m4-l1-q2",
+              "lesson": "Lesson 1. Conceptualizing Interaction",
+              "question": "What is an 'assumption' in conceptualizing interaction?",
+              "options": [
+                "Taking something for granted that requires further investigation",
+                "A proven mathematical theorem",
+                "A finished wireframe",
+                "A hardware constraint"
+              ],
+              "correctAnswer": "Taking something for granted that requires further investigation",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 defines assumption as taking something for granted that needs investigation."
+            },
+            {
+              "id": "m4-l1-q3",
+              "lesson": "Lesson 1. Conceptualizing Interaction",
+              "question": "What is a 'claim' according to Lesson 1?",
+              "options": [
+                "Stating something to be true when it is still open to question",
+                "A legal patent filing",
+                "A bug report",
+                "A server outage"
+              ],
+              "correctAnswer": "Stating something to be true when it is still open to question",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 defines claim as stating something true that is still open to question."
+            },
+            {
+              "id": "m4-l1-q4",
+              "lesson": "Lesson 1. Conceptualizing Interaction",
+              "question": "What are the three benefits of conceptualizing the design space with a conceptual model?",
+              "options": [
+                "Orientation, open-mindedness, and common ground",
+                "Speed, secrecy, and cost",
+                "Color, font, and layout",
+                "Hardware, firmware, and cables"
+              ],
+              "correctAnswer": "Orientation, open-mindedness, and common ground",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 lists orientation, open-mindedness, and common ground."
+            },
+            {
+              "id": "m4-l1-q5",
+              "lesson": "Lesson 1. Conceptualizing Interaction",
+              "question": "How do Johnson and Henderson (2002) define a conceptual model?",
+              "options": [
+                "A high-level description of how a system is organized and operates",
+                "A line-by-line code comment",
+                "A retail price tag",
+                "A database backup file"
+              ],
+              "correctAnswer": "A high-level description of how a system is organized and operates",
+              "correctIndex": 0,
+              "explanation": "That is their exact definition."
+            },
+            {
+              "id": "m4-l1-q6",
+              "lesson": "Lesson 1. Conceptualizing Interaction",
+              "question": "Why is the recycle bin placed on the computer desktop rather than 'under' it?",
+              "options": [
+                "If placed under the desktop surface it would be hidden from users",
+                "Desktops have no edges",
+                "It saves RAM",
+                "Users requested it there via law"
+              ],
+              "correctAnswer": "If placed under the desktop surface it would be hidden from users",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 explains hiding it under the desktop would make it invisible."
+            },
+            {
+              "id": "m4-l1-q7",
+              "lesson": "Lesson 1. Conceptualizing Interaction",
+              "question": "Which interaction type involves issuing commands, selecting menu options, or pressing buttons?",
+              "options": [
+                "Instructing",
+                "Conversing",
+                "Exploring",
+                "Responding"
+              ],
+              "correctAnswer": "Instructing",
+              "correctIndex": 0,
+              "explanation": "Instructing covers telling the system what to do."
+            },
+            {
+              "id": "m4-l1-q8",
+              "lesson": "Lesson 1. Conceptualizing Interaction",
+              "question": "Which interaction type is based on two-way dialogue with a system acting as a partner (e.g., Siri or chatbots)?",
+              "options": [
+                "Conversing",
+                "Instructing",
+                "Manipulating",
+                "Exploring"
+              ],
+              "correctAnswer": "Conversing",
+              "correctIndex": 0,
+              "explanation": "Conversing is two-way dialogue."
+            },
+            {
+              "id": "m4-l1-q9",
+              "lesson": "Lesson 1. Conceptualizing Interaction",
+              "question": "Which of the following is NOT one of the three core principles of direct manipulation?",
+              "options": [
+                "Continuous representation of objects and actions",
+                "Rapid reversible incremental actions with immediate feedback",
+                "Physical actions/button pressing instead of complex syntax",
+                "Hiding all objects until a command is typed"
+              ],
+              "correctAnswer": "Hiding all objects until a command is typed",
+              "correctIndex": 3,
+              "explanation": "Direct manipulation keeps objects visible."
+            },
+            {
+              "id": "m4-l1-q10",
+              "lesson": "Lesson 1. Conceptualizing Interaction",
+              "question": "Which interaction type involves moving through virtual 3D worlds or sensor-based physical spaces?",
+              "options": [
+                "Exploring",
+                "Conversing",
+                "Instructing",
+                "Responding"
+              ],
+              "correctAnswer": "Exploring",
+              "correctIndex": 0,
+              "explanation": "Exploring covers moving through virtual or physical environments."
+            }
+          ]
+        },
+        {
+          "lessonId": "m4-l2",
+          "title": "Lesson 2. Paradigms, Visions, Theories, Models and Frameworks",
+          "questions": [
+            {
+              "id": "m4-l2-q1",
+              "lesson": "Lesson 2. Paradigms, Visions, Theories, Models and Frameworks",
+              "question": "According to Lesson 2, what happens in Don Norman's framework if the system image fails to clarify the designer's model?",
+              "options": [
+                "The system automatically rewrites the user manual",
+                "Users form incorrect models and make more errors",
+                "The hardware stops receiving electrical power",
+                "The product shifts to a ubiquitous computing paradigm"
+              ],
+              "correctAnswer": "Users form incorrect models and make more errors",
+              "correctIndex": 1,
+              "explanation": "Users form incorrect models and make more errors."
+            },
+            {
+              "id": "m4-l2-q2",
+              "lesson": "Lesson 2. Paradigms, Visions, Theories, Models and Frameworks",
+              "question": "What does a 'paradigm' refer to in interaction design?",
+              "options": [
+                "A general approach adopted by a community with shared assumptions, concepts, values, and practices",
+                "A single button icon",
+                "A CSS color code",
+                "A weekly meeting"
+              ],
+              "correctAnswer": "A general approach adopted by a community with shared assumptions, concepts, values, and practices",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 defines paradigm this way."
+            },
+            {
+              "id": "m4-l2-q3",
+              "lesson": "Lesson 2. Paradigms, Visions, Theories, Models and Frameworks",
+              "question": "What does the acronym WIMP stand for?",
+              "options": [
+                "Windows, Icons, Menus, and Pointers",
+                "Web, Internet, Mobile, and Phone",
+                "Widgets, Input, Memory, and Power",
+                "Wireframes, Images, Maps, and Pages"
+              ],
+              "correctAnswer": "Windows, Icons, Menus, and Pointers",
+              "correctIndex": 0,
+              "explanation": "WIMP stands for Windows, Icons, Menus, and Pointers."
+            },
+            {
+              "id": "m4-l2-q4",
+              "lesson": "Lesson 2. Paradigms, Visions, Theories, Models and Frameworks",
+              "question": "Whose 1991 vision of ubiquitous technology drove a major paradigm shift in HCI?",
+              "options": [
+                "Mark Weiser",
+                "Don Norman",
+                "Dan Saffer",
+                "Linus Pauling"
+              ],
+              "correctAnswer": "Mark Weiser",
+              "correctIndex": 0,
+              "explanation": "Mark Weiser (1991) envisioned ubiquitous computing."
+            },
+            {
+              "id": "m4-l2-q5",
+              "lesson": "Lesson 2. Paradigms, Visions, Theories, Models and Frameworks",
+              "question": "Which 1987 Apple vision video depicted a professor using a touchscreen tablet and intelligent speech assistant set in 2011?",
+              "options": [
+                "Knowledge Navigator",
+                "iPhone Keynote",
+                "Macintosh 1984",
+                "Siri Intro"
+              ],
+              "correctAnswer": "Knowledge Navigator",
+              "correctIndex": 0,
+              "explanation": "Knowledge Navigator was set in 2011—the year Apple launched Siri."
+            },
+            {
+              "id": "m4-l2-q6",
+              "lesson": "Lesson 2. Paradigms, Visions, Theories, Models and Frameworks",
+              "question": "What growing expectation arises when AI systems make decisions on a user's behalf?",
+              "options": [
+                "Transparency and accountability",
+                "Total secrecy",
+                "Slower response times",
+                "Removing user screens"
+              ],
+              "correctAnswer": "Transparency and accountability",
+              "correctIndex": 0,
+              "explanation": "Users expect transparency and accountability for AI decisions."
+            },
+            {
+              "id": "m4-l2-q7",
+              "lesson": "Lesson 2. Paradigms, Visions, Theories, Models and Frameworks",
+              "question": "What is a 'theory' in Lesson 2?",
+              "options": [
+                "A well-substantiated explanation of some aspect of a phenomenon",
+                "A rough napkin sketch",
+                "A marketing slogan",
+                "A list of software bugs"
+              ],
+              "correctAnswer": "A well-substantiated explanation of some aspect of a phenomenon",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 defines theory as a well-substantiated explanation."
+            },
+            {
+              "id": "m4-l2-q8",
+              "lesson": "Lesson 2. Paradigms, Visions, Theories, Models and Frameworks",
+              "question": "Which model by Don Norman (1988) describes moving from plans to executing actions and evaluating outcomes?",
+              "options": [
+                "Seven stages of action model",
+                "Double diamond model",
+                "Waterfall model",
+                "Onion diagram"
+              ],
+              "correctAnswer": "Seven stages of action model",
+              "correctIndex": 0,
+              "explanation": "Norman's seven stages of action model."
+            },
+            {
+              "id": "m4-l2-q9",
+              "lesson": "Lesson 2. Paradigms, Visions, Theories, Models and Frameworks",
+              "question": "What are the three interacting components of Don Norman's (1988) conceptual model framework?",
+              "options": [
+                "Designer's model, system image, and user's model",
+                "Input, process, and output",
+                "Discover, define, and deliver",
+                "Hardware, software, and cloud"
+              ],
+              "correctAnswer": "Designer's model, system image, and user's model",
+              "correctIndex": 0,
+              "explanation": "Designer's model, system image, and user's model."
+            },
+            {
+              "id": "m4-l2-q10",
+              "lesson": "Lesson 2. Paradigms, Visions, Theories, Models and Frameworks",
+              "question": "How does a framework differ from a model according to Lesson 2?",
+              "options": [
+                "A framework offers advice on what to design or look for (steps, questions, principles), whereas a model simplifies how phenomena are structured",
+                "A framework is always written in C++",
+                "A model never comes from theory",
+                "They are completely unrelated terms"
+              ],
+              "correctAnswer": "A framework offers advice on what to design or look for (steps, questions, principles), whereas a model simplifies how phenomena are structured",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 notes a framework offers advice (steps, questions, principles) to constrain/scope UX."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "totalLessons": 20,
+  "totalQuestions": 200
+}

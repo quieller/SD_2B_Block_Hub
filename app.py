@@ -25,6 +25,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("sd2b")
 
 BASE_DIR = Path(__file__).parent
+SEED_QUIZZES_DIR = BASE_DIR / "seed_quizzes"
 DATA_DIR = Path(os.environ.get("DATA_DIR") or BASE_DIR)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "block.db"
@@ -305,24 +306,58 @@ def init_db():
                         (new_kind, new_title, new_course, new_url, new_posted, new_hash, r["external_id"]),
                     )
 
-        # Seed one bot-made mock quiz if none exists
-        existing = conn.execute("SELECT COUNT(*) FROM quizzes WHERE source = 'bot'").fetchone()[0]
-        if existing == 0:
-            qid = "bot-seed-python-1"
-            conn.execute(
-                "INSERT INTO quizzes (id, title, course_code, source, created_by, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (qid, "Python Basics Mock Quiz", "IT-PY", "bot", "Block Bot", now_iso()),
-            )
-            sample_qs = [
-                ("Which keyword defines a function in Python?", ["func", "def", "function", "lambda"], 1, "Use def."),
-                ("What data type stores key-value pairs?", ["list", "tuple", "dict", "set"], 2, "Dictionaries use keys and values."),
-                ("What does len([10, 20, 30]) return?", ["2", "3", "30", "Error"], 1, "Three items in the list."),
-            ]
-            for prompt, options, correct_idx, explanation in sample_qs:
+        # Seed per-lesson quizzes from seed_quizzes/*.json (idempotent by quiz id)
+        seed_quizzes_from_files(conn)
+
+
+def seed_quizzes_from_files(conn):
+    if not SEED_QUIZZES_DIR.exists():
+        return
+    for json_path in sorted(SEED_QUIZZES_DIR.glob("*.json")):
+        try:
+            data = json.loads(json_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            logger.warning("Skipping invalid seed quiz file %s: %s", json_path.name, exc)
+            continue
+
+        modules = data.get("modules")
+        if not isinstance(modules, list):
+            continue
+
+        course_code = str(data.get("course_code") or "IT 2210").strip()
+        prefix = re.sub(r"[^a-z0-9]+", "", course_code.lower()) or json_path.stem.lower()
+        for mod in modules:
+            mod_id = mod.get("moduleId", "")
+            for lesson in mod.get("lessons", []):
+                lesson_id = str(lesson.get("lessonId") or "").strip()
+                lesson_title = str(lesson.get("title") or "").strip()
+                questions = lesson.get("questions") or []
+                if not lesson_id or not lesson_title or not questions:
+                    continue
+
+                qid = f"{prefix}-{lesson_id}"
+                if conn.execute("SELECT 1 FROM quizzes WHERE id = ?", (qid,)).fetchone():
+                    continue
+
+                full_title = f"M{mod_id} · {lesson_title}" if mod_id != "" else lesson_title
                 conn.execute(
-                    "INSERT INTO questions (id, quiz_id, prompt, options_json, correct_index, explanation) VALUES (?, ?, ?, ?, ?, ?)",
-                    (str(uuid.uuid4()), qid, prompt, json.dumps(options), correct_idx, explanation),
+                    "INSERT INTO quizzes (id, title, course_code, source, created_by, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+                    (qid, full_title, course_code, "bot", "2Byte Quiz Bank", now_iso()),
                 )
+                for q in questions:
+                    prompt = str(q.get("question") or q.get("prompt") or "").strip()
+                    options = q.get("options") or []
+                    if not prompt or len(options) < 2:
+                        continue
+                    correct_idx = int(q.get("correctIndex", q.get("correct_index", 0)))
+                    if correct_idx < 0 or correct_idx >= len(options):
+                        continue
+                    explanation = str(q.get("explanation") or "").strip()
+                    q_row_id = f"{qid}-{q.get('id') or uuid.uuid4()}"
+                    conn.execute(
+                        "INSERT OR IGNORE INTO questions (id, quiz_id, prompt, options_json, correct_index, explanation) VALUES (?, ?, ?, ?, ?, ?)",
+                        (q_row_id, qid, prompt, json.dumps(options), correct_idx, explanation),
+                    )
 
 
 def send_push_to_all(title, body, url="/"):
@@ -592,7 +627,17 @@ def sync_pull():
             m["size_bytes"] = file_path.stat().st_size if file_path.exists() else None
             modules.append(m)
 
-        quizzes_raw = [dict(r) for r in conn.execute("SELECT * FROM quizzes ORDER BY updated_at DESC").fetchall()]
+        quizzes_raw = [
+            dict(r)
+            for r in conn.execute(
+                """
+                SELECT * FROM quizzes
+                ORDER BY CASE WHEN source = 'bot' THEN 1 ELSE 0 END ASC,
+                         course_code ASC,
+                         id ASC
+                """
+            ).fetchall()
+        ]
         quizzes = []
         for q in quizzes_raw:
             qs = conn.execute(
