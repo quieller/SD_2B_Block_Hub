@@ -1,0 +1,2809 @@
+{
+  "course": {
+    "code": "IT 2209 (Social & Prof Issues)",
+    "title": "Social and Professional Issues",
+    "institution": "Laguna University",
+    "source_document": "2209.pdf (v2.01022025)"
+  },
+  "itemsPerLesson": 10,
+  "modules": [
+    {
+      "moduleId": 1,
+      "title": "An Overview of Ethics",
+      "lessons": [
+        {
+          "lessonId": "m1-l1",
+          "title": "Lesson 1: Ethics",
+          "questions": [
+            {
+              "id": "m1-l1-q1",
+              "lesson": "Lesson 1: Ethics",
+              "question": "Which term describes the process of using logic to determine the difference between right and wrong in a personal situation by considering an action's objective and likely consequences?",
+              "options": [
+                "Cultural relativism",
+                "Moral reasoning",
+                "Corporate compliance",
+                "Universalism"
+              ],
+              "correctAnswer": "Moral reasoning",
+              "correctIndex": 1,
+              "explanation": "Moral reasoning is the logical process of assessing what an action is intended to accomplish and its possible consequences on others."
+            },
+            {
+              "id": "m1-l1-q2",
+              "lesson": "Lesson 1: Ethics",
+              "question": "How are a person's ethical principles primarily shaped according to Module 1?",
+              "options": [
+                "Strictly by federal statutes and judicial rulings",
+                "By social norms, cultural practices, and religious influences",
+                "Exclusively through professional licensing examinations",
+                "By corporate revenue targets and market competition"
+              ],
+              "correctAnswer": "By social norms, cultural practices, and religious influences",
+              "correctIndex": 1,
+              "explanation": "Ethics are moral principles shaped by social norms, cultural practices, and religious influences."
+            },
+            {
+              "id": "m1-l1-q3",
+              "lesson": "Lesson 1: Ethics",
+              "question": "Which daily ethical practice is illustrated by the saying, 'Your freedom ends where the other's nose begins'?",
+              "options": [
+                "Temperance",
+                "Empathy",
+                "Restraint",
+                "Trustworthiness"
+              ],
+              "correctAnswer": "Restraint",
+              "correctIndex": 2,
+              "explanation": "Restraint means enjoying life without infringing on another person's privacy or freedom."
+            },
+            {
+              "id": "m1-l1-q4",
+              "lesson": "Lesson 1: Ethics",
+              "question": "Which daily ethical trait involves staying level-headed during success and patient during failures?",
+              "options": [
+                "Temperance/moderation",
+                "Personal integrity",
+                "Cultural relativism",
+                "Empathy"
+              ],
+              "correctAnswer": "Temperance/moderation",
+              "correctIndex": 0,
+              "explanation": "Temperance or moderation refers to keeping extreme emotions in check in both success and failure."
+            },
+            {
+              "id": "m1-l1-q5",
+              "lesson": "Lesson 1: Ethics",
+              "question": "What is the key difference between cultural relativism and universalism?",
+              "options": [
+                "Cultural relativism holds that moral values are the same for everyone, while universalism allows regional exceptions.",
+                "Cultural relativism argues there is no singular moral truth across all cultures, while universalism holds that moral values are the same for everyone.",
+                "Universalism is enforced by law, while cultural relativism is enforced only by corporate policies.",
+                "Universalism applies only to individuals, while cultural relativism applies only to multinational businesses."
+              ],
+              "correctAnswer": "Cultural relativism argues there is no singular moral truth across all cultures, while universalism holds that moral values are the same for everyone.",
+              "correctIndex": 1,
+              "explanation": "Cultural relativists believe interpretations of truth depend on culture, whereas universalists assert a single universal set of moral values."
+            },
+            {
+              "id": "m1-l1-q6",
+              "lesson": "Lesson 1: Ethics",
+              "question": "Why do cultural relativists criticize universalism as 'ethnocentric'?",
+              "options": [
+                "Because universalism forbids international business transactions.",
+                "Because the universal set of values proposed by universalists is based on their own culture's values.",
+                "Because universalism ignores legal contracts in favor of religious doctrines.",
+                "Because universalism requires employees to relocate to another country."
+              ],
+              "correctAnswer": "Because the universal set of values proposed by universalists is based on their own culture's values.",
+              "correctIndex": 1,
+              "explanation": "Cultural relativists view universalism as ethnocentric since it projects one group's values onto everyone else."
+            },
+            {
+              "id": "m1-l1-q7",
+              "lesson": "Lesson 1: Ethics",
+              "question": "According to the module, what is the single most important influence on a child's personal values?",
+              "options": [
+                "Social media algorithms",
+                "The family they grow up with",
+                "National business regulations",
+                "Employer onboarding programs"
+              ],
+              "correctAnswer": "The family they grow up with",
+              "correctIndex": 1,
+              "explanation": "The family is the most important influence, teaching children right from wrong long before other influences."
+            },
+            {
+              "id": "m1-l1-q8",
+              "lesson": "Lesson 1: Ethics",
+              "question": "What distinguishes complying with the law from adhering to an ethical code?",
+              "options": [
+                "Complying with the law is mandatory, while adhering to an ethical code is voluntary.",
+                "Adhering to an ethical code is enforced by judges, while laws are left to individual interpretation.",
+                "Laws define what is good and just, while ethics only define what is legally permissible.",
+                "Ethical codes apply only to governments, while laws apply only to private corporations."
+              ],
+              "correctAnswer": "Complying with the law is mandatory, while adhering to an ethical code is voluntary.",
+              "correctIndex": 0,
+              "explanation": "Both influence behavior, but laws are mandatory and define what is permissible, whereas ethics are voluntary and address what is right, good, and just."
+            },
+            {
+              "id": "m1-l1-q9",
+              "lesson": "Lesson 1: Ethics",
+              "question": "According to Professor Robert Prentice's study cited in the module, what psychological factor can cloud an individual's ethical judgment and make shortcuts seem justified?",
+              "options": [
+                "Cultural distance",
+                "Self-image",
+                "Peer pressure from competitors",
+                "Lack of technical training"
+              ],
+              "correctAnswer": "Self-image",
+              "correctIndex": 1,
+              "explanation": "Self-image can influence decision-making, leading individuals to feel justified in taking ethically questionable shortcuts."
+            },
+            {
+              "id": "m1-l1-q10",
+              "lesson": "Lesson 1: Ethics",
+              "question": "What does the phrase 'the ends justify the means' imply in ethical decision-making?",
+              "options": [
+                "Only actions that strictly follow written laws can produce good results.",
+                "If the outcome of an action is good, the action itself is acceptable even if it is unethical.",
+                "Intentions matter more than the actual consequences of an action.",
+                "Organizations should never evaluate the consequences of their policies."
+              ],
+              "correctAnswer": "If the outcome of an action is good, the action itself is acceptable even if it is unethical.",
+              "correctIndex": 1,
+              "explanation": "This mindset rationalizes unethical actions as acceptable as long as the resulting outcome is perceived as positive."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l2",
+          "title": "Lesson 2: The Importance of Integrity",
+          "questions": [
+            {
+              "id": "m1-l2-q1",
+              "lesson": "Lesson 2: The Importance of Integrity",
+              "question": "Which statement best captures what integrity demands according to Lesson 2?",
+              "options": [
+                "Following company rules only when management is actively monitoring",
+                "Honesty and 'right' behavior, even and especially when it is difficult to do so",
+                "Prioritizing personal loyalty over honesty to avoid hurting others' feelings",
+                "Adapting one's moral standards depending on who is involved in the situation"
+              ],
+              "correctAnswer": "Honesty and 'right' behavior, even and especially when it is difficult to do so",
+              "correctIndex": 1,
+              "explanation": "Integrity demands honesty and right behavior even when doing so carries personal difficulty or cost."
+            },
+            {
+              "id": "m1-l2-q2",
+              "lesson": "Lesson 2: The Importance of Integrity",
+              "question": "When does a lack of integrity emerge?",
+              "options": [
+                "When you refuse a job offer due to unethical company practices",
+                "When you apply moral standards differently depending on the situation or people involved",
+                "When you keep commitments even if they are inconvenient",
+                "When you tell an uncomfortable truth instead of a convenient lie"
+              ],
+              "correctAnswer": "When you apply moral standards differently depending on the situation or people involved",
+              "correctIndex": 1,
+              "explanation": "Consistent application of moral standards across all situations and people is a hallmark of integrity."
+            },
+            {
+              "id": "m1-l2-q3",
+              "lesson": "Lesson 2: The Importance of Integrity",
+              "question": "How does the module describe the social consequence of consistently acting with integrity?",
+              "options": [
+                "You will always be liked by everyone, though rarely trusted.",
+                "You may not always be liked, but you will be respected as trustworthy.",
+                "You will avoid all difficult conversations and conflicts.",
+                "You will be immune to ethical dilemmas in the workplace."
+              ],
+              "correctAnswer": "You may not always be liked, but you will be respected as trustworthy.",
+              "correctIndex": 1,
+              "explanation": "People who live by high moral standards may not always be liked, but they earn respect and trust."
+            },
+            {
+              "id": "m1-l2-q4",
+              "lesson": "Lesson 2: The Importance of Integrity",
+              "question": "In the distinction between morals, ethics, and law, what are 'morals'?",
+              "options": [
+                "A system of rules enforced by courts and institutions",
+                "Standards of behavior expected by a professional group",
+                "One's personal beliefs about right and wrong",
+                "Written contracts signed between employers and employees"
+              ],
+              "correctAnswer": "One's personal beliefs about right and wrong",
+              "correctIndex": 2,
+              "explanation": "Morals refer to personal beliefs about right and wrong, whereas ethics are expected group standards and law is a system of enforced rules."
+            },
+            {
+              "id": "m1-l2-q5",
+              "lesson": "Lesson 2: The Importance of Integrity",
+              "question": "Which of the following defines 'law' in Lesson 2?",
+              "options": [
+                "One's internal compass shaped by family traditions",
+                "Voluntary guidelines drafted by trade associations",
+                "A system of rules enforced by institutions that tells us what we can and cannot do",
+                "Informal workplace norms regarding punctuality and dress"
+              ],
+              "correctAnswer": "A system of rules enforced by institutions that tells us what we can and cannot do",
+              "correctIndex": 2,
+              "explanation": "Laws are enforced by institutions and specify legally permissible and prohibited actions."
+            },
+            {
+              "id": "m1-l2-q6",
+              "lesson": "Lesson 2: The Importance of Integrity",
+              "question": "An employee notices a friend lied to spare their feelings about an important matter. How does Lesson 2 frame this?",
+              "options": [
+                "As a harmless act of empathy",
+                "As a betrayal, since the worst truth is better than the best lie",
+                "As an example of corporate confidentiality",
+                "As a legally enforceable breach of contract"
+              ],
+              "correctAnswer": "As a betrayal, since the worst truth is better than the best lie",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 emphasizes that even a lie told to spare someone's feelings is still a betrayal of trust."
+            },
+            {
+              "id": "m1-l2-q7",
+              "lesson": "Lesson 2: The Importance of Integrity",
+              "question": "Which behavior is characteristic of a person with integrity?",
+              "options": [
+                "Extending greater respect to executives than to entry-level staff",
+                "Acting in accordance with a personal code of principles",
+                "Ignoring minor unethical acts if they benefit the team",
+                "Bending rules when facing tight project deadlines"
+              ],
+              "correctAnswer": "Acting in accordance with a personal code of principles",
+              "correctIndex": 1,
+              "explanation": "People with integrity act in accordance with a personal code of principles and treat everyone with equal respect."
+            },
+            {
+              "id": "m1-l2-q8",
+              "lesson": "Lesson 2: The Importance of Integrity",
+              "question": "Why are many ethical dilemmas described as not simply 'right versus wrong'?",
+              "options": [
+                "Because laws explicitly resolve every workplace dilemma.",
+                "Because ethical choices often involve competing values, loyalties, or uncertain consequences.",
+                "Because personal values never conflict with organizational goals.",
+                "Because integrity only applies in criminal cases."
+              ],
+              "correctAnswer": "Because ethical choices often involve competing values, loyalties, or uncertain consequences.",
+              "correctIndex": 1,
+              "explanation": "Real-world dilemmas frequently involve gray areas where multiple principles or obligations conflict."
+            },
+            {
+              "id": "m1-l2-q9",
+              "lesson": "Lesson 2: The Importance of Integrity",
+              "question": "An act that conforms to what an individual personally believes is right or wrong is called a:",
+              "options": [
+                "Legal act",
+                "Moral act",
+                "Statutory act",
+                "Corporate act"
+              ],
+              "correctAnswer": "Moral act",
+              "correctIndex": 1,
+              "explanation": "Moral acts conform to an individual's belief of right and wrong, whereas legal acts conform to the law."
+            },
+            {
+              "id": "m1-l2-q10",
+              "lesson": "Lesson 2: The Importance of Integrity",
+              "question": "Which of the following is an example of demonstrating integrity when job hunting?",
+              "options": [
+                "Inflating past salaries to negotiate a higher offer",
+                "Accepting a job with illegal practices while planning to change them later",
+                "Walking away from a needed job offer because the company's practices are illegal or unethical",
+                "Omitting relevant questions about company compliance during the interview"
+              ],
+              "correctAnswer": "Walking away from a needed job offer because the company's practices are illegal or unethical",
+              "correctIndex": 2,
+              "explanation": "Lesson 2 explicitly uses walking away from an unethical job offer when desperate for work as an example of integrity."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l3",
+          "title": "Lesson 3: Ethics in the Business World",
+          "questions": [
+            {
+              "id": "m1-l3-q1",
+              "lesson": "Lesson 3: Ethics in the Business World",
+              "question": "How did John Donaldson (1989) define business ethics?",
+              "options": [
+                "A set of laws designed solely to maximize shareholder profit",
+                "A systematic study of moral matters pertaining to business, industry, or related activities, institutions, practices, and beliefs",
+                "A voluntary marketing strategy used to improve brand awareness",
+                "A separate moral code exempt from ordinary personal ethics"
+              ],
+              "correctAnswer": "A systematic study of moral matters pertaining to business, industry, or related activities, institutions, practices, and beliefs",
+              "correctIndex": 1,
+              "explanation": "Donaldson defined business ethics as a systematic study of moral matters in business, industry, and related institutions."
+            },
+            {
+              "id": "m1-l3-q2",
+              "lesson": "Lesson 3: Ethics in the Business World",
+              "question": "What was Laura Nash's (1990) key observation about business ethics?",
+              "options": [
+                "Businesses require a completely separate moral standard from individuals.",
+                "The moral standards of business are not different from those of an individual; it studies how personal norms apply to commercial enterprise.",
+                "Only multinational corporations need formal business ethics.",
+                "Ethical conduct in business should be determined solely by local customs."
+              ],
+              "correctAnswer": "The moral standards of business are not different from those of an individual; it studies how personal norms apply to commercial enterprise.",
+              "correctIndex": 1,
+              "explanation": "Nash argued business ethics is not a separate moral standard, but how personal moral norms apply to commercial activities."
+            },
+            {
+              "id": "m1-l3-q3",
+              "lesson": "Lesson 3: Ethics in the Business World",
+              "question": "Why does operating across different countries create ethical challenges for businesses?",
+              "options": [
+                "Because international law bans corporate codes of ethics",
+                "Because social norms and ethical standards vary across cultures, so what is customary in one place may be viewed as unethical in another",
+                "Because foreign governments prohibit written employment contracts",
+                "Because employees in global firms are exempt from home-country ethics"
+              ],
+              "correctAnswer": "Because social norms and ethical standards vary across cultures, so what is customary in one place may be viewed as unethical in another",
+              "correctIndex": 1,
+              "explanation": "Differences in social norms—such as customary cash gifts—can clash with a company's own ethical code."
+            },
+            {
+              "id": "m1-l3-q4",
+              "lesson": "Lesson 3: Ethics in the Business World",
+              "question": "Which scenario is used in Lesson 3 to illustrate a cross-cultural business ethics dilemma?",
+              "options": [
+                "Sharing office printers with competing firms",
+                "Inviting business partners to weddings with an expectation of cash gifts",
+                "Using open-source software without paying licensing fees",
+                "Hiring remote workers from different time zones"
+              ],
+              "correctAnswer": "Inviting business partners to weddings with an expectation of cash gifts",
+              "correctIndex": 1,
+              "explanation": "In some cultures wedding cash gifts are customary for business partners, though a company might view them as unethical bribes."
+            },
+            {
+              "id": "m1-l3-q5",
+              "lesson": "Lesson 3: Ethics in the Business World",
+              "question": "Which of the following is NOT listed in Lesson 3 as a reason for fostering good business ethics?",
+              "options": [
+                "To gain the goodwill of the community",
+                "To create an organization that operates consistently",
+                "To eliminate the need for any legal compliance departments",
+                "To protect the organization and employees from legal action"
+              ],
+              "correctAnswer": "To eliminate the need for any legal compliance departments",
+              "correctIndex": 2,
+              "explanation": "Fostering good business ethics aims to gain goodwill, operate consistently, foster good practices, protect against legal action, and avoid unfavorable publicity."
+            },
+            {
+              "id": "m1-l3-q6",
+              "lesson": "Lesson 3: Ethics in the Business World",
+              "question": "How do good business ethics help protect a company's public image?",
+              "options": [
+                "By guaranteeing media coverage of product launches",
+                "By helping the company avoid unfavorable publicity",
+                "By allowing the company to censor negative reviews",
+                "By replacing customer service departments"
+              ],
+              "correctAnswer": "By helping the company avoid unfavorable publicity",
+              "correctIndex": 1,
+              "explanation": "Ethical operations reduce scandals and unfavorable publicity that damage corporate reputation."
+            },
+            {
+              "id": "m1-l3-q7",
+              "lesson": "Lesson 3: Ethics in the Business World",
+              "question": "When a company fosters good business practices across its departments, what operational benefit follows?",
+              "options": [
+                "The organization operates consistently.",
+                "Employees no longer need performance evaluations.",
+                "All competitors are forced to adopt the same pricing.",
+                "Operational costs drop to zero."
+              ],
+              "correctAnswer": "The organization operates consistently.",
+              "correctIndex": 0,
+              "explanation": "Reynolds (2015) notes that good business ethics create an organization that operates consistently."
+            },
+            {
+              "id": "m1-l3-q8",
+              "lesson": "Lesson 3: Ethics in the Business World",
+              "question": "In Laura Nash's definition, a moral person in a business context acts as what?",
+              "options": [
+                "An independent legislator",
+                "An agent of the commercial system",
+                "A cultural relativist",
+                "A judicial arbitrator"
+              ],
+              "correctAnswer": "An agent of the commercial system",
+              "correctIndex": 1,
+              "explanation": "Nash describes the moral person as acting as an agent of the business system, which poses unique problems."
+            },
+            {
+              "id": "m1-l3-q9",
+              "lesson": "Lesson 3: Ethics in the Business World",
+              "question": "Which risk is directly mitigated when a company ensures employees follow ethical and legal standards?",
+              "options": [
+                "Currency exchange volatility",
+                "Legal action against the organization or employees",
+                "Hardware obsolescence",
+                "Seasonal demand shifts"
+              ],
+              "correctAnswer": "Legal action against the organization or employees",
+              "correctIndex": 1,
+              "explanation": "Good business ethics help protect both the organization and its employees from lawsuits and legal penalties."
+            },
+            {
+              "id": "m1-l3-q10",
+              "lesson": "Lesson 3: Ethics in the Business World",
+              "question": "Why might a company still struggle to adhere to its ethical code in a foreign market?",
+              "options": [
+                "A practice viewed as unethical by the company might be considered essential for business success in the local culture.",
+                "Foreign consumers refuse to buy from ethical companies.",
+                "Local laws always forbid multinational corporations from adopting codes of ethics.",
+                "Ethical codes cannot be translated into other languages."
+              ],
+              "correctAnswer": "A practice viewed as unethical by the company might be considered essential for business success in the local culture.",
+              "correctIndex": 0,
+              "explanation": "Tension arises when a company's code prohibits a gift or practice that local partners view as vital to entering the market."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l4",
+          "title": "Lesson 4: Improving Corporate Ethics",
+          "questions": [
+            {
+              "id": "m1-l4-q1",
+              "lesson": "Lesson 4: Improving Corporate Ethics",
+              "question": "According to Ethics Resource Center (ERC) research, what percentage of employees in companies with a well-implemented ethics and compliance program perceive a strong ethical culture?",
+              "options": [
+                "25%",
+                "45%",
+                "65%",
+                "86%"
+              ],
+              "correctAnswer": "86%",
+              "correctIndex": 3,
+              "explanation": "ERC found 86% of employees in well-implemented programs perceive a strong ethical culture, versus less than 25% in weak programs."
+            },
+            {
+              "id": "m1-l4-q2",
+              "lesson": "Lesson 4: Improving Corporate Ethics",
+              "question": "In the ERC's 2011 National Business Ethics Survey, what happened to the percentage of employees who reported misconduct when they saw it from 2007 to 2011?",
+              "options": [
+                "It fell from 65% to 58%.",
+                "It rose from 58% to 65%.",
+                "It remained unchanged at 49%.",
+                "It dropped from 42% to 35%."
+              ],
+              "correctAnswer": "It rose from 58% to 65%.",
+              "correctIndex": 1,
+              "explanation": "Table 1.1 shows reported misconduct increased from 58% (2007) to 63% (2009) to 65% (2011)."
+            },
+            {
+              "id": "m1-l4-q3",
+              "lesson": "Lesson 4: Improving Corporate Ethics",
+              "question": "In the same 2007–2011 ERC survey, what trend occurred in the percentage of employees who witnessed misconduct on the job?",
+              "options": [
+                "It decreased from 56% to 45%.",
+                "It increased from 45% to 56%.",
+                "It increased from 8% to 13%.",
+                "It stayed flat at 39%."
+              ],
+              "correctAnswer": "It decreased from 56% to 45%.",
+              "correctIndex": 0,
+              "explanation": "Table 1.1 reports witnessed misconduct declined from 56% (2007) to 49% (2009) to 45% (2011)."
+            },
+            {
+              "id": "m1-l4-q4",
+              "lesson": "Lesson 4: Improving Corporate Ethics",
+              "question": "Which characteristic belongs to a successful ethics program as defined by the ERC?",
+              "options": [
+                "Rewarding high sales regardless of how they were achieved",
+                "Not rewarding success obtained through questionable means",
+                "Discouraging employees from asking questions about ethics issues",
+                "Keeping all ethics policies confidential from lower-level staff"
+              ],
+              "correctAnswer": "Not rewarding success obtained through questionable means",
+              "correctIndex": 1,
+              "explanation": "A successful ethics program rewards ethical behavior and does not reward success achieved through questionable means."
+            },
+            {
+              "id": "m1-l4-q5",
+              "lesson": "Lesson 4: Improving Corporate Ethics",
+              "question": "What is one reason employees feel more comfortable reporting misconduct in a strong ethical culture?",
+              "options": [
+                "They receive cash bonuses for every report filed.",
+                "There is less fear of management retaliation, such as reduced hours or delayed promotions.",
+                "Reports are automatically deleted after 24 hours.",
+                "Management never investigates reported misconduct."
+              ],
+              "correctAnswer": "There is less fear of management retaliation, such as reduced hours or delayed promotions.",
+              "correctIndex": 1,
+              "explanation": "Strong ethical cultures lower fear of retaliation like reduced hours, undesirable transfers, or delayed promotions."
+            },
+            {
+              "id": "m1-l4-q6",
+              "lesson": "Lesson 4: Improving Corporate Ethics",
+              "question": "In the 2011 National Business Ethics Survey, what percentage of employees felt pressure to commit an ethics violation?",
+              "options": [
+                "8%",
+                "10%",
+                "13%",
+                "35%"
+              ],
+              "correctAnswer": "13%",
+              "correctIndex": 2,
+              "explanation": "Table 1.1 shows pressure to commit an ethics violation rose from 10% (2007) and 8% (2009) to 13% (2011)."
+            },
+            {
+              "id": "m1-l4-q7",
+              "lesson": "Lesson 4: Improving Corporate Ethics",
+              "question": "Which reading material does Sears (2010) recommend when trying to read at least one book on ethics per year?",
+              "options": [
+                "Pure philosophy textbooks on ancient metaphysics",
+                "Biographies or historical nonfiction about real people resolving ethical dilemmas",
+                "Corporate tax code manuals",
+                "Fictional novels with no ethical themes"
+              ],
+              "correctAnswer": "Biographies or historical nonfiction about real people resolving ethical dilemmas",
+              "correctIndex": 1,
+              "explanation": "Sears suggests biographies or historical nonfiction are better retained than abstract philosophy textbooks."
+            },
+            {
+              "id": "m1-l4-q8",
+              "lesson": "Lesson 4: Improving Corporate Ethics",
+              "question": "What annual exercise is recommended under 'Plan for ethical challenges'?",
+              "options": [
+                "Spending 30 minutes writing down the three most difficult ethical challenges expected in the coming year and how to respond",
+                "Memorizing every federal labor statute enacted in the past decade",
+                "Replacing the entire executive board every 12 months",
+                "Conducting surprise lie-detector tests for all staff"
+              ],
+              "correctAnswer": "Spending 30 minutes writing down the three most difficult ethical challenges expected in the coming year and how to respond",
+              "correctIndex": 0,
+              "explanation": "Anticipating the top three ethical challenges ahead of time allows thoughtful responses before urgency sets in."
+            },
+            {
+              "id": "m1-l4-q9",
+              "lesson": "Lesson 4: Improving Corporate Ethics",
+              "question": "Why does Sears (2010) recommend joining a professional or trade association?",
+              "options": [
+                "To avoid paying corporate taxes",
+                "To promote ethical conduct standards, receive training, and gain peer-to-peer interaction",
+                "To guarantee immunity from legal audits",
+                "To outsource all internal HR responsibilities"
+              ],
+              "correctAnswer": "To promote ethical conduct standards, receive training, and gain peer-to-peer interaction",
+              "correctIndex": 1,
+              "explanation": "Associations provide ethical standards, training, industry trends, and peer dialogue for evaluating tough situations."
+            },
+            {
+              "id": "m1-l4-q10",
+              "lesson": "Lesson 4: Improving Corporate Ethics",
+              "question": "What is the purpose of finding an informal peer group inside or outside your industry?",
+              "options": [
+                "To coordinate price-fixing strategies safely",
+                "To discuss ethical issues without judgment and gain insight from others' experiences",
+                "To recruit competitors' clients using confidential data",
+                "To bypass corporate compliance reporting channels"
+              ],
+              "correctAnswer": "To discuss ethical issues without judgment and gain insight from others' experiences",
+              "correctIndex": 1,
+              "explanation": "A judgment-free peer group offers honest feedback and broader perspectives on workplace ethical issues."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l5",
+          "title": "Lesson 5: Ethics in Information Technology",
+          "questions": [
+            {
+              "id": "m1-l5-q1",
+              "lesson": "Lesson 5: Ethics in Information Technology",
+              "question": "Why has the risk of unethical IT use increased dramatically in recent years?",
+              "options": [
+                "Declining interest in computer science education",
+                "Growth of the Internet, vast personal data collection, and greater reliance on information systems",
+                "Complete elimination of corporate email monitoring",
+                "Universal enforcement of identical global cybercrime laws"
+              ],
+              "correctAnswer": "Growth of the Internet, vast personal data collection, and greater reliance on information systems",
+              "correctIndex": 1,
+              "explanation": "Lesson 5 cites Internet growth, massive personal data storage, and heavy reliance on IT systems as key risk drivers."
+            },
+            {
+              "id": "m1-l5-q2",
+              "lesson": "Lesson 5: Ethics in Information Technology",
+              "question": "Which workplace tension is commonly raised by employee email and Internet monitoring?",
+              "options": [
+                "Balancing company asset management and work time with employees' desire for privacy and self-direction",
+                "Deciding between wired and wireless office keyboards",
+                "Choosing between free and paid antivirus licenses",
+                "Balancing print costs with paper recycling quotas"
+              ],
+              "correctAnswer": "Balancing company asset management and work time with employees' desire for privacy and self-direction",
+              "correctIndex": 0,
+              "explanation": "Employers struggle to balance managing assets and productivity against employee privacy."
+            },
+            {
+              "id": "m1-l5-q3",
+              "lesson": "Lesson 5: Ethics in Information Technology",
+              "question": "Which ethical decision-making approach states that the ethical choice produces the greatest excess of benefits over harm?",
+              "options": [
+                "Virtue ethics approach",
+                "Utilitarian approach",
+                "Fairness approach",
+                "Common good approach"
+              ],
+              "correctAnswer": "Utilitarian approach",
+              "correctIndex": 1,
+              "explanation": "Utilitarianism seeks the greatest overall good by balancing benefits and harm, similar to cost-benefit analysis."
+            },
+            {
+              "id": "m1-l5-q4",
+              "lesson": "Lesson 5: Ethics in Information Technology",
+              "question": "Which ethical approach focuses on treating everyone the same with no favoritism or discrimination?",
+              "options": [
+                "Utilitarian approach",
+                "Virtue ethics approach",
+                "Fairness approach",
+                "Common good approach"
+              ],
+              "correctAnswer": "Fairness approach",
+              "correctIndex": 2,
+              "explanation": "The fairness approach focuses on fair distribution of benefits and burdens by treating all people equally."
+            },
+            {
+              "id": "m1-l5-q5",
+              "lesson": "Lesson 5: Ethics in Information Technology",
+              "question": "What is a major limitation (problem) of the Virtue Ethics approach?",
+              "options": [
+                "It relies too heavily on mathematical cost-benefit formulas.",
+                "It does not provide a clear guide for action, and virtue depends on circumstances rather than objective rules.",
+                "It always prioritizes majority opinion over individual rights.",
+                "It requires unanimous consensus across society before acting."
+              ],
+              "correctAnswer": "It does not provide a clear guide for action, and virtue depends on circumstances rather than objective rules.",
+              "correctIndex": 1,
+              "explanation": "Virtue ethics lacks a concrete guide for action and cannot always be worked out objectively."
+            },
+            {
+              "id": "m1-l5-q6",
+              "lesson": "Lesson 5: Ethics in Information Technology",
+              "question": "What is a key drawback of the Utilitarian approach?",
+              "options": [
+                "It ignores the consequences of an action.",
+                "Measuring and comparing values and predicting future benefits or harm is often difficult.",
+                "It forbids balancing competing stakeholder interests.",
+                "It applies only to religious communities."
+              ],
+              "correctAnswer": "Measuring and comparing values and predicting future benefits or harm is often difficult.",
+              "correctIndex": 1,
+              "explanation": "Assigning comparable values and accurately forecasting outcomes are classic weaknesses of utilitarianism."
+            },
+            {
+              "id": "m1-l5-q7",
+              "lesson": "Lesson 5: Ethics in Information Technology",
+              "question": "Which ethical approach encourages working together for shared values and goals to implement systems that benefit everyone?",
+              "options": [
+                "Common good approach",
+                "Fairness approach",
+                "Utilitarian approach",
+                "Virtue ethics approach"
+              ],
+              "correctAnswer": "Common good approach",
+              "correctIndex": 0,
+              "explanation": "The common good approach focuses on advancing shared values and implementing systems benefiting all people."
+            },
+            {
+              "id": "m1-l5-q8",
+              "lesson": "Lesson 5: Ethics in Information Technology",
+              "question": "Which problem is specifically associated with the Common Good approach?",
+              "options": [
+                "It rejects all collective institutions.",
+                "Consensus is difficult, and some individuals may be required to bear greater costs than others.",
+                "It promotes favoritism toward wealthy stakeholders.",
+                "It makes predicting economic profits impossible."
+              ],
+              "correctAnswer": "Consensus is difficult, and some individuals may be required to bear greater costs than others.",
+              "correctIndex": 1,
+              "explanation": "Reaching consensus on the common good is hard, and burdens are not always shared equally."
+            },
+            {
+              "id": "m1-l5-q9",
+              "lesson": "Lesson 5: Ethics in Information Technology",
+              "question": "What is a recognized weakness of the Fairness approach?",
+              "options": [
+                "It encourages using personal favoritism when convenient.",
+                "Decisions can still be influenced by personal bias, and others may perceive the outcome as unfair.",
+                "It prohibits treating people equally under any circumstance.",
+                "It focuses exclusively on maximizing shareholder dividends."
+              ],
+              "correctAnswer": "Decisions can still be influenced by personal bias, and others may perceive the outcome as unfair.",
+              "correctIndex": 1,
+              "explanation": "Even with fairness as a goal, personal bias can creep in and observers may disagree on what is fair."
+            },
+            {
+              "id": "m1-l5-q10",
+              "lesson": "Lesson 5: Ethics in Information Technology",
+              "question": "Which of the following is cited in Lesson 5 as an example of unethical IT use raising public concern?",
+              "options": [
+                "Web sites planting cookies or spyware on visitors' hard drives to track online activities",
+                "Encrypting customer databases during transit",
+                "Running regular automated system backups",
+                "Using multi-factor authentication for corporate email"
+              ],
+              "correctAnswer": "Web sites planting cookies or spyware on visitors' hard drives to track online activities",
+              "correctIndex": 0,
+              "explanation": "Other examples include spam, copyright infringement from free downloads, hacking for identity theft, and student plagiarism."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 2,
+      "title": "Code of Ethics",
+      "lessons": [
+        {
+          "lessonId": "m2-l1",
+          "title": "Lesson 1: What is a Code of Ethics?",
+          "questions": [
+            {
+              "id": "m2-l1-q1",
+              "lesson": "Lesson 1: What is a Code of Ethics?",
+              "question": "According to Lesson 1, what is a code of ethics?",
+              "options": [
+                "A legally binding criminal statute enacted by Congress",
+                "A set of principles intended to guide professionals in conducting business with honesty and integrity",
+                "A software manual detailing server configurations",
+                "A list of employee salary brackets and holiday schedules"
+              ],
+              "correctAnswer": "A set of principles intended to guide professionals in conducting business with honesty and integrity",
+              "correctIndex": 1,
+              "explanation": "A code of ethics establishes guiding principles based on core values to promote honest and fair conduct."
+            },
+            {
+              "id": "m2-l1-q2",
+              "lesson": "Lesson 1: What is a Code of Ethics?",
+              "question": "Which element is typically included in a code of ethics document?",
+              "options": [
+                "The organization's mission and values, plus standards professionals are held to",
+                "Quarterly profit forecasts for competitors",
+                "Detailed network IP addresses and firewall passwords",
+                "Individual employee medical histories"
+              ],
+              "correctAnswer": "The organization's mission and values, plus standards professionals are held to",
+              "correctIndex": 0,
+              "explanation": "A code outlines mission, values, guidance on addressing problems, core ethical principles, and professional standards."
+            },
+            {
+              "id": "m2-l1-q3",
+              "lesson": "Lesson 1: What is a Code of Ethics?",
+              "question": "What is another common name for a code of ethics mentioned in Lesson 1?",
+              "options": [
+                "Civil charter",
+                "Ethical code",
+                "Compliance statute",
+                "Corporate bylaw"
+              ],
+              "correctAnswer": "Ethical code",
+              "correctIndex": 1,
+              "explanation": "A code of ethics is also called an 'ethical code.'"
+            },
+            {
+              "id": "m2-l1-q4",
+              "lesson": "Lesson 1: What is a Code of Ethics?",
+              "question": "Which set of universal moral standards should be applied when evaluating corporate codes of ethics?",
+              "options": [
+                "Speed, profit, secrecy, authority, hierarchy, competition",
+                "Trustworthiness, respect, responsibility, fairness, caring, citizenship",
+                "Compliance, punishment, surveillance, secrecy, profit, loyalty",
+                "Efficiency, automation, downsizing, marketing, outsourcing, branding"
+              ],
+              "correctAnswer": "Trustworthiness, respect, responsibility, fairness, caring, citizenship",
+              "correctIndex": 1,
+              "explanation": "Those six universal moral standards apply across content, creation, implementation, and administration."
+            },
+            {
+              "id": "m2-l1-q5",
+              "lesson": "Lesson 1: What is a Code of Ethics?",
+              "question": "Across which four stages should universal moral standards be applied to evaluate a corporate code of ethics?",
+              "options": [
+                "Hiring, onboarding, promotion, termination",
+                "Content, creation, implementation, administration",
+                "Planning, coding, testing, deployment",
+                "Marketing, sales, billing, auditing"
+              ],
+              "correctAnswer": "Content, creation, implementation, administration",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 specifically names content, creation, implementation, and administration."
+            },
+            {
+              "id": "m2-l1-q6",
+              "lesson": "Lesson 1: What is a Code of Ethics?",
+              "question": "Which areas may a code of ethics encompass?",
+              "options": [
+                "Business ethics, professional practices, and employee conduct",
+                "Only accounting procedures and tax filings",
+                "Only IT hardware procurement policies",
+                "Only customer refund schedules"
+              ],
+              "correctAnswer": "Business ethics, professional practices, and employee conduct",
+              "correctIndex": 0,
+              "explanation": "A code of ethics can span business ethics, professional practices, and employee conduct."
+            },
+            {
+              "id": "m2-l1-q7",
+              "lesson": "Lesson 1: What is a Code of Ethics?",
+              "question": "How does following a code of ethics affect the workplace environment?",
+              "options": [
+                "It creates a healthy work environment and builds a positive business image.",
+                "It eliminates the need for management oversight.",
+                "It restricts communication between departments.",
+                "It guarantees zero employee turnover."
+              ],
+              "correctAnswer": "It creates a healthy work environment and builds a positive business image.",
+              "correctIndex": 0,
+              "explanation": "The Module 2 introduction notes that creating and following a code fosters a healthy work environment and positive image."
+            },
+            {
+              "id": "m2-l1-q8",
+              "lesson": "Lesson 1: What is a Code of Ethics?",
+              "question": "Who is primarily helped by a code of ethics when approaching problems in their professional life?",
+              "options": [
+                "Only external shareholders",
+                "Professionals and organizations",
+                "Only government regulators",
+                "Only third-party vendors"
+              ],
+              "correctAnswer": "Professionals and organizations",
+              "correctIndex": 1,
+              "explanation": "It guides professionals and organizations on how to approach problems in alignment with socially acceptable norms."
+            },
+            {
+              "id": "m2-l1-q9",
+              "lesson": "Lesson 1: What is a Code of Ethics?",
+              "question": "Which of the following best describes the tone of a code of ethics?",
+              "options": [
+                "A set of guiding principles grounded in core values",
+                "A punitive criminal sentencing guide",
+                "A step-by-step IT troubleshooting checklist",
+                "An advertising brochure for investors"
+              ],
+              "correctAnswer": "A set of guiding principles grounded in core values",
+              "correctIndex": 0,
+              "explanation": "Codes of ethics are principle-based documents rooted in organizational core values."
+            },
+            {
+              "id": "m2-l1-q10",
+              "lesson": "Lesson 1: What is a Code of Ethics?",
+              "question": "Why does a code of ethics help align behavior with socially acceptable norms?",
+              "options": [
+                "It translates abstract values into expected standards of conduct.",
+                "It replaces personal responsibility with automated software.",
+                "It requires every employee to pass a bar exam.",
+                "It hides unethical decisions from the public."
+              ],
+              "correctAnswer": "It translates abstract values into expected standards of conduct.",
+              "correctIndex": 0,
+              "explanation": "It clarifies how professionals should act fairly and honestly in alignment with societal expectations."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l2",
+          "title": "Lesson 2: What is the purpose of a Code of Ethics?",
+          "questions": [
+            {
+              "id": "m2-l2-q1",
+              "lesson": "Lesson 2: What is the purpose of a Code of Ethics?",
+              "question": "Which theory aligns ethical business conduct with 'profit, people, and planet'?",
+              "options": [
+                "Shareholder primacy theory",
+                "Triple bottom line theory",
+                "Cultural relativism theory",
+                "Classical economic theory"
+              ],
+              "correctAnswer": "Triple bottom line theory",
+              "correctIndex": 1,
+              "explanation": "The triple bottom line evaluates performance across profit, people, and planet."
+            },
+            {
+              "id": "m2-l2-q2",
+              "lesson": "Lesson 2: What is the purpose of a Code of Ethics?",
+              "question": "Which of the following is a common issue falling under business ethics in Lesson 2?",
+              "options": [
+                "Insider trading",
+                "Server rack cooling",
+                "UI font selection",
+                "Wi-Fi channel allocation"
+              ],
+              "correctAnswer": "Insider trading",
+              "correctIndex": 0,
+              "explanation": "Common business ethics issues include employer-employee relations, discrimination, environmental issues, bribery, insider trading, and social responsibility."
+            },
+            {
+              "id": "m2-l2-q3",
+              "lesson": "Lesson 2: What is the purpose of a Code of Ethics?",
+              "question": "What can violating an organization's code of ethics lead to for employees or members?",
+              "options": [
+                "Mandatory paid vacation",
+                "Termination or dismissal",
+                "Automatic promotion",
+                "Exemption from company policies"
+              ],
+              "correctAnswer": "Termination or dismissal",
+              "correctIndex": 1,
+              "explanation": "Violating a business or trade organization's code of ethics can result in sanctions including termination or dismissal."
+            },
+            {
+              "id": "m2-l2-q4",
+              "lesson": "Lesson 2: What is the purpose of a Code of Ethics?",
+              "question": "Even though many laws establish basic ethical standards, who is primarily responsible for developing a comprehensive code of ethics for a business?",
+              "options": [
+                "Business leaders",
+                "External customers",
+                "Competitors",
+                "Social media influencers"
+              ],
+              "correctAnswer": "Business leaders",
+              "correctIndex": 0,
+              "explanation": "While laws set minimums, business leaders are responsible for creating comprehensive codes of ethics."
+            },
+            {
+              "id": "m2-l2-q5",
+              "lesson": "Lesson 2: What is the purpose of a Code of Ethics?",
+              "question": "Why is a code of ethics adopted voluntarily by many firms even when not legally required?",
+              "options": [
+                "To build trust, ensure accountability, and demonstrate commitment to ethical behavior",
+                "To bypass state and federal labor regulations",
+                "To avoid paying taxes on corporate profits",
+                "To prevent employees from forming teams"
+              ],
+              "correctAnswer": "To build trust, ensure accountability, and demonstrate commitment to ethical behavior",
+              "correctIndex": 0,
+              "explanation": "Adopting a code builds stakeholder trust, accountability, and a stronger corporate reputation."
+            },
+            {
+              "id": "m2-l2-q6",
+              "lesson": "Lesson 2: What is the purpose of a Code of Ethics?",
+              "question": "Why are many companies now adding climate factors to their codes of ethics?",
+              "options": [
+                "Because climate sustainability is now preferred by consumers and enhances public image despite higher costs",
+                "Because climate rules automatically lower all production expenses",
+                "Because customers ignore environmental responsibility",
+                "Because it eliminates the need for employee conduct rules"
+              ],
+              "correctAnswer": "Because climate sustainability is now preferred by consumers and enhances public image despite higher costs",
+              "correctIndex": 0,
+              "explanation": "Though sustainability can raise costs, consumers increasingly prefer environmentally responsible businesses."
+            },
+            {
+              "id": "m2-l2-q7",
+              "lesson": "Lesson 2: What is the purpose of a Code of Ethics?",
+              "question": "How does a code of ethics support preemptive discipline in an organization?",
+              "options": [
+                "By clearly defining rules for behavior and offering a basis for preemptive warnings",
+                "By replacing all HR managers with automated bots",
+                "By keeping rules secret until a violation occurs",
+                "By excusing senior managers from compliance"
+              ],
+              "correctAnswer": "By clearly defining rules for behavior and offering a basis for preemptive warnings",
+              "correctIndex": 0,
+              "explanation": "Clear rules allow organizations to issue preemptive warnings before severe violations happen."
+            },
+            {
+              "id": "m2-l2-q8",
+              "lesson": "Lesson 2: What is the purpose of a Code of Ethics?",
+              "question": "Who is expected to comply when management sets ethical conduct standards?",
+              "options": [
+                "Only newly hired interns",
+                "Only customer-facing sales teams",
+                "Universal compliance is expected across the organization, with no exceptions",
+                "Only non-technical administrative staff"
+              ],
+              "correctAnswer": "Universal compliance is expected across the organization, with no exceptions",
+              "correctIndex": 2,
+              "explanation": "When leaders adhere to the code, universal compliance is expected with no exceptions."
+            },
+            {
+              "id": "m2-l2-q9",
+              "lesson": "Lesson 2: What is the purpose of a Code of Ethics?",
+              "question": "Which group's expectations does ethical conduct help satisfy alongside customers and employees?",
+              "options": [
+                "Socially responsible investors",
+                "Industrial spies",
+                "Unlicensed competitors",
+                "Black-hat hackers"
+              ],
+              "correctAnswer": "Socially responsible investors",
+              "correctIndex": 0,
+              "explanation": "Ethical conduct meets the growing expectations of socially responsible customers, employees, and investors."
+            },
+            {
+              "id": "m2-l2-q10",
+              "lesson": "Lesson 2: What is the purpose of a Code of Ethics?",
+              "question": "What role does management staff play regarding a company's code of ethics?",
+              "options": [
+                "They are exempt from following it during crises.",
+                "They set ethical conduct standards and model adherence for other employees.",
+                "They outsource enforcement to customers.",
+                "They review it only once every ten years."
+              ],
+              "correctAnswer": "They set ethical conduct standards and model adherence for other employees.",
+              "correctIndex": 1,
+              "explanation": "Businesses count on management staff to set standards and model compliance."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l3",
+          "title": "Lesson 3: Types of Code of Ethics",
+          "questions": [
+            {
+              "id": "m2-l3-q1",
+              "lesson": "Lesson 3: Types of Code of Ethics",
+              "question": "Which type of code of ethics sets guidelines for conduct, determines penalties for violations, and focuses on obeying laws and regulations?",
+              "options": [
+                "Value-based code of ethics",
+                "Compliance-based code of ethics",
+                "Voluntary lifestyle code",
+                "Informal peer code"
+              ],
+              "correctAnswer": "Compliance-based code of ethics",
+              "correctIndex": 1,
+              "explanation": "Compliance-based codes enforce legal/regulatory rules with clear-cut guidelines and defined penalties."
+            },
+            {
+              "id": "m2-l3-q2",
+              "lesson": "Lesson 3: Types of Code of Ethics",
+              "question": "Which industry is specifically cited as commonly adopting compliance-based codes of ethics due to strict laws?",
+              "options": [
+                "Banking",
+                "Indie video gaming",
+                "Freelance photography",
+                "Local baking"
+              ],
+              "correctAnswer": "Banking",
+              "correctIndex": 0,
+              "explanation": "Heavily regulated sectors like banking adopt compliance-based codes to enforce specific laws."
+            },
+            {
+              "id": "m2-l3-q3",
+              "lesson": "Lesson 3: Types of Code of Ethics",
+              "question": "What is the role of a compliance officer?",
+              "options": [
+                "Designing marketing banners for product launches",
+                "Staying updated on regulatory changes and monitoring employee conduct to encourage conformity",
+                "Writing open-source software patches",
+                "Negotiating office lease renewals"
+              ],
+              "correctAnswer": "Staying updated on regulatory changes and monitoring employee conduct to encourage conformity",
+              "correctIndex": 1,
+              "explanation": "A compliance officer tracks regulatory updates and monitors adherence to the code."
+            },
+            {
+              "id": "m2-l3-q4",
+              "lesson": "Lesson 3: Types of Code of Ethics",
+              "question": "What is a limitation of a purely compliance-based code of ethics?",
+              "options": [
+                "It makes legal penalties impossible to enforce.",
+                "While it ensures legal compliance, it may not always promote a climate of moral responsibility.",
+                "It prevents employees from receiving formal training.",
+                "It applies only to nonprofit charities."
+              ],
+              "correctAnswer": "While it ensures legal compliance, it may not always promote a climate of moral responsibility.",
+              "correctIndex": 1,
+              "explanation": "Because it relies on clear rules and consequences, it may not foster deeper moral responsibility."
+            },
+            {
+              "id": "m2-l3-q5",
+              "lesson": "Lesson 3: Types of Code of Ethics",
+              "question": "How does a value-based code of ethics differ from a compliance-based code?",
+              "options": [
+                "It addresses a company's core value system and standards benefiting the public and environment, often requiring more self-regulation.",
+                "It relies exclusively on criminal penalties imposed by courts.",
+                "It ignores public welfare and environmental impact.",
+                "It prohibits employees from exercising judgment."
+              ],
+              "correctAnswer": "It addresses a company's core value system and standards benefiting the public and environment, often requiring more self-regulation.",
+              "correctIndex": 0,
+              "explanation": "Value-based codes emphasize core values, public/environmental responsibility, and self-regulation."
+            },
+            {
+              "id": "m2-l3-q6",
+              "lesson": "Lesson 3: Types of Code of Ethics",
+              "question": "A grocery store chain's code prioritizes health and safety laws AND commits to avoiding suppliers that raise animals inhumanely. This code combines:",
+              "options": [
+                "Only compliance rules",
+                "Both compliance and values",
+                "Neither compliance nor values",
+                "Only marketing slogans"
+              ],
+              "correctAnswer": "Both compliance and values",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 uses this exact grocery store example to show a hybrid code covering both compliance and values."
+            },
+            {
+              "id": "m2-l3-q7",
+              "lesson": "Lesson 3: Types of Code of Ethics",
+              "question": "How do employees typically learn the rules of a compliance-based code of ethics?",
+              "options": [
+                "Through formal training",
+                "Through word-of-mouth rumors",
+                "By trial and error",
+                "Through anonymous social media posts"
+              ],
+              "correctAnswer": "Through formal training",
+              "correctIndex": 0,
+              "explanation": "Employees usually undergo formal training to understand compliance-based rules and penalties."
+            },
+            {
+              "id": "m2-l3-q8",
+              "lesson": "Lesson 3: Types of Code of Ethics",
+              "question": "What is the general goal shared by all types of codes of ethics?",
+              "options": [
+                "To ensure the business follows laws, maintains exemplary standards, and benefits all stakeholders",
+                "To maximize short-term stock prices regardless of risk",
+                "To eliminate all government oversight",
+                "To standardize employee personalities"
+              ],
+              "correctAnswer": "To ensure the business follows laws, maintains exemplary standards, and benefits all stakeholders",
+              "correctIndex": 0,
+              "explanation": "Regardless of form, the general goal is legal compliance, exemplary standards, and stakeholder benefit."
+            },
+            {
+              "id": "m2-l3-q9",
+              "lesson": "Lesson 3: Types of Code of Ethics",
+              "question": "Noncompliance with a compliance-based code can lead to what consequences?",
+              "options": [
+                "Legal issues for the company and penalties for individual employees",
+                "Automatic government grants for training",
+                "Increased customer trust",
+                "No consequences if kept secret"
+              ],
+              "correctAnswer": "Legal issues for the company and penalties for individual employees",
+              "correctIndex": 0,
+              "explanation": "Noncompliance exposes the company to legal trouble and individuals to disciplinary penalties."
+            },
+            {
+              "id": "m2-l3-q10",
+              "lesson": "Lesson 3: Types of Code of Ethics",
+              "question": "Which type of code demands greater personal self-regulation from employees?",
+              "options": [
+                "Value-based code of ethics",
+                "Compliance-based code of ethics",
+                "Strict penalty matrix",
+                "Hardware access policy"
+              ],
+              "correctAnswer": "Value-based code of ethics",
+              "correctIndex": 0,
+              "explanation": "Value-based codes rely more on self-regulation than on rule-and-penalty monitoring."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l4",
+          "title": "Lesson 4: Code of Ethics vs Code of Conduct",
+          "questions": [
+            {
+              "id": "m2-l4-q1",
+              "lesson": "Lesson 4: Code of Ethics vs Code of Conduct",
+              "question": "What is the primary focus of a code of ethics compared to a code of conduct?",
+              "options": [
+                "A code of ethics ensures members exercise sound judgment, while a code of conduct specifies expected employee actions.",
+                "A code of ethics dictates dress codes, while a code of conduct explains corporate philosophy.",
+                "A code of ethics applies only to interns, while a code of conduct applies only to CEOs.",
+                "There is no difference between the two documents."
+              ],
+              "correctAnswer": "A code of ethics ensures members exercise sound judgment, while a code of conduct specifies expected employee actions.",
+              "correctIndex": 0,
+              "explanation": "A code of ethics guides sound judgment; a code of conduct specifies concrete expected actions."
+            },
+            {
+              "id": "m2-l4-q2",
+              "lesson": "Lesson 4: Code of Ethics vs Code of Conduct",
+              "question": "Which of the following is an example of a rule found in a code of conduct?",
+              "options": [
+                "Expectations around punctuality and accuracy",
+                "Abstract philosophical commitment to global fairness",
+                "A lawyer's broad fiduciary duty to avoid conflicts of interest",
+                "A broker's general obligation to act in a client's best interest"
+              ],
+              "correctAnswer": "Expectations around punctuality and accuracy",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 lists punctuality and accuracy as typical code-of-conduct norms."
+            },
+            {
+              "id": "m2-l4-q3",
+              "lesson": "Lesson 4: Code of Ethics vs Code of Conduct",
+              "question": "Which of the following is given in Lesson 4 as an example of a code of ethics?",
+              "options": [
+                "Rules preventing lawyers from handling conflict-of-interest cases",
+                "A requirement to clock in before 9:00 AM",
+                "A ban on eating lunch at a desk",
+                "Formatting guidelines for internal memos"
+              ],
+              "correctAnswer": "Rules preventing lawyers from handling conflict-of-interest cases",
+              "correctIndex": 0,
+              "explanation": "Legal codes preventing conflict-of-interest cases or brokers trading against clients illustrate codes of ethics."
+            },
+            {
+              "id": "m2-l4-q4",
+              "lesson": "Lesson 4: Code of Ethics vs Code of Conduct",
+              "question": "Why do most companies implement an employee code of conduct?",
+              "options": [
+                "To uphold professionalism and minimize workplace friction",
+                "To replace the need for payroll systems",
+                "To encourage unhealthy competition among coworkers",
+                "To comply with international maritime laws"
+              ],
+              "correctAnswer": "To uphold professionalism and minimize workplace friction",
+              "correctIndex": 0,
+              "explanation": "Codes of conduct clearly spell out expected workplace actions to maintain professionalism and reduce friction."
+            },
+            {
+              "id": "m2-l4-q5",
+              "lesson": "Lesson 4: Code of Ethics vs Code of Conduct",
+              "question": "What is the first step an organization should take when creating a code of ethics?",
+              "options": [
+                "Identify its priorities and any ethical issues it wishes to avoid",
+                "Copy a competitor's employee handbook verbatim",
+                "Hire a marketing agency to design a logo",
+                "Fire all employees who question existing policies"
+              ],
+              "correctAnswer": "Identify its priorities and any ethical issues it wishes to avoid",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 states the first step is identifying organizational priorities and key ethical issues to prevent."
+            },
+            {
+              "id": "m2-l4-q6",
+              "lesson": "Lesson 4: Code of Ethics vs Code of Conduct",
+              "question": "If a company suffered past scandals involving conflicts of interest, what would its new code of ethics likely prohibit?",
+              "options": [
+                "Inappropriate relationships or actions that could lead to a conflict of interest",
+                "All team meetings between departments",
+                "Using spreadsheets for budgeting",
+                "Offering paid sick leave to employees"
+              ],
+              "correctAnswer": "Inappropriate relationships or actions that could lead to a conflict of interest",
+              "correctIndex": 0,
+              "explanation": "Organizations tailor codes to prevent recurring industry or company-specific ethical issues."
+            },
+            {
+              "id": "m2-l4-q7",
+              "lesson": "Lesson 4: Code of Ethics vs Code of Conduct",
+              "question": "What benefit comes from having BOTH a code of ethics and a code of conduct?",
+              "options": [
+                "It ensures the organization operates with integrity while maintaining professionalism among employees.",
+                "It doubles the legal fines an employee can incur.",
+                "It eliminates the need for supervisors.",
+                "It guarantees immunity from cybersecurity breaches."
+              ],
+              "correctAnswer": "It ensures the organization operates with integrity while maintaining professionalism among employees.",
+              "correctIndex": 0,
+              "explanation": "Together, they cover both high-level ethical judgment and day-to-day professional behavior."
+            },
+            {
+              "id": "m2-l4-q8",
+              "lesson": "Lesson 4: Code of Ethics vs Code of Conduct",
+              "question": "A rule prohibiting stockbrokers from trading against their own clients is an example of:",
+              "options": [
+                "A code of ethics",
+                "A dress code",
+                "A network firewall policy",
+                "A marketing guideline"
+              ],
+              "correctAnswer": "A code of ethics",
+              "correctIndex": 0,
+              "explanation": "Brokers not trading against clients is explicitly cited as a code of ethics example."
+            },
+            {
+              "id": "m2-l4-q9",
+              "lesson": "Lesson 4: Code of Ethics vs Code of Conduct",
+              "question": "Both a code of ethics and a code of conduct share what common purpose?",
+              "options": [
+                "Setting professional standards to guide the behavior of an organization's members",
+                "Setting minimum wage rates for contractors",
+                "Replacing federal criminal courts",
+                "Automating customer billing workflows"
+              ],
+              "correctAnswer": "Setting professional standards to guide the behavior of an organization's members",
+              "correctIndex": 0,
+              "explanation": "Both establish standards to guide member behavior."
+            },
+            {
+              "id": "m2-l4-q10",
+              "lesson": "Lesson 4: Code of Ethics vs Code of Conduct",
+              "question": "When an organization wants to eliminate unacceptable or immoral behavior in its industry, it creates a code focused on:",
+              "options": [
+                "Existing ethical issues within its industry",
+                "Fictional scenarios unrelated to its work",
+                "Competitors' confidential trade secrets",
+                "Employees' private weekend hobbies"
+              ],
+              "correctAnswer": "Existing ethical issues within its industry",
+              "correctIndex": 0,
+              "explanation": "Codes of ethics often target existing ethical challenges relevant to the organization's industry."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 3,
+      "title": "Ethics for IT Professionals and IT Users",
+      "lessons": [
+        {
+          "lessonId": "m3-l1",
+          "title": "Lesson 1: IT Professionals",
+          "questions": [
+            {
+              "id": "m3-l1-q1",
+              "lesson": "Lesson 1: IT Professionals",
+              "question": "From a legal perspective in the U.S. Code context cited in Module 3, why are IT workers generally NOT liable for malpractice lawsuits?",
+              "options": [
+                "Because IT software never causes financial harm",
+                "Because they are not licensed by the state or federal government and do not meet the legal definition of a professional",
+                "Because courts prohibit lawsuits against corporations",
+                "Because IT workers are protected by copyright law"
+              ],
+              "correctAnswer": "Because they are not licensed by the state or federal government and do not meet the legal definition of a professional",
+              "correctIndex": 1,
+              "explanation": "Without state/federal licensing, courts often rule IT workers do not meet the legal definition of a professional for malpractice."
+            },
+            {
+              "id": "m3-l1-q2",
+              "lesson": "Lesson 1: IT Professionals",
+              "question": "Which six groups must an IT worker manage professional relationships with (Figure 3.1)?",
+              "options": [
+                "Employers, clients, suppliers, other professionals, IT users, and society",
+                "Banks, courts, politicians, journalists, hackers, and competitors",
+                "Investors, unions, advertisers, landlords, couriers, and interns",
+                "Vendors, auditors, regulators, students, parents, and tourists"
+              ],
+              "correctAnswer": "Employers, clients, suppliers, other professionals, IT users, and society",
+              "correctIndex": 0,
+              "explanation": "Figure 3.1 explicitly lists employers, clients, suppliers, other professionals, IT users, and society."
+            },
+            {
+              "id": "m3-l1-q3",
+              "lesson": "Lesson 1: IT Professionals",
+              "question": "What is the mission of the Business Software Alliance (BSA)?",
+              "options": [
+                "To distribute free open-source operating systems",
+                "To stop the unauthorized copying (piracy) of software produced by its member companies",
+                "To license software engineers at the state level",
+                "To run cybersecurity penetration tests for governments"
+              ],
+              "correctAnswer": "To stop the unauthorized copying (piracy) of software produced by its member companies",
+              "correctIndex": 1,
+              "explanation": "The BSA represents major software/hardware makers to combat software piracy."
+            },
+            {
+              "id": "m3-l1-q4",
+              "lesson": "Lesson 1: IT Professionals",
+              "question": "What is a 'trade secret'?",
+              "options": [
+                "Publicly registered patents available in government databases",
+                "Information generally unknown to the public that has economic value and that a company takes strong measures to keep confidential",
+                "Any email sent using a corporate domain name",
+                "Employee salary ranges posted on job boards"
+              ],
+              "correctAnswer": "Information generally unknown to the public that has economic value and that a company takes strong measures to keep confidential",
+              "correctIndex": 1,
+              "explanation": "Examples include software code designs, hardware designs, Coke's formula, and KFC's recipe."
+            },
+            {
+              "id": "m3-l1-q5",
+              "lesson": "Lesson 1: IT Professionals",
+              "question": "What is 'whistle-blowing'?",
+              "options": [
+                "Selling a company's trade secrets to a foreign competitor",
+                "An effort by an employee to attract attention to a negligent, illegal, unethical, abusive, or dangerous act by a company threatening the public interest",
+                "Reporting a coworker for being five minutes late",
+                "Submitting a routine project status update to a manager"
+              ],
+              "correctAnswer": "An effort by an employee to attract attention to a negligent, illegal, unethical, abusive, or dangerous act by a company threatening the public interest",
+              "correctIndex": 1,
+              "explanation": "Whistle-blowers typically try internal channels first and may escalate externally if ignored."
+            },
+            {
+              "id": "m3-l1-q6",
+              "lesson": "Lesson 1: IT Professionals",
+              "question": "What is a 'conflict of interest' in the IT worker–client relationship?",
+              "options": [
+                "When a client requests a deadline that is too short",
+                "When an IT consultant recommends their own or an affiliated vendor's products to fix a problem they detected",
+                "When two developers use different text editors",
+                "When a project exceeds its software licensing budget"
+              ],
+              "correctAnswer": "When an IT consultant recommends their own or an affiliated vendor's products to fix a problem they detected",
+              "correctIndex": 1,
+              "explanation": "Self-interest can undermine the IT worker's objectivity and trustworthiness to the client."
+            },
+            {
+              "id": "m3-l1-q7",
+              "lesson": "Lesson 1: IT Professionals",
+              "question": "To prove fraud in a court of law, prosecutors must show all of the following EXCEPT:",
+              "options": [
+                "The wrongdoer made a false representation of material fact.",
+                "The wrongdoer intended to deceive the innocent party.",
+                "The innocent party justifiably relied on the misrepresentation and was injured.",
+                "The wrongdoer signed a formal confidentiality agreement."
+              ],
+              "correctAnswer": "The wrongdoer signed a formal confidentiality agreement.",
+              "correctIndex": 3,
+              "explanation": "The four elements of fraud are false representation of material fact, intent to deceive, justifiable reliance, and injury."
+            },
+            {
+              "id": "m3-l1-q8",
+              "lesson": "Lesson 1: IT Professionals",
+              "question": "According to Table 3.1, what distinguishes a bribe from a gift?",
+              "options": [
+                "Bribes are made in secret and encourage an obligation to act favorably; gifts are made openly with no expectation of future favor.",
+                "Gifts are always cash, while bribes are never cash.",
+                "Bribes are always declared to management, while gifts are hidden.",
+                "Gifts are only given through third parties."
+              ],
+              "correctAnswer": "Bribes are made in secret and encourage an obligation to act favorably; gifts are made openly with no expectation of future favor.",
+              "correctIndex": 0,
+              "explanation": "Openness, directness, and lack of expected obligation distinguish gifts from bribes."
+            },
+            {
+              "id": "m3-l1-q9",
+              "lesson": "Lesson 1: IT Professionals",
+              "question": "What is 'résumé inflation'?",
+              "options": [
+                "Printing a résumé on oversized paper",
+                "Lying on a résumé by exaggerating qualifications or claiming unearned skills/certifications",
+                "Listing more than two previous employers",
+                "Including a professional portfolio URL"
+              ],
+              "correctAnswer": "Lying on a résumé by exaggerating qualifications or claiming unearned skills/certifications",
+              "correctIndex": 1,
+              "explanation": "Many employers consider résumé inflation grounds for immediate dismissal."
+            },
+            {
+              "id": "m3-l1-q10",
+              "lesson": "Lesson 1: IT Professionals",
+              "question": "Which verification method is listed in Table 3.2 to uncover falsehoods about 'Education' on a résumé?",
+              "options": [
+                "Criminal background check",
+                "Verification of education claims with universities and other training organizations",
+                "Verification with accrediting agency only",
+                "Personality testing"
+              ],
+              "correctAnswer": "Verification of education claims with universities and other training organizations",
+              "correctIndex": 1,
+              "explanation": "Education claims are checked directly with universities/training institutions."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l2",
+          "title": "Lesson 2: The Ethical Behavior of IT Professional",
+          "questions": [
+            {
+              "id": "m3-l2-q1",
+              "lesson": "Lesson 2: The Ethical Behavior of IT Professional",
+              "question": "Most professional codes of ethics have two main parts. What are they?",
+              "options": [
+                "Part 1: Salary scales; Part 2: Vacation policies",
+                "Part 1: What the organization aspires to become; Part 2: Rules and principles members must abide by",
+                "Part 1: Hardware inventory; Part 2: Software licenses",
+                "Part 1: Criminal statutes; Part 2: Marketing slogans"
+              ],
+              "correctAnswer": "Part 1: What the organization aspires to become; Part 2: Rules and principles members must abide by",
+              "correctIndex": 1,
+              "explanation": "Codes typically outline aspirations followed by binding rules/principles and often a commitment to continuing education."
+            },
+            {
+              "id": "m3-l2-q2",
+              "lesson": "Lesson 2: The Ethical Behavior of IT Professional",
+              "question": "Which of the following is NOT listed as a benefit of following a professional code of ethics?",
+              "options": [
+                "Ethical decision making",
+                "High standards of practice and ethical behavior",
+                "Trust and respect from the general public",
+                "Guaranteed exemption from all legal liability"
+              ],
+              "correctAnswer": "Guaranteed exemption from all legal liability",
+              "correctIndex": 3,
+              "explanation": "The four benefits are ethical decision making, high standards, public trust/respect, and an evaluation benchmark."
+            },
+            {
+              "id": "m3-l2-q3",
+              "lesson": "Lesson 2: The Ethical Behavior of IT Professional",
+              "question": "Which international computing society was founded in 1947, publishes 'Communications of the ACM', and sponsors 37 special-interest groups (SIGs)?",
+              "options": [
+                "ACM",
+                "IEEE-CS",
+                "AITP",
+                "SANS Institute"
+              ],
+              "correctAnswer": "ACM",
+              "correctIndex": 0,
+              "explanation": "The Association for Computing Machinery (ACM) was founded in 1947 and sponsors 37 SIGs."
+            },
+            {
+              "id": "m3-l2-q4",
+              "lesson": "Lesson 2: The Ethical Behavior of IT Professional",
+              "question": "Which organization offers the Certified Software Development Professional (CSDP) and Associate (CSDA) credentials and partnered with ACM to create the Software Engineering Code of Ethics?",
+              "options": [
+                "IEEE-CS",
+                "AITP",
+                "SANS Institute",
+                "CompTIA"
+              ],
+              "correctAnswer": "IEEE-CS",
+              "correctIndex": 0,
+              "explanation": "The IEEE Computer Society (founded 1946) offers CSDP/CSDA and co-developed the Software Engineering Code of Ethics."
+            },
+            {
+              "id": "m3-l2-q5",
+              "lesson": "Lesson 2: The Ethical Behavior of IT Professional",
+              "question": "Which organization began in 1951 in Chicago as the Machine Accountants Association (MAA)?",
+              "options": [
+                "AITP",
+                "ACM",
+                "IEEE-CS",
+                "SANS"
+              ],
+              "correctAnswer": "AITP",
+              "correctIndex": 0,
+              "explanation": "The MAA evolved into DPMA (1962) and finally AITP in 1996."
+            },
+            {
+              "id": "m3-l2-q6",
+              "lesson": "Lesson 2: The Ethical Behavior of IT Professional",
+              "question": "Which institute focuses on information security training and publishes NewsBites and @Risk?",
+              "options": [
+                "SANS Institute",
+                "AITP",
+                "ACM",
+                "IEEE-CS"
+              ],
+              "correctAnswer": "SANS Institute",
+              "correctIndex": 0,
+              "explanation": "The SANS Institute trains security professionals and publishes NewsBites, @Risk, and flash security alerts."
+            },
+            {
+              "id": "m3-l2-q7",
+              "lesson": "Lesson 2: The Ethical Behavior of IT Professional",
+              "question": "How does certification differ from licensing?",
+              "options": [
+                "Licensing is voluntary and can apply to products; certification is required by law.",
+                "Certification is generally voluntary and can apply to both people and products; licensing applies only to people and is required by law.",
+                "Certification guarantees on-the-job competence; licensing never expires.",
+                "There is no legal distinction between certification and licensing."
+              ],
+              "correctAnswer": "Certification is generally voluntary and can apply to both people and products; licensing applies only to people and is required by law.",
+              "correctIndex": 1,
+              "explanation": "Example: Wi-Fi CERTIFIED applies to products, whereas state licensing applies legally only to people."
+            },
+            {
+              "id": "m3-l2-q8",
+              "lesson": "Lesson 2: The Ethical Behavior of IT Professional",
+              "question": "What is a common criticism of vendor certifications (e.g., Cisco, Microsoft, Oracle)?",
+              "options": [
+                "They are always harder than PhD degrees.",
+                "They can be too narrowly focused on one vendor's technical details rather than broader concepts.",
+                "They are prohibited by the IEEE-CS.",
+                "They never improve salary prospects."
+              ],
+              "correctAnswer": "They can be too narrowly focused on one vendor's technical details rather than broader concepts.",
+              "correctIndex": 1,
+              "explanation": "Vendor certifications are tied closely to specific product lines."
+            },
+            {
+              "id": "m3-l2-q9",
+              "lesson": "Lesson 2: The Ethical Behavior of IT Professional",
+              "question": "According to Table 3.3, which certification focuses on 'Performing computer and network maintenance, troubleshooting, and installation—including addressing security issues'?",
+              "options": [
+                "CompTIA A+",
+                "CCIE",
+                "PMP",
+                "MCTS"
+              ],
+              "correctAnswer": "CompTIA A+",
+              "correctIndex": 0,
+              "explanation": "Table 3.3 maps CompTIA A+ to computer/network maintenance, troubleshooting, installation, and security."
+            },
+            {
+              "id": "m3-l2-q10",
+              "lesson": "Lesson 2: The Ethical Behavior of IT Professional",
+              "question": "Which certification in Table 3.3 focuses on 'Leading and directing projects'?",
+              "options": [
+                "Project Management Institute's PMP",
+                "Cisco Certified Network Professional Security",
+                "CompTIA A+",
+                "Microsoft Certified Technology Specialist"
+              ],
+              "correctAnswer": "Project Management Institute's PMP",
+              "correctIndex": 0,
+              "explanation": "PMP stands for Project Management Professional."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l3",
+          "title": "Lesson 3: IT Users",
+          "questions": [
+            {
+              "id": "m3-l3-q1",
+              "lesson": "Lesson 3: IT Users",
+              "question": "An employee copies licensed software from their work computer to their home computer without paying for an additional license so they can be 'more productive.' This is:",
+              "options": [
+                "Authorized remote work",
+                "Software piracy",
+                "Trade secret protection",
+                "Whistle-blowing"
+              ],
+              "correctAnswer": "Software piracy",
+              "correctIndex": 1,
+              "explanation": "Copying commercial software without an additional license is still software piracy regardless of intent."
+            },
+            {
+              "id": "m3-l3-q2",
+              "lesson": "Lesson 3: IT Users",
+              "question": "Which of the following is NOT one of the three common ethical issues for IT users listed in Lesson 3.1?",
+              "options": [
+                "Software piracy",
+                "Inappropriate use of computing resources",
+                "Inappropriate sharing of information",
+                "Developing open-source software"
+              ],
+              "correctAnswer": "Developing open-source software",
+              "correctIndex": 3,
+              "explanation": "The three issues are software piracy, inappropriate use of computing resources, and inappropriate sharing of information."
+            },
+            {
+              "id": "m3-l3-q3",
+              "lesson": "Lesson 3: IT Users",
+              "question": "Beyond wasting time and productivity, why does viewing sexually explicit material or sending hate email at work pose a legal risk?",
+              "options": [
+                "It can lead to lawsuits alleging a work environment conducive to racial or sexual harassment.",
+                "It automatically voids corporate software licenses.",
+                "It forces the company to buy new monitors.",
+                "It violates the HTTP protocol standard."
+              ],
+              "correctAnswer": "It can lead to lawsuits alleging a work environment conducive to racial or sexual harassment.",
+              "correctIndex": 0,
+              "explanation": "Hostile work environment allegations can result in costly lawsuits."
+            },
+            {
+              "id": "m3-l3-q4",
+              "lesson": "Lesson 3: IT Users",
+              "question": "How does Lesson 3.1 distinguish 'private data' from 'confidential information'?",
+              "options": [
+                "Private data describes individuals (e.g., salary, health, credit cards); confidential information describes a company and its operations (e.g., sales plans, formulas).",
+                "Private data is public; confidential information is only for IT interns.",
+                "Confidential information refers only to customer phone numbers.",
+                "There is no distinction between the two."
+              ],
+              "correctAnswer": "Private data describes individuals (e.g., salary, health, credit cards); confidential information describes a company and its operations (e.g., sales plans, formulas).",
+              "correctIndex": 0,
+              "explanation": "Both must be protected from unauthorized sharing."
+            },
+            {
+              "id": "m3-l3-q5",
+              "lesson": "Lesson 3: IT Users",
+              "question": "An employee accesses a coworker's payroll record in HR and discusses it with a friend. What ethical issue does this exemplify?",
+              "options": [
+                "Software piracy",
+                "Inappropriate sharing of information",
+                "Hardware theft",
+                "Résumé inflation"
+              ],
+              "correctAnswer": "Inappropriate sharing of information",
+              "correctIndex": 1,
+              "explanation": "Sharing private employee data with an unauthorized party violates privacy."
+            },
+            {
+              "id": "m3-l3-q6",
+              "lesson": "Lesson 3: IT Users",
+              "question": "What is the main goal of establishing guidelines for the use of company software on home computers?",
+              "options": [
+                "To ensure employees have legal copies of all software they need regardless of work location",
+                "To prohibit employees from ever working remotely",
+                "To encourage employees to share one license across ten devices",
+                "To eliminate corporate IT support desks"
+              ],
+              "correctAnswer": "To ensure employees have legal copies of all software they need regardless of work location",
+              "correctIndex": 0,
+              "explanation": "Companies often negotiate contracts or offer discounts so employees stay legally licensed."
+            },
+            {
+              "id": "m3-l3-q7",
+              "lesson": "Lesson 3: IT Users",
+              "question": "How should organizations structure information systems to protect sensitive data?",
+              "options": [
+                "Give all employees full administrator access to all databases",
+                "Limit data access to only those employees who need it for their jobs",
+                "Store all company formulas in public folders",
+                "Disable password authentication on internal networks"
+              ],
+              "correctAnswer": "Limit data access to only those employees who need it for their jobs",
+              "correctIndex": 1,
+              "explanation": "Need-to-know access control prevents unauthorized viewing or leaking of sensitive data."
+            },
+            {
+              "id": "m3-l3-q8",
+              "lesson": "Lesson 3: IT Users",
+              "question": "What is a corporate firewall?",
+              "options": [
+                "Hardware or software that serves as a barrier between an organization's network and the Internet",
+                "A physical lock placed on office server room doors",
+                "A legal contract preventing employees from quitting",
+                "An antivirus signature stored on a USB drive"
+              ],
+              "correctAnswer": "Hardware or software that serves as a barrier between an organization's network and the Internet",
+              "correctIndex": 0,
+              "explanation": "Firewalls limit access based on Internet-usage policies and can block objectionable sites or risky email attachments."
+            },
+            {
+              "id": "m3-l3-q9",
+              "lesson": "Lesson 3: IT Users",
+              "question": "Which limitation of corporate firewalls is noted regarding objectionable websites?",
+              "options": [
+                "Firewalls cannot block any email attachments.",
+                "The number of objectionable websites is continually growing, making it difficult to block them all.",
+                "Firewalls only work on offline computers.",
+                "Firewalls automatically install spyware on user PCs."
+              ],
+              "correctAnswer": "The number of objectionable websites is continually growing, making it difficult to block them all.",
+              "correctIndex": 1,
+              "explanation": "Constant growth of new sites means blocklists must be continually updated."
+            },
+            {
+              "id": "m3-l3-q10",
+              "lesson": "Lesson 3: IT Users",
+              "question": "Why can effective IT usage policies sometimes allow a limited level of personal use?",
+              "options": [
+                "To respect reasonable user balance while still prohibiting objectionable sites and harassing emails",
+                "Because companies legally cannot monitor any work computer",
+                "To encourage employees to play computer games during work hours",
+                "Because personal browsing prevents virus infections"
+              ],
+              "correctAnswer": "To respect reasonable user balance while still prohibiting objectionable sites and harassing emails",
+              "correctIndex": 0,
+              "explanation": "Lesson 3.1 notes effective guidelines allow some personal use while banning abusive or objectionable behavior."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l4",
+          "title": "Lesson 4: Code of Ethics of the Filipino IT Professionals",
+          "questions": [
+            {
+              "id": "m3-l4-q1",
+              "lesson": "Lesson 4: Code of Ethics of the Filipino IT Professionals",
+              "question": "In the preamble of the Code of Ethics of the Filipino IT Professionals, what overriding responsibility governs serving employers and clients?",
+              "options": [
+                "Maximizing corporate profits",
+                "The public interest",
+                "Following competitor trends",
+                "Maintaining personal secrecy"
+              ],
+              "correctAnswer": "The public interest",
+              "correctIndex": 1,
+              "explanation": "IT professionals serve employers and clients with integrity, subject to an overriding responsibility to the public interest."
+            },
+            {
+              "id": "m3-l4-q2",
+              "lesson": "Lesson 4: Code of Ethics of the Filipino IT Professionals",
+              "question": "Under Principle 4 of the Filipino IT Professionals' Code, which laws must be strictly abided by?",
+              "options": [
+                "Intellectual property laws, patent laws, and other related IT laws",
+                "Maritime and aviation statutes",
+                "Real estate zoning ordinances",
+                "International tariff treaties"
+              ],
+              "correctAnswer": "Intellectual property laws, patent laws, and other related IT laws",
+              "correctIndex": 0,
+              "explanation": "Principle 4 emphasizes compliance with IP, patent, and related IT laws."
+            },
+            {
+              "id": "m3-l4-q3",
+              "lesson": "Lesson 4: Code of Ethics of the Filipino IT Professionals",
+              "question": "When is a Filipino IT professional permitted to disclose confidential information obtained in the course of professional duties?",
+              "options": [
+                "Whenever they leave the company for a competitor",
+                "With the consent of the parties concerned, or when required by law",
+                "Whenever a friend asks out of curiosity",
+                "Never, even if ordered by a court of law"
+              ],
+              "correctAnswer": "With the consent of the parties concerned, or when required by law",
+              "correctIndex": 1,
+              "explanation": "Principle 7 prohibits disclosure without consent except when required by law."
+            },
+            {
+              "id": "m3-l4-q4",
+              "lesson": "Lesson 4: Code of Ethics of the Filipino IT Professionals",
+              "question": "According to Principle 9, what kind of IT systems must a Filipino IT professional NOT knowingly participate in developing?",
+              "options": [
+                "Open-source educational tools",
+                "Systems that will promote the commission of fraud and other unlawful acts",
+                "Cloud-based backup utilities",
+                "Mobile banking apps with encryption"
+              ],
+              "correctAnswer": "Systems that will promote the commission of fraud and other unlawful acts",
+              "correctIndex": 1,
+              "explanation": "Principle 9 forbids knowingly building systems that facilitate fraud or unlawful acts."
+            },
+            {
+              "id": "m3-l4-q5",
+              "lesson": "Lesson 4: Code of Ethics of the Filipino IT Professionals",
+              "question": "How does Principle 10 instruct Filipino IT professionals to uphold and improve professional standards?",
+              "options": [
+                "Through continuing professional development",
+                "By refusing to learn new programming languages",
+                "By working exclusively alone without peers",
+                "By avoiding industry conferences"
+              ],
+              "correctAnswer": "Through continuing professional development",
+              "correctIndex": 0,
+              "explanation": "Continuing professional development keeps skills current and enhances the IT profession."
+            },
+            {
+              "id": "m3-l4-q6",
+              "lesson": "Lesson 4: Code of Ethics of the Filipino IT Professionals",
+              "question": "Which principle addresses advertising goods and professional services in a clear and truthful manner?",
+              "options": [
+                "Principle 1",
+                "Principle 3",
+                "Principle 7",
+                "Principle 10"
+              ],
+              "correctAnswer": "Principle 3",
+              "correctIndex": 1,
+              "explanation": "Principle 3 states: 'I will advertise goods and professional services in a clear and truthful manner.'"
+            },
+            {
+              "id": "m3-l4-q7",
+              "lesson": "Lesson 4: Code of Ethics of the Filipino IT Professionals",
+              "question": "Which of the Ten Commandments of Computer Ethics prohibits snooping in other people's files?",
+              "options": [
+                "Commandment 1: Thou shalt not use a computer to harm other people.",
+                "Commandment 3: Thou shalt not snoop around in other people's computer files.",
+                "Commandment 6: Thou shalt not copy or use proprietary software for which you have not paid.",
+                "Commandment 9: Thou shalt think about the social consequences of the program you are writing."
+              ],
+              "correctAnswer": "Commandment 3: Thou shalt not snoop around in other people's computer files.",
+              "correctIndex": 1,
+              "explanation": "Commandment 3 specifically addresses unauthorized snooping into others' files."
+            },
+            {
+              "id": "m3-l4-q8",
+              "lesson": "Lesson 4: Code of Ethics of the Filipino IT Professionals",
+              "question": "What does Commandment 6 of the Ten Commandments of Computer Ethics forbid?",
+              "options": [
+                "Copying or using proprietary software for which you have not paid",
+                "Using a computer to bear false witness",
+                "Interfering with other people's computer work",
+                "Appropriating other people's intellectual output"
+              ],
+              "correctAnswer": "Copying or using proprietary software for which you have not paid",
+              "correctIndex": 0,
+              "explanation": "Commandment 6 directly targets software piracy."
+            },
+            {
+              "id": "m3-l4-q9",
+              "lesson": "Lesson 4: Code of Ethics of the Filipino IT Professionals",
+              "question": "Which Commandment urges developers to consider the broader societal impact of the software they write?",
+              "options": [
+                "Commandment 2",
+                "Commandment 5",
+                "Commandment 8",
+                "Commandment 9"
+              ],
+              "correctAnswer": "Commandment 9",
+              "correctIndex": 3,
+              "explanation": "Commandment 9: 'Thou shalt think about the social consequences of the program you are writing or the system you are designing.'"
+            },
+            {
+              "id": "m3-l4-q10",
+              "lesson": "Lesson 4: Code of Ethics of the Filipino IT Professionals",
+              "question": "What does Commandment 8 forbid?",
+              "options": [
+                "Appropriating other people's intellectual output (plagiarism)",
+                "Using other people's computer resources without authorization",
+                "Failing to back up company data",
+                "Writing slow algorithms"
+              ],
+              "correctAnswer": "Appropriating other people's intellectual output (plagiarism)",
+              "correctIndex": 0,
+              "explanation": "Commandment 8 protects intellectual output from theft/plagiarism."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 4,
+      "title": "Computer and Internet Crime",
+      "lessons": [
+        {
+          "lessonId": "m4-l1",
+          "title": "Lesson 1: IT Security Incident: A Major Concern",
+          "questions": [
+            {
+              "id": "m4-l1-q1",
+              "lesson": "Lesson 1: IT Security Incident: A Major Concern",
+              "question": "Which factor is NOT listed as a reason computer security incidents are so prevalent today?",
+              "options": [
+                "Increasing complexity of interconnected computing environments",
+                "Higher computer user expectations for fast help-desk responses",
+                "Expanding and changing systems moving away from isolated mainframes",
+                "Complete elimination of commercial software vulnerabilities"
+              ],
+              "correctAnswer": "Complete elimination of commercial software vulnerabilities",
+              "correctIndex": 3,
+              "explanation": "The opposite is true: reliance on commercial software with known vulnerabilities increases risk."
+            },
+            {
+              "id": "m4-l1-q2",
+              "lesson": "Lesson 1: IT Security Incident: A Major Concern",
+              "question": "Why does unmanaged employee use of cloud services pose a security risk?",
+              "options": [
+                "Employees may transfer sensitive documents via unvalidated file-sharing websites without encryption or access controls.",
+                "Cloud services always require physical floppy disks.",
+                "Cloud providers are legally barred from offering backups.",
+                "Cloud servers cannot be accessed via web browsers."
+              ],
+              "correctAnswer": "Employees may transfer sensitive documents via unvalidated file-sharing websites without encryption or access controls.",
+              "correctIndex": 0,
+              "explanation": "IT managers should require employees to use only validated cloud services."
+            },
+            {
+              "id": "m4-l1-q3",
+              "lesson": "Lesson 1: IT Security Incident: A Major Concern",
+              "question": "In Table 4.1 (Questions to ask when evaluating cloud services), what is the preferred answer to every question?",
+              "options": [
+                "Yes",
+                "No",
+                "Maybe",
+                "Not applicable"
+              ],
+              "correctAnswer": "Yes",
+              "correctIndex": 0,
+              "explanation": "Preferred answer is 'Yes' for secure interfaces, encryption in transit, secure storage, backup capability, and provider reputation."
+            },
+            {
+              "id": "m4-l1-q4",
+              "lesson": "Lesson 1: IT Security Incident: A Major Concern",
+              "question": "What is 'virtualization'?",
+              "options": [
+                "Running multiple virtual machines—each with its own OS—on a single physical computer via a software layer",
+                "Deleting all operating systems from a server",
+                "Connecting a keyboard wirelessly via Bluetooth",
+                "Compressing PDF files into a ZIP archive"
+              ],
+              "correctAnswer": "Running multiple virtual machines—each with its own OS—on a single physical computer via a software layer",
+              "correctIndex": 0,
+              "explanation": "Virtualization consolidates workloads onto fewer physical servers since most utilize less than 10% capacity."
+            },
+            {
+              "id": "m4-l1-q5",
+              "lesson": "Lesson 1: IT Security Incident: A Major Concern",
+              "question": "How can high user expectations pressure help-desk staff into security lapses?",
+              "options": [
+                "Under time pressure, staff may forget to verify users' identities or authorization before acting.",
+                "They may intentionally install rootkits on servers.",
+                "They may refuse to ever reset forgotten passwords.",
+                "They may unplug all corporate firewalls."
+              ],
+              "correctAnswer": "Under time pressure, staff may forget to verify users' identities or authorization before acting.",
+              "correctIndex": 0,
+              "explanation": "Urgency to restore productivity can lead to skipped identity verification."
+            },
+            {
+              "id": "m4-l1-q6",
+              "lesson": "Lesson 1: IT Security Incident: A Major Concern",
+              "question": "In computing, what is an 'exploit'?",
+              "options": [
+                "An attack on an information system that takes advantage of a particular system vulnerability",
+                "A backup copy of a database stored offsite",
+                "An official software update released by a vendor",
+                "A strong password combining letters, numbers, and symbols"
+              ],
+              "correctAnswer": "An attack on an information system that takes advantage of a particular system vulnerability",
+              "correctIndex": 0,
+              "explanation": "Exploits leverage poor system design or implementation bugs."
+            },
+            {
+              "id": "m4-l1-q7",
+              "lesson": "Lesson 1: IT Security Incident: A Major Concern",
+              "question": "What is a 'patch'?",
+              "options": [
+                "A software fix created and issued by developers to eliminate a discovered vulnerability",
+                "A hardware cable connecting two switches",
+                "A type of email phishing scam",
+                "A list of blocked websites on a router"
+              ],
+              "correctAnswer": "A software fix created and issued by developers to eliminate a discovered vulnerability",
+              "correctIndex": 0,
+              "explanation": "Users and admins are responsible for obtaining and installing patches."
+            },
+            {
+              "id": "m4-l1-q8",
+              "lesson": "Lesson 1: IT Security Incident: A Major Concern",
+              "question": "What makes a 'zero-day attack' especially concerning?",
+              "options": [
+                "It takes place before the security community or software developer knows about the vulnerability or has fixed it.",
+                "It only occurs on January 1st each year.",
+                "It automatically uninstalls itself after zero seconds.",
+                "It affects only offline computers with no network card."
+              ],
+              "correctAnswer": "It takes place before the security community or software developer knows about the vulnerability or has fixed it.",
+              "correctIndex": 0,
+              "explanation": "Because no patch exists yet, defenders have zero days to prepare."
+            },
+            {
+              "id": "m4-l1-q9",
+              "lesson": "Lesson 1: IT Security Incident: A Major Concern",
+              "question": "According to Table 4.2 (Symantec data), which year had the highest number of new software vulnerabilities identified (6,253)?",
+              "options": [
+                "2006",
+                "2008",
+                "2010",
+                "2011"
+              ],
+              "correctAnswer": "2010",
+              "correctIndex": 2,
+              "explanation": "Table 4.2 peaks in 2010 with 6,253 identified vulnerabilities."
+            },
+            {
+              "id": "m4-l1-q10",
+              "lesson": "Lesson 1: IT Security Incident: A Major Concern",
+              "question": "What shift in computing history introduced new risks compared to isolated mainframe rooms?",
+              "options": [
+                "Moving to networked PCs, e-commerce, mobile computing, and interorganizational systems",
+                "Moving from cloud computing back to paper ledgers",
+                "Eliminating all Internet connections in businesses",
+                "Replacing digital records with typewriters"
+              ],
+              "correctAnswer": "Moving to networked PCs, e-commerce, mobile computing, and interorganizational systems",
+              "correctIndex": 0,
+              "explanation": "Connectivity dramatically expanded the number of possible entry points."
+            }
+          ]
+        },
+        {
+          "lessonId": "m4-l2",
+          "title": "Lesson 2: Types of Attacks",
+          "questions": [
+            {
+              "id": "m4-l2-q1",
+              "lesson": "Lesson 2: Types of Attacks",
+              "question": "What is the key difference between a computer virus and a worm?",
+              "options": [
+                "A virus requires human action (like opening an infected file) to spread, whereas a worm duplicates and propagates itself without human intervention.",
+                "A worm can only infect smartphones, while a virus only infects servers.",
+                "A virus never carries a payload, while a worm is harmless.",
+                "Worms require physical USB drives to travel between rooms."
+              ],
+              "correctAnswer": "A virus requires human action (like opening an infected file) to spread, whereas a worm duplicates and propagates itself without human intervention.",
+              "correctIndex": 0,
+              "explanation": "Worms reside in active memory and self-propagate across networks/email."
+            },
+            {
+              "id": "m4-l2-q2",
+              "lesson": "Lesson 2: Types of Attacks",
+              "question": "Which type of virus uses an application macro language such as Visual Basic or VBScript to infect documents and templates?",
+              "options": [
+                "Rootkit",
+                "Macro virus",
+                "Botnet",
+                "Zero-day worm"
+              ],
+              "correctAnswer": "Macro virus",
+              "correctIndex": 1,
+              "explanation": "Macro viruses embed malicious macro scripts inside documents/templates."
+            },
+            {
+              "id": "m4-l2-q3",
+              "lesson": "Lesson 2: Types of Attacks",
+              "question": "What is a 'Trojan horse'?",
+              "options": [
+                "A program in which malicious code is hidden inside a seemingly harmless program",
+                "A type of distorted text test that blocks spam bots",
+                "A legitimate firewall utility from McAfee",
+                "An unsolicited commercial newsletter"
+              ],
+              "correctAnswer": "A program in which malicious code is hidden inside a seemingly harmless program",
+              "correctIndex": 0,
+              "explanation": "Trojans disguise malicious payloads (e.g., keyloggers, remote control) as useful or harmless programs."
+            },
+            {
+              "id": "m4-l2-q4",
+              "lesson": "Lesson 2: Types of Attacks",
+              "question": "What does the acronym CAPTCHA stand for?",
+              "options": [
+                "Completely Automated Public Turing Test to Tell Computers and Humans Apart",
+                "Centralized Automated Protocol for Testing Computer Hardware Access",
+                "Computer-Assisted Phishing Tracking and Control Host Application",
+                "Certified Anti-Piracy Tool for Checking Human Accounts"
+              ],
+              "correctAnswer": "Completely Automated Public Turing Test to Tell Computers and Humans Apart",
+              "correctIndex": 0,
+              "explanation": "CAPTCHA helps prevent automated spam bots from creating free accounts."
+            },
+            {
+              "id": "m4-l2-q5",
+              "lesson": "Lesson 2: Types of Attacks",
+              "question": "How does a Distributed Denial-of-Service (DDoS) attack disrupt a target?",
+              "options": [
+                "By infiltrating the database and stealing credit card numbers",
+                "By flooding the target with automated requests from many compromised computers until resources are exhausted and legitimate users cannot get in",
+                "By encrypting the user's taskbar and screen saver",
+                "By sending fake SMS messages pretending to be a bank"
+              ],
+              "correctAnswer": "By flooding the target with automated requests from many compromised computers until resources are exhausted and legitimate users cannot get in",
+              "correctIndex": 1,
+              "explanation": "DDoS attacks exhaust target resources rather than infiltrating the system."
+            },
+            {
+              "id": "m4-l2-q6",
+              "lesson": "Lesson 2: Types of Attacks",
+              "question": "What is a 'botnet' (made up of 'zombies')?",
+              "options": [
+                "A large group of compromised computers controlled remotely by hackers without their owners' knowledge or consent",
+                "A cluster of backup servers owned by a cloud provider",
+                "A group of IT security analysts monitoring an IDS",
+                "An automated email newsletter list"
+              ],
+              "correctAnswer": "A large group of compromised computers controlled remotely by hackers without their owners' knowledge or consent",
+              "correctIndex": 0,
+              "explanation": "Botnets are commonly used to launch DDoS attacks and distribute phishing/spam."
+            },
+            {
+              "id": "m4-l2-q7",
+              "lesson": "Lesson 2: Types of Attacks",
+              "question": "Which three components make up the blended threat that installs a rootkit?",
+              "options": [
+                "Dropper, loader, and rootkit",
+                "Sender, router, and firewall",
+                "Macro, cookie, and cache",
+                "Virus, patch, and backup"
+              ],
+              "correctAnswer": "Dropper, loader, and rootkit",
+              "correctIndex": 0,
+              "explanation": "The dropper starts installation, launches the loader (which loads the rootkit into memory), and deletes itself."
+            },
+            {
+              "id": "m4-l2-q8",
+              "lesson": "Lesson 2: Types of Attacks",
+              "question": "Why is it typically necessary to reformat the disk and reinstall the OS after a rootkit infection?",
+              "options": [
+                "Because rootkits gain administrator-level access and compromise the OS so it can no longer be trusted to report valid results",
+                "Because rootkits only change the desktop wallpaper",
+                "Because antivirus software permanently locks the hard drive",
+                "Because rootkits delete the physical BIOS chip"
+              ],
+              "correctAnswer": "Because rootkits gain administrator-level access and compromise the OS so it can no longer be trusted to report valid results",
+              "correctIndex": 0,
+              "explanation": "Rootkits obscure their own presence deep within the OS."
+            },
+            {
+              "id": "m4-l2-q9",
+              "lesson": "Lesson 2: Types of Attacks",
+              "question": "How does 'spear-phishing' differ from regular phishing?",
+              "options": [
+                "It targets a specific organization's employees with phony emails appearing to come from high-level executives.",
+                "It uses only printed postal mail instead of email.",
+                "It sends SMS text messages exclusively.",
+                "It uses voicemail recordings to trick victims."
+              ],
+              "correctAnswer": "It targets a specific organization's employees with phony emails appearing to come from high-level executives.",
+              "correctIndex": 0,
+              "explanation": "Spear-phishing is narrower and more targeted than broad phishing campaigns."
+            },
+            {
+              "id": "m4-l2-q10",
+              "lesson": "Lesson 2: Types of Attacks",
+              "question": "What distinguishes 'smishing' from 'vishing'?",
+              "options": [
+                "Smishing uses SMS text messages; vishing uses voice mail messages.",
+                "Smishing targets desktop PCs; vishing targets only Linux servers.",
+                "Vishing is legal marketing; smishing is illegal.",
+                "Smishing sends paper checks; vishing sends emails."
+              ],
+              "correctAnswer": "Smishing uses SMS text messages; vishing uses voice mail messages.",
+              "correctIndex": 0,
+              "explanation": "Both are phishing variations tricking victims into calling fake numbers or visiting phony sites."
+            }
+          ]
+        },
+        {
+          "lessonId": "m4-l3",
+          "title": "Lesson 3: Types of Perpetrators",
+          "questions": [
+            {
+              "id": "m4-l3-q1",
+              "lesson": "Lesson 3: Types of Perpetrators",
+              "question": "According to Table 4.3, what is the typical motive of a 'hacker'?",
+              "options": [
+                "Test limits of a system and/or gain publicity",
+                "Destroy utility infrastructure for war",
+                "Capture trade secrets for a competitor",
+                "Gain financially by transferring stolen money"
+              ],
+              "correctAnswer": "Test limits of a system and/or gain publicity",
+              "correctIndex": 0,
+              "explanation": "Hackers are typically driven by intellectual curiosity to test system limits, unlike crackers who aim to cause problems/steal data."
+            },
+            {
+              "id": "m4-l3-q2",
+              "lesson": "Lesson 3: Types of Perpetrators",
+              "question": "According to Table 4.3, what is the typical motive of a 'cracker'?",
+              "options": [
+                "Cause problems, steal data, and corrupt systems",
+                "Promote a political ideology peacefully",
+                "Audit corporate compliance legally",
+                "Provide customer technical support"
+              ],
+              "correctAnswer": "Cause problems, steal data, and corrupt systems",
+              "correctIndex": 0,
+              "explanation": "Crackers intentionally cause harm, steal data, or corrupt systems."
+            },
+            {
+              "id": "m4-l3-q3",
+              "lesson": "Lesson 3: Types of Perpetrators",
+              "question": "Why are malicious insiders considered extremely difficult to detect and stop?",
+              "options": [
+                "They are often already authorized to access the very systems they abuse.",
+                "They never use computers inside the office.",
+                "They always operate from foreign countries.",
+                "They are protected by antivirus software."
+              ],
+              "correctAnswer": "They are often already authorized to access the very systems they abuse.",
+              "correctIndex": 0,
+              "explanation": "Insiders (employees, contractors, consultants) already hold legitimate credentials."
+            },
+            {
+              "id": "m4-l3-q4",
+              "lesson": "Lesson 3: Types of Perpetrators",
+              "question": "What is 'collusion' in the context of insider fraud?",
+              "options": [
+                "Cooperation between an employee and an outsider (e.g., a supplier) to defraud the company",
+                "Installing two antivirus programs on one PC",
+                "Rotating staff between sensitive roles",
+                "Running automated nightly backups"
+              ],
+              "correctAnswer": "Cooperation between an employee and an outsider (e.g., a supplier) to defraud the company",
+              "correctIndex": 0,
+              "explanation": "Example: an Accounts Payable employee inflating a supplier's invoice by $1,000 and splitting the extra cash."
+            },
+            {
+              "id": "m4-l3-q5",
+              "lesson": "Lesson 3: Types of Perpetrators",
+              "question": "Who are 'negligent insiders'?",
+              "options": [
+                "Poorly trained and inadequately managed employees who mean well but accidentally cause damage",
+                "Ex-employees intentionally planting logic bombs",
+                "Foreign spies wiretapping conference rooms",
+                "Cybercriminals buying stolen credit card numbers"
+              ],
+              "correctAnswer": "Poorly trained and inadequately managed employees who mean well but accidentally cause damage",
+              "correctIndex": 0,
+              "explanation": "Unlike malicious insiders, negligent insiders lack bad intent."
+            },
+            {
+              "id": "m4-l3-q6",
+              "lesson": "Lesson 3: Types of Perpetrators",
+              "question": "Which U.S. law protects trade secrets from theft by industrial spies?",
+              "options": [
+                "Economic Espionage Act of 1996",
+                "Pure Food and Drug Act",
+                "Fair Housing Act",
+                "Telecommunications Act of 1934"
+              ],
+              "correctAnswer": "Economic Espionage Act of 1996",
+              "correctIndex": 0,
+              "explanation": "This federal law makes using a trade secret for one's own or another's benefit a crime."
+            },
+            {
+              "id": "m4-l3-q7",
+              "lesson": "Lesson 3: Types of Perpetrators",
+              "question": "How does 'competitive intelligence' differ from 'industrial espionage'?",
+              "options": [
+                "Competitive intelligence legally gathers publicly available information; industrial espionage uses illegal means to obtain non-public secrets.",
+                "Competitive intelligence uses wiretaps; industrial espionage reads public financial reports.",
+                "Both are illegal federal crimes.",
+                "Industrial espionage is encouraged by trade journals."
+              ],
+              "correctAnswer": "Competitive intelligence legally gathers publicly available information; industrial espionage uses illegal means to obtain non-public secrets.",
+              "correctIndex": 0,
+              "explanation": "Public filings and trade journals are legal sources; bugging rooms or stealing source code is illegal."
+            },
+            {
+              "id": "m4-l3-q8",
+              "lesson": "Lesson 3: Types of Perpetrators",
+              "question": "What is the primary motivation of 'cybercriminals'?",
+              "options": [
+                "Monetary/financial gain",
+                "Intellectual curiosity",
+                "Religious activism",
+                "Military conquest"
+              ],
+              "correctAnswer": "Monetary/financial gain",
+              "correctIndex": 0,
+              "explanation": "Cybercriminals target money, credit card numbers, personal identities, and cell phone IDs for profit."
+            },
+            {
+              "id": "m4-l3-q9",
+              "lesson": "Lesson 3: Types of Perpetrators",
+              "question": "What is 'hacktivism'?",
+              "options": [
+                "Hacking to achieve a political or social goal",
+                "Designing antivirus signatures for corporate networks",
+                "Selling pirated movies on street corners",
+                "Conducting forensic disk imaging"
+              ],
+              "correctAnswer": "Hacking to achieve a political or social goal",
+              "correctIndex": 0,
+              "explanation": "Hacktivism combines hacking and activism."
+            },
+            {
+              "id": "m4-l3-q10",
+              "lesson": "Lesson 3: Types of Perpetrators",
+              "question": "How do 'cyberterrorists' differ from hacktivists?",
+              "options": [
+                "Cyberterrorists are more extreme, seek maximum impact to destroy or disrupt critical infrastructure, and consider themselves at war.",
+                "Cyberterrorists only deface minor hobby blogs.",
+                "Cyberterrorists have zero tolerance for risk.",
+                "Hacktivists attack power grids while cyberterrorists only send spam."
+              ],
+              "correctAnswer": "Cyberterrorists are more extreme, seek maximum impact to destroy or disrupt critical infrastructure, and consider themselves at war.",
+              "correctIndex": 0,
+              "explanation": "Cyberterrorists target financial institutions, utilities, and emergency response units to intimidate or coerce."
+            }
+          ]
+        },
+        {
+          "lessonId": "m4-l4",
+          "title": "Lesson 4: Risk Assessment",
+          "questions": [
+            {
+              "id": "m4-l4-q1",
+              "lesson": "Lesson 4: Risk Assessment",
+              "question": "What is the main goal of an IT security risk assessment?",
+              "options": [
+                "To identify which investments of time and resources will best protect the organization from its most likely and serious threats",
+                "To guarantee 100% immunity from all cyberattacks regardless of cost",
+                "To fire employees who forget their passwords",
+                "To replace all hardware every six months"
+              ],
+              "correctAnswer": "To identify which investments of time and resources will best protect the organization from its most likely and serious threats",
+              "correctIndex": 0,
+              "explanation": "Risk assessment prioritizes limited resources against the highest-risk threats."
+            },
+            {
+              "id": "m4-l4-q2",
+              "lesson": "Lesson 4: Risk Assessment",
+              "question": "In an IT risk assessment, what is an 'asset'?",
+              "options": [
+                "Any hardware, software, information system, network, or database used to achieve business objectives",
+                "Any hacker targeting the company",
+                "Any paper memo filed in a cabinet",
+                "Any competitor's public financial statement"
+              ],
+              "correctAnswer": "Any hardware, software, information system, network, or database used to achieve business objectives",
+              "correctIndex": 0,
+              "explanation": "Priority goes to assets supporting the organization's mission and primary goals."
+            },
+            {
+              "id": "m4-l4-q3",
+              "lesson": "Lesson 4: Risk Assessment",
+              "question": "What is a 'loss event'?",
+              "options": [
+                "Any occurrence that has a negative impact on an asset, such as a virus infection or DDoS attack",
+                "A planned server reboot for maintenance",
+                "An employee completing a certification exam",
+                "Hiring a new network administrator"
+              ],
+              "correctAnswer": "Any occurrence that has a negative impact on an asset, such as a virus infection or DDoS attack",
+              "correctIndex": 0,
+              "explanation": "Loss events are the threats or risks evaluated in Step 2."
+            },
+            {
+              "id": "m4-l4-q4",
+              "lesson": "Lesson 4: Risk Assessment",
+              "question": "What is Step 1 of the ASIS International General Security Risk Assessment process (Figure 4.4)?",
+              "options": [
+                "Identify assets",
+                "Cost/benefit analysis",
+                "Decision",
+                "Reassessment"
+              ],
+              "correctAnswer": "Identify assets",
+              "correctIndex": 0,
+              "explanation": "Step 1 identifies the IT assets the organization is most concerned about."
+            },
+            {
+              "id": "m4-l4-q5",
+              "lesson": "Lesson 4: Risk Assessment",
+              "question": "Due to limited time and resources, which threats do most organizations prioritize first during risk mitigation?",
+              "options": [
+                "Threats with high relative frequency and high relative impact",
+                "Threats with low frequency and zero impact",
+                "Only threats from foreign countries",
+                "Only threats that cost nothing to fix"
+              ],
+              "correctAnswer": "Threats with high relative frequency and high relative impact",
+              "correctIndex": 0,
+              "explanation": "High-likelihood, high-impact threats receive top priority."
+            },
+            {
+              "id": "m4-l4-q6",
+              "lesson": "Lesson 4: Risk Assessment",
+              "question": "What does the concept of 'reasonable assurance' recognize?",
+              "options": [
+                "Managers must use judgment to ensure the cost of a security control does not exceed the system's benefits or risks involved.",
+                "Companies should spend unlimited funds on security regardless of business value.",
+                "Security controls are unnecessary if a company buys insurance.",
+                "Every firewall blocks 100% of zero-day exploits."
+              ],
+              "correctAnswer": "Managers must use judgment to ensure the cost of a security control does not exceed the system's benefits or risks involved.",
+              "correctIndex": 0,
+              "explanation": "Reasonable assurance balances security costs against actual risk."
+            },
+            {
+              "id": "m4-l4-q7",
+              "lesson": "Lesson 4: Risk Assessment",
+              "question": "Which step immediately precedes the final 'Decision' in Figure 4.4?",
+              "options": [
+                "Cost/benefit analysis",
+                "Identify assets",
+                "Specify loss events",
+                "Frequency of events"
+              ],
+              "correctAnswer": "Cost/benefit analysis",
+              "correctIndex": 0,
+              "explanation": "Order: Identify assets -> Specify loss events -> Frequency -> Impact -> Options to mitigate -> Feasibility -> Cost/benefit analysis -> Decision -> Reassessment."
+            },
+            {
+              "id": "m4-l4-q8",
+              "lesson": "Lesson 4: Risk Assessment",
+              "question": "What happens in Step 8 if you decide NOT to implement a particular countermeasure?",
+              "options": [
+                "Reassess if the threat is truly serious and, if so, identify a less costly countermeasure.",
+                "Ignore the threat permanently.",
+                "Delete the affected IT asset.",
+                "Shut down the company's website."
+              ],
+              "correctAnswer": "Reassess if the threat is truly serious and, if so, identify a less costly countermeasure.",
+              "correctIndex": 0,
+              "explanation": "Ongoing reassessment ensures serious risks are not left unaddressed."
+            },
+            {
+              "id": "m4-l4-q9",
+              "lesson": "Lesson 4: Risk Assessment",
+              "question": "Which step evaluates whether potential mitigation options are practically achievable?",
+              "options": [
+                "Step 6: Assess the feasibility of implementing mitigation options",
+                "Step 2: Identify loss events",
+                "Step 3: Assess frequency",
+                "Step 4: Determine impact"
+              ],
+              "correctAnswer": "Step 6: Assess the feasibility of implementing mitigation options",
+              "correctIndex": 0,
+              "explanation": "Step 6 checks technical and operational feasibility."
+            },
+            {
+              "id": "m4-l4-q10",
+              "lesson": "Lesson 4: Risk Assessment",
+              "question": "What triggers the continuous 'Reassessment' loop in Figure 4.4?",
+              "options": [
+                "Anticipated or actual change",
+                "Annual office parties",
+                "Minor font updates on the intranet",
+                "Employee birthdays"
+              ],
+              "correctAnswer": "Anticipated or actual change",
+              "correctIndex": 0,
+              "explanation": "Figure 4.4 shows an arrow labeled 'Anticipated or actual change' looping back to 'Identify assets.'"
+            }
+          ]
+        },
+        {
+          "lessonId": "m4-l5",
+          "title": "Lesson 5: Prevention",
+          "questions": [
+            {
+              "id": "m4-l5-q1",
+              "lesson": "Lesson 5: Prevention",
+              "question": "Why do organizations use a 'layered security solution'?",
+              "options": [
+                "Because no organization can be completely secure; if an attacker breaks through one layer, another layer remains to overcome.",
+                "Because a single firewall is illegal to operate alone.",
+                "To slow down employees' web browsing intentionally.",
+                "To double the electricity bill of the server room."
+              ],
+              "correctAnswer": "Because no organization can be completely secure; if an attacker breaks through one layer, another layer remains to overcome.",
+              "correctIndex": 0,
+              "explanation": "Layered defense makes break-ins difficult enough that attackers give up."
+            },
+            {
+              "id": "m4-l5-q2",
+              "lesson": "Lesson 5: Prevention",
+              "question": "What is the most common security precaution taken by businesses to guard between an internal network and the Internet?",
+              "options": [
+                "Installing a corporate firewall",
+                "Hiring private detectives",
+                "Disabling all employee email",
+                "Switching to paper records"
+              ],
+              "correctAnswer": "Installing a corporate firewall",
+              "correctIndex": 0,
+              "explanation": "A firewall denies any Internet traffic not explicitly permitted by the access policy."
+            },
+            {
+              "id": "m4-l5-q3",
+              "lesson": "Lesson 5: Prevention",
+              "question": "What does an Intrusion Detection System (IDS) do?",
+              "options": [
+                "Monitors system/network resources and activities and notifies security personnel when it detects traffic attempting to circumvent security measures",
+                "Automatically repairs physically damaged hard drives",
+                "Replaces employee passwords with fingerprints",
+                "Blocks spam calls on landlines"
+              ],
+              "correctAnswer": "Monitors system/network resources and activities and notifies security personnel when it detects traffic attempting to circumvent security measures",
+              "correctIndex": 0,
+              "explanation": "IDS detects suspicious traffic signaling potential breaches."
+            },
+            {
+              "id": "m4-l5-q4",
+              "lesson": "Lesson 5: Prevention",
+              "question": "What specific sequence of bytes does antivirus software scan for to identify a known virus?",
+              "options": [
+                "Virus signature",
+                "IP header",
+                "SQL schema",
+                "Firewall token"
+              ],
+              "correctAnswer": "Virus signature",
+              "correctIndex": 0,
+              "explanation": "Antivirus software scans memory and disks for known virus signatures."
+            },
+            {
+              "id": "m4-l5-q5",
+              "lesson": "Lesson 5: Prevention",
+              "question": "What actions may antivirus software take when it finds a virus?",
+              "options": [
+                "Clean, delete, or quarantine affected files, directories, or disks",
+                "Forward the infected file to all coworkers",
+                "Disable the operating system permanently",
+                "Ignore it until the computer reboots ten times"
+              ],
+              "correctAnswer": "Clean, delete, or quarantine affected files, directories, or disks",
+              "correctIndex": 0,
+              "explanation": "It notifies the user and cleans, deletes, or quarantines the malicious code."
+            },
+            {
+              "id": "m4-l5-q6",
+              "lesson": "Lesson 5: Prevention",
+              "question": "Why must IT staff promptly delete the accounts and login IDs of departing employees and contractors?",
+              "options": [
+                "To prevent former personnel from accessing systems and launching malicious insider attacks",
+                "To free up hard drive space on the monitor",
+                "To avoid paying software licensing fees for email",
+                "Because passwords expire every hour otherwise"
+              ],
+              "correctAnswer": "To prevent former personnel from accessing systems and launching malicious insider attacks",
+              "correctIndex": 0,
+              "explanation": "Active accounts left behind after departure are a major insider risk."
+            },
+            {
+              "id": "m4-l5-q7",
+              "lesson": "Lesson 5: Prevention",
+              "question": "What is 'separation of duties' in preventing insider fraud?",
+              "options": [
+                "Defining roles so the same person cannot both initiate and approve a sensitive action (e.g., purchase orders)",
+                "Making employees work in separate buildings",
+                "Hiring only part-time contractors",
+                "Banning coworkers from speaking to each other"
+              ],
+              "correctAnswer": "Defining roles so the same person cannot both initiate and approve a sensitive action (e.g., purchase orders)",
+              "correctIndex": 0,
+              "explanation": "Separating duties prevents one person from submitting and approving fraudulent invoices."
+            },
+            {
+              "id": "m4-l5-q8",
+              "lesson": "Lesson 5: Prevention",
+              "question": "Why do many organizations periodically rotate employees in sensitive positions?",
+              "options": [
+                "So unusual or fraudulent procedures can be detected by the replacement",
+                "To keep employees from learning how to do their jobs",
+                "To lower payroll taxes",
+                "Because rotation eliminates the need for backups"
+              ],
+              "correctAnswer": "So unusual or fraudulent procedures can be detected by the replacement",
+              "correctIndex": 0,
+              "explanation": "Job rotation helps expose hidden insider crimes."
+            },
+            {
+              "id": "m4-l5-q9",
+              "lesson": "Lesson 5: Prevention",
+              "question": "What strategy do attackers most overwhelmingly use to succeed against organizations?",
+              "options": [
+                "Scanning the Internet for systems with well-known, unpatched vulnerabilities",
+                "Inventing a brand-new quantum computer",
+                "Physically breaking into bank vaults",
+                "Guessing random URLs manually"
+              ],
+              "correctAnswer": "Scanning the Internet for systems with well-known, unpatched vulnerabilities",
+              "correctIndex": 0,
+              "explanation": "Most successful attacks exploit known vulnerabilities where organizations are slow to patch."
+            },
+            {
+              "id": "m4-l5-q10",
+              "lesson": "Lesson 5: Prevention",
+              "question": "Which two antivirus/security products are named as widely used in Lesson 5?",
+              "options": [
+                "Norton Antivirus from Symantec and Personal Firewall from McAfee",
+                "Adobe Reader and Microsoft Excel",
+                "Notepad++ and Git Bash",
+                "Apache and MySQL"
+              ],
+              "correctAnswer": "Norton Antivirus from Symantec and Personal Firewall from McAfee",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 cites Norton Antivirus (Symantec) and Personal Firewall (McAfee)."
+            }
+          ]
+        },
+        {
+          "lessonId": "m4-l6",
+          "title": "Lesson 6: Detection",
+          "questions": [
+            {
+              "id": "m4-l6-q1",
+              "lesson": "Lesson 6: Detection",
+              "question": "During a security incident, what must be the PRIMARY goal of the response team?",
+              "options": [
+                "To regain control and limit damage, not to monitor or catch the intruder",
+                "To publicly announce every technical detail on social media immediately",
+                "To chase the intruder personally for several days before restoring data",
+                "To delete all activity logs so the incident cannot be traced"
+              ],
+              "correctAnswer": "To regain control and limit damage, not to monitor or catch the intruder",
+              "correctIndex": 0,
+              "explanation": "Chasing intruders wastes valuable time better spent restoring systems and limiting harm."
+            },
+            {
+              "id": "m4-l6-q2",
+              "lesson": "Lesson 6: Detection",
+              "question": "Who should approve an organization's incident response plan in advance?",
+              "options": [
+                "Both the legal department and senior management",
+                "Only the newest IT intern",
+                "External marketing agencies",
+                "Competing software vendors"
+              ],
+              "correctAnswer": "Both the legal department and senior management",
+              "correctIndex": 0,
+              "explanation": "Pre-approval keeps incidents under both technical and emotional control."
+            },
+            {
+              "id": "m4-l6-q3",
+              "lesson": "Lesson 6: Detection",
+              "question": "How did DreamHost respond when its IDS detected an unknown exploit in early 2012?",
+              "options": [
+                "Shut down the illegal access, forced a reset of all customer passwords, and notified customers",
+                "Ignored the alert and waited for customer complaints",
+                "Deleted all customer domains permanently",
+                "Posted customer passwords publicly to warn them"
+              ],
+              "correctAnswer": "Shut down the illegal access, forced a reset of all customer passwords, and notified customers",
+              "correctIndex": 0,
+              "explanation": "Quick containment, forced password resets, and notifications limited damage."
+            },
+            {
+              "id": "m4-l6-q4",
+              "lesson": "Lesson 6: Detection",
+              "question": "Why should teams avoid communicating about a security breach using the compromised system or its email?",
+              "options": [
+                "Because the intruder may be monitoring those systems and email to learn what the company knows",
+                "Because email servers cannot send text messages during breaches",
+                "Because antivirus software deletes all outbound emails",
+                "Because it violates copyright laws"
+              ],
+              "correctAnswer": "Because the intruder may be monitoring those systems and email to learn what the company knows",
+              "correctIndex": 0,
+              "explanation": "Use out-of-band communication channels so attackers aren't tipped off."
+            },
+            {
+              "id": "m4-l6-q5",
+              "lesson": "Lesson 6: Detection",
+              "question": "Why is it critical to log all system events, actions taken (what, when, who), and external conversations during an incident?",
+              "options": [
+                "Documentation preserves valuable evidence for possible court prosecution and aids eradication/follow-up.",
+                "It makes the incident shorter automatically.",
+                "It replaces the need for regular data backups.",
+                "It prevents future zero-day exploits."
+              ],
+              "correctAnswer": "Documentation preserves valuable evidence for possible court prosecution and aids eradication/follow-up.",
+              "correctIndex": 0,
+              "explanation": "Logs may become court evidence, so legal should guide document handling."
+            },
+            {
+              "id": "m4-l6-q6",
+              "lesson": "Lesson 6: Detection",
+              "question": "Before starting eradication on a compromised system, what should the IT security group create on write-only media?",
+              "options": [
+                "A forensic disk image of each compromised system",
+                "A public blog post summarizing the attack",
+                "A new spreadsheet of employee birthdays",
+                "An unencrypted email blast to competitors"
+              ],
+              "correctAnswer": "A forensic disk image of each compromised system",
+              "correctIndex": 0,
+              "explanation": "A forensic disk image on write-only media preserves evidence for study and prosecution."
+            },
+            {
+              "id": "m4-l6-q7",
+              "lesson": "Lesson 6: Detection",
+              "question": "What should be done with backups AFTER virus eradication is complete?",
+              "options": [
+                "Create a new clean backup after verifying the system is free of infection",
+                "Delete all old and new backups permanently",
+                "Never test whether backups can be restored",
+                "Store backups only on the compromised machine"
+              ],
+              "correctAnswer": "Create a new clean backup after verifying the system is free of infection",
+              "correctIndex": 0,
+              "explanation": "Lesson 6 notes creating a new backup after eradication and testing restoration."
+            },
+            {
+              "id": "m4-l6-q8",
+              "lesson": "Lesson 6: Detection",
+              "question": "Which of the following is an element of a formal post-incident report?",
+              "options": [
+                "Detailed chronology of events, vulnerabilities exploited, downtime hours, and estimate of total monetary damage",
+                "Employees' personal social media passwords",
+                "Only the name of the antivirus vendor",
+                "A list of future product marketing slogans"
+              ],
+              "correctAnswer": "Detailed chronology of events, vulnerabilities exploited, downtime hours, and estimate of total monetary damage",
+              "correctIndex": 0,
+              "explanation": "Formal incident reports document impact, root cause, chronology, and monetary losses."
+            },
+            {
+              "id": "m4-l6-q9",
+              "lesson": "Lesson 6: Detection",
+              "question": "What is 'computer forensics'?",
+              "options": [
+                "A discipline combining law and computer science to identify, collect, examine, and preserve digital data so it is admissible as court evidence",
+                "Building faster gaming PCs from retail parts",
+                "Designing website layouts using HTML and CSS",
+                "Writing promotional press releases for tech startups"
+              ],
+              "correctAnswer": "A discipline combining law and computer science to identify, collect, examine, and preserve digital data so it is admissible as court evidence",
+              "correctIndex": 0,
+              "explanation": "Preserving data integrity is essential for admissibility in court."
+            },
+            {
+              "id": "m4-l6-q10",
+              "lesson": "Lesson 6: Detection",
+              "question": "Which certification listed in Lesson 6 certifies professionals who have mastered Guidance Software's EnCase forensics software?",
+              "options": [
+                "EnCE (EnCase Certified Examiner)",
+                "PMP",
+                "CompTIA A+",
+                "MCTS"
+              ],
+              "correctAnswer": "EnCE (EnCase Certified Examiner)",
+              "correctIndex": 0,
+              "explanation": "Other forensics certifications named include CCE, CISSP, CSFA, and GCFA."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
