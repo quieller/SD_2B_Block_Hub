@@ -20,6 +20,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from flask import Flask, jsonify, render_template, request, send_from_directory, session
 from pywebpush import WebPushException, webpush
 from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024  # 25 MB max module upload
@@ -231,9 +232,17 @@ def init_db():
             quiz_ids_json TEXT NOT NULL DEFAULT '[]',
             updated_at TEXT NOT NULL
              );
-                CREATE TABLE IF NOT EXISTS members (
+            CREATE TABLE IF NOT EXISTS members (
                 id TEXT PRIMARY KEY,
                 display_name TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS users (
+                id TEXT PRIMARY KEY,
+                username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+                display_name TEXT NOT NULL,
+                password_hash TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
 
@@ -1240,6 +1249,127 @@ def push_subscribe():
     return jsonify({"status": "subscribed"})
 
 
+USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{3,32}$")
+
+
+def _get_session_user():
+    user_id = session.get("user_id")
+    if not user_id:
+        return None
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT id, username, display_name, created_at FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+@app.route("/api/auth/me", methods=["GET"])
+def auth_me():
+    user = _get_session_user()
+    if not user:
+        return jsonify({"authenticated": False, "user": None})
+    return jsonify({"authenticated": True, "user": user})
+
+
+@app.route("/api/auth/register", methods=["POST"])
+def auth_register():
+    data = get_json_body()
+    display_name = re.sub(r"\s+", " ", str(data.get("display_name") or "").strip())
+    username = str(data.get("username") or "").strip().lower()
+    password = str(data.get("password") or "")
+
+    if len(display_name) < 2 or len(display_name) > 80:
+        return jsonify({"error": "Enter your real name (2–80 characters)."}), 400
+    if not USERNAME_RE.match(username):
+        return (
+            jsonify(
+                {
+                    "error": "Username must be 3–32 characters (letters, numbers, ., _, -)."
+                }
+            ),
+            400,
+        )
+    if len(password) < 6 or len(password) > 128:
+        return jsonify({"error": "Password must be at least 6 characters."}), 400
+
+    pw_hash = generate_password_hash(password)
+    user_id = str(uuid.uuid4())
+    ts = now_iso()
+
+    with get_db() as conn:
+        existing = conn.execute(
+            "SELECT id FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1",
+            (username,),
+        ).fetchone()
+        if existing:
+            return jsonify({"error": "That username is already taken."}), 409
+
+        conn.execute(
+            "INSERT INTO users (id, username, display_name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)",
+            (user_id, username, display_name, pw_hash, ts),
+        )
+        conn.execute(
+            """
+            INSERT INTO members (id, display_name, created_at) VALUES (?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET display_name = excluded.display_name
+            """,
+            (user_id, display_name, ts),
+        )
+
+    session["user_id"] = user_id
+    return (
+        jsonify(
+            {
+                "status": "ok",
+                "user": {
+                    "id": user_id,
+                    "username": username,
+                    "display_name": display_name,
+                },
+            }
+        ),
+        201,
+    )
+
+
+@app.route("/api/auth/login", methods=["POST"])
+def auth_login():
+    data = get_json_body()
+    username = str(data.get("username") or "").strip().lower()
+    password = str(data.get("password") or "")
+
+    if not username or not password:
+        return jsonify({"error": "Enter your username and password."}), 400
+
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT id, username, display_name, password_hash FROM users WHERE LOWER(username) = LOWER(?) LIMIT 1",
+            (username,),
+        ).fetchone()
+
+    if not row or not check_password_hash(row["password_hash"], password):
+        return jsonify({"error": "Invalid username or password."}), 401
+
+    session["user_id"] = row["id"]
+    return jsonify(
+        {
+            "status": "ok",
+            "user": {
+                "id": row["id"],
+                "username": row["username"],
+                "display_name": row["display_name"],
+            },
+        }
+    )
+
+
+@app.route("/api/auth/logout", methods=["POST"])
+def auth_logout():
+    session.pop("user_id", None)
+    return jsonify({"status": "ok"})
+
+
 @app.route("/api/member", methods=["POST"])
 def register_member():
     data = get_json_body()
@@ -1249,8 +1379,13 @@ def register_member():
     if len(name) > 80:
         return jsonify({"error": "Name is too long"}), 400
 
-    requested_id = (data.get("id") or "").strip()
+    requested_id = (session.get("user_id") or data.get("id") or "").strip()
     with get_db() as conn:
+        if session.get("user_id"):
+            conn.execute(
+                "UPDATE users SET display_name = ? WHERE id = ?",
+                (name, session["user_id"]),
+            )
         if requested_id:
             conn.execute(
                 """

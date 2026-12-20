@@ -2,6 +2,7 @@ const STATE_KEY = "sd2b_data_v2";
 const OUTBOX_KEY = "sd2b_outbox_v2";
 const NAME_KEY = "sd2b_name";
 const MEMBER_ID_KEY = "sd2b_member_id";
+const USER_KEY = "sd2b_user";
 const THEME_KEY = "sd2b_theme";
 const MODULE_CACHE = "sd2b-modules-v1";
 
@@ -1532,10 +1533,15 @@ function renderAll() {
   renderQuizzes();
 
   const name = localStorage.getItem(NAME_KEY) || "";
+  let username = "";
+  try {
+    const u = JSON.parse(localStorage.getItem(USER_KEY) || "null");
+    if (u && u.username) username = u.username;
+  } catch (_) {}
   document.getElementById("member-name-input").value = name;
   document.getElementById("greeting").textContent = name
-    ? `Signed in as ${name}.`
-    : "Enter your name so classmates recognize your quiz scores.";
+    ? `Signed in as ${name}${username ? ` (@${username})` : ""}.`
+    : "Sign in or register so classmates recognize your quiz scores.";
   updatePushStatus();
   updateInstallUI();
   renderAdminUI();
@@ -2068,6 +2074,10 @@ function submitQuiz() {
 
 async function persistMemberName(name) {
   localStorage.setItem(NAME_KEY, name);
+  const cachedUser = getCachedUser();
+  if (cachedUser) {
+    setCachedUser({ ...cachedUser, display_name: name });
+  }
   renderAll();
   if (navigator.onLine) {
     try {
@@ -2110,46 +2120,235 @@ function setAppLocked(locked) {
   });
 }
 
-function checkNameGate() {
-  const existing = (localStorage.getItem(NAME_KEY) || "").trim();
-  const gate = document.getElementById("name-gate");
-  if (!gate) return;
-  if (existing.length < 2) {
-    gate.classList.remove("hidden", "leaving");
-    setAppLocked(true);
-    const input = document.getElementById("name-gate-input");
-    if (input) setTimeout(() => input.focus(), 80);
-  } else {
-    gate.classList.add("hidden");
-    setAppLocked(false);
-  }
+function getCachedUser() {
+  try {
+    const u = JSON.parse(localStorage.getItem(USER_KEY) || "null");
+    if (u && u.id && u.username && u.display_name) return u;
+  } catch (_) {}
+  return null;
 }
 
-async function submitNameGate(event) {
-  event.preventDefault();
-  const input = document.getElementById("name-gate-input");
-  const errorEl = document.getElementById("name-gate-error");
-  const gate = document.getElementById("name-gate");
-  const name = (input.value || "").trim().replace(/\s+/g, " ");
-
-  if (name.length < 2) {
-    errorEl.textContent = "Please enter your real name (at least 2 characters).";
-    errorEl.classList.remove("hidden");
-    input.focus();
+function setCachedUser(user) {
+  if (!user) {
+    localStorage.removeItem(USER_KEY);
     return;
   }
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+  localStorage.setItem(NAME_KEY, user.display_name);
+  localStorage.setItem(MEMBER_ID_KEY, user.id);
+}
 
-  errorEl.classList.add("hidden");
-  localStorage.setItem(NAME_KEY, name);
-  renderAll();
+function setAuthMode(mode) {
+  const isRegister = mode === "register";
+  const loginTab = document.getElementById("auth-tab-login");
+  const regTab = document.getElementById("auth-tab-register");
+  const loginForm = document.getElementById("auth-login-form");
+  const regForm = document.getElementById("auth-register-form");
+  const loginErr = document.getElementById("auth-login-error");
+  const regErr = document.getElementById("auth-register-error");
+  if (!loginTab || !regTab || !loginForm || !regForm) return;
+
+  loginTab.classList.toggle("active", !isRegister);
+  loginTab.setAttribute("aria-selected", String(!isRegister));
+  regTab.classList.toggle("active", isRegister);
+  regTab.setAttribute("aria-selected", String(isRegister));
+  loginForm.classList.toggle("hidden", isRegister);
+  regForm.classList.toggle("hidden", !isRegister);
+  if (loginErr) loginErr.classList.add("hidden");
+  if (regErr) regErr.classList.add("hidden");
+}
+
+function showAuthGate(mode = "login") {
+  const gate = document.getElementById("name-gate");
+  if (!gate) return;
+  setAuthMode(mode);
+  gate.classList.remove("hidden", "leaving");
+  setAppLocked(true);
+  const focusId = mode === "register" ? "reg-name" : "login-username";
+  const input = document.getElementById(focusId);
+  if (input) setTimeout(() => input.focus(), 80);
+}
+
+function hideAuthGate(welcomeMsg = "") {
+  const gate = document.getElementById("name-gate");
+  if (!gate) return;
   gate.classList.add("leaving");
   setTimeout(() => {
     gate.classList.add("hidden");
     gate.classList.remove("leaving");
     setAppLocked(false);
-    toast(`Welcome, ${name}.`);
+    if (welcomeMsg) toast(welcomeMsg);
   }, 190);
-  persistMemberName(name);
+}
+
+async function checkNameGate() {
+  const cachedUser = getCachedUser();
+  if (cachedUser) {
+    const gate = document.getElementById("name-gate");
+    if (gate) gate.classList.add("hidden");
+    setAppLocked(false);
+  } else {
+    showAuthGate("login");
+  }
+
+  if (!navigator.onLine) return;
+  try {
+    const res = await fetch("/api/auth/me");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.authenticated && data.user) {
+      setCachedUser(data.user);
+      const gate = document.getElementById("name-gate");
+      if (gate) gate.classList.add("hidden");
+      setAppLocked(false);
+      renderAll();
+    } else if (!cachedUser) {
+      showAuthGate("login");
+    } else {
+      // Session expired on server; clear cached user so user can sign back in
+      setCachedUser(null);
+      localStorage.removeItem(NAME_KEY);
+      localStorage.removeItem(MEMBER_ID_KEY);
+      renderAll();
+      showAuthGate("login");
+    }
+  } catch (_) {}
+}
+
+async function handleAuthLogin(event) {
+  event.preventDefault();
+  const userInput = document.getElementById("login-username");
+  const passInput = document.getElementById("login-password");
+  const errorEl = document.getElementById("auth-login-error");
+  const btn = document.getElementById("auth-login-btn");
+
+  const username = (userInput.value || "").trim().toLowerCase();
+  const password = passInput.value || "";
+
+  if (!username || !password) {
+    errorEl.textContent = "Enter both username and password.";
+    errorEl.classList.remove("hidden");
+    return;
+  }
+  if (!navigator.onLine) {
+    errorEl.textContent = "You must be online to log in.";
+    errorEl.classList.remove("hidden");
+    return;
+  }
+
+  errorEl.classList.add("hidden");
+  btn.disabled = true;
+  btn.textContent = "Logging in...";
+  try {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.user) {
+      errorEl.textContent = data.error || "Login failed.";
+      errorEl.classList.remove("hidden");
+      return;
+    }
+    passInput.value = "";
+    setCachedUser(data.user);
+    renderAll();
+    hideAuthGate(`Welcome back, ${data.user.display_name}!`);
+    fetchLeaderboard(leaderboardQuizFilter);
+  } catch (_) {
+    errorEl.textContent = "Unable to reach server.";
+    errorEl.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Log In";
+  }
+}
+
+async function handleAuthRegister(event) {
+  event.preventDefault();
+  const nameInput = document.getElementById("reg-name");
+  const userInput = document.getElementById("reg-username");
+  const passInput = document.getElementById("reg-password");
+  const confirmInput = document.getElementById("reg-password-confirm");
+  const errorEl = document.getElementById("auth-register-error");
+  const btn = document.getElementById("auth-register-btn");
+
+  const display_name = (nameInput.value || "").trim().replace(/\s+/g, " ");
+  const username = (userInput.value || "").trim().toLowerCase();
+  const password = passInput.value || "";
+  const confirm = confirmInput.value || "";
+
+  if (display_name.length < 2) {
+    errorEl.textContent = "Please enter your real name (at least 2 characters).";
+    errorEl.classList.remove("hidden");
+    nameInput.focus();
+    return;
+  }
+  if (!/^[a-z0-9._-]{3,32}$/.test(username)) {
+    errorEl.textContent = "Username must be 3–32 chars (letters, numbers, ., _, -).";
+    errorEl.classList.remove("hidden");
+    userInput.focus();
+    return;
+  }
+  if (password.length < 6) {
+    errorEl.textContent = "Password must be at least 6 characters.";
+    errorEl.classList.remove("hidden");
+    passInput.focus();
+    return;
+  }
+  if (password !== confirm) {
+    errorEl.textContent = "Passwords do not match.";
+    errorEl.classList.remove("hidden");
+    confirmInput.focus();
+    return;
+  }
+  if (!navigator.onLine) {
+    errorEl.textContent = "You must be online to create an account.";
+    errorEl.classList.remove("hidden");
+    return;
+  }
+
+  errorEl.classList.add("hidden");
+  btn.disabled = true;
+  btn.textContent = "Creating account...";
+  try {
+    const res = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ display_name, username, password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.user) {
+      errorEl.textContent = data.error || "Registration failed.";
+      errorEl.classList.remove("hidden");
+      return;
+    }
+    passInput.value = "";
+    confirmInput.value = "";
+    setCachedUser(data.user);
+    renderAll();
+    hideAuthGate(`Welcome, ${data.user.display_name}!`);
+    fetchLeaderboard(leaderboardQuizFilter);
+  } catch (_) {
+    errorEl.textContent = "Unable to reach server.";
+    errorEl.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Create Account";
+  }
+}
+
+async function handleAuthLogout() {
+  try {
+    await fetch("/api/auth/logout", { method: "POST" });
+  } catch (_) {}
+  setCachedUser(null);
+  localStorage.removeItem(NAME_KEY);
+  localStorage.removeItem(MEMBER_ID_KEY);
+  renderAll();
+  showAuthGate("login");
+  toast("Logged out.");
 }
 
 function applyTheme(theme) {
@@ -2176,7 +2375,12 @@ function toggleTheme() {
 }
 
 function bindEvents() {
-  document.getElementById("name-gate-form").addEventListener("submit", submitNameGate);
+  document.querySelectorAll("[data-auth-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => setAuthMode(btn.dataset.authMode));
+  });
+  document.getElementById("auth-login-form").addEventListener("submit", handleAuthLogin);
+  document.getElementById("auth-register-form").addEventListener("submit", handleAuthRegister);
+  document.getElementById("logout-btn").addEventListener("click", handleAuthLogout);
   document.querySelectorAll("[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => showTab(btn.dataset.tab));
   });

@@ -24,17 +24,35 @@
         </div>
       </div>
 
-      <p class="gate-desc">Please enter your name before using the app. This will be displayed on your quiz scores and shared submissions.</p>
-
-      <div class="gate-notice" role="note">
-        <strong>It must be your real name.</strong>
+      <div class="auth-tabs" role="tablist" aria-label="Account access">
+        <button type="button" class="auth-tab-btn active" id="auth-tab-login" data-auth-mode="login" role="tab" aria-selected="true">Log In</button>
+        <button type="button" class="auth-tab-btn" id="auth-tab-register" data-auth-mode="register" role="tab" aria-selected="false">Register</button>
       </div>
 
-      <form id="name-gate-form" novalidate>
-        <label class="field-label" for="name-gate-input">Full Name</label>
-        <input id="name-gate-input" name="display_name" type="text" placeholder="e.g., Juan Dela Cruz" maxlength="80" autocomplete="name" required />
-        <div id="name-gate-error" class="field-error hidden" role="alert"></div>
-        <button type="submit" class="full-btn">Continue to Hub</button>
+      <form id="auth-login-form" novalidate>
+        <p class="gate-desc">Sign in with your block account to sync scores, quizzes, and live battles.</p>
+        <label class="field-label" for="login-username">Username</label>
+        <input id="login-username" name="username" type="text" placeholder="e.g., juan.dc" maxlength="32" autocomplete="username" required />
+        <label class="field-label" for="login-password">Password</label>
+        <input id="login-password" name="password" type="password" placeholder="Enter your password" maxlength="128" autocomplete="current-password" required />
+        <div id="auth-login-error" class="field-error hidden" role="alert"></div>
+        <button type="submit" id="auth-login-btn" class="full-btn">Log In</button>
+      </form>
+
+      <form id="auth-register-form" class="hidden" novalidate>
+        <div class="gate-notice" role="note">
+          <strong>It must be your real name.</strong>
+        </div>
+        <label class="field-label" for="reg-name">Full Name</label>
+        <input id="reg-name" name="display_name" type="text" placeholder="e.g., Juan Dela Cruz" maxlength="80" autocomplete="name" required />
+        <label class="field-label" for="reg-username">Username</label>
+        <input id="reg-username" name="username" type="text" placeholder="e.g., juan.dc (letters, numbers, ._ -)" maxlength="32" autocomplete="username" required />
+        <label class="field-label" for="reg-password">Password</label>
+        <input id="reg-password" name="password" type="password" placeholder="At least 6 characters" maxlength="128" autocomplete="new-password" required />
+        <label class="field-label" for="reg-password-confirm">Confirm Password</label>
+        <input id="reg-password-confirm" name="password_confirm" type="password" placeholder="Repeat your password" maxlength="128" autocomplete="new-password" required />
+        <div id="auth-register-error" class="field-error hidden" role="alert"></div>
+        <button type="submit" id="auth-register-btn" class="full-btn">Create Account</button>
       </form>
     </div>
   </div>
@@ -288,6 +306,7 @@
               <input id="member-name-input" placeholder="Your real name" maxlength="80" />
               <div class="meta" style="margin:6px 0 0;">It must be your real name.</div>
               <button type="button" id="save-name-btn" class="full-btn">Save Name</button>
+              <button type="button" id="logout-btn" class="secondary full-btn">Log Out</button>
             </div>
 
             <div class="card-surface">
