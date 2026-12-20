@@ -6,6 +6,7 @@ const MODULE_CACHE = "sd2b-modules-v1";
 
 const TAB_TITLES = {
   home: "Updates",
+  subjects: "Subjects",
   schedule: "Schedule",
   modules: "Modules",
   quizzes: "Quizzes",
@@ -54,6 +55,8 @@ let outbox = readJson(OUTBOX_KEY, { attempts: [], quizzes: [] });
 let draftQuestions = [];
 let activeQuiz = null;
 let currentFilter = "all";
+let selectedSubjectCode = null;
+let subjectSubTab = "all";
 let isSyncing = false;
 let toastTimer = null;
 let toastHideTimer = null;
@@ -350,7 +353,7 @@ async function syncNow(manual = false) {
 }
 
 function showTab(tab) {
-  ["home", "schedule", "modules", "quizzes", "profile"].forEach((t) => {
+  ["home", "subjects", "schedule", "modules", "quizzes", "profile"].forEach((t) => {
     const panel = document.getElementById(`tab-${t}`);
     const isTarget = t === tab;
     if (isTarget) {
@@ -368,10 +371,78 @@ function showTab(tab) {
   });
 
   const titleEl = document.getElementById("page-title");
-  if (titleEl) titleEl.textContent = TAB_TITLES[tab] || "SD - 2B";
+  if (titleEl) {
+    titleEl.textContent =
+      tab === "subjects" && selectedSubjectCode ? selectedSubjectCode : TAB_TITLES[tab] || "SD - 2B";
+  }
 
   if (tab === "profile") updatePushStatus();
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function getSubjectCode(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "General";
+  // Extract code like "IT 2206", "PE 4", "GEM" from "#673 - IT 2206 (Database Management System)"
+  const stripped = s.replace(/^#\d+\s*-\s*/i, "");
+  const m = stripped.match(/^([A-Za-z]{2,}\s*\d+[A-Za-z0-9]*)/);
+  if (m) return m[1].replace(/\s+/g, " ").toUpperCase();
+  const mWord = stripped.match(/^([A-Za-z]{2,})\b/);
+  if (mWord && mWord[1].toUpperCase() === "GEM") return "GEM";
+  return stripped.replace(/\s*\(.+\)\s*$/, "").trim() || "General";
+}
+
+function getSubjectName(raw) {
+  const s = String(raw || "").trim();
+  const m = s.match(/\((.+)\)\s*$/);
+  return m ? m[1].trim() : "";
+}
+
+function cleanTaskBody(raw) {
+  const lines = String(raw || "")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => {
+      if (!l) return false;
+      if (/^(Course\s+\d+|Instructor|Term|Deadline of Submission)\s*\|/i.test(l)) return false;
+      if (/^Links:?$/i.test(l)) return false;
+      return true;
+    });
+  return lines.join("\n");
+}
+
+function renderTaskCard(t, idx, compactSubject = false) {
+  const kind = String(t.kind || "task").toLowerCase();
+  const isAnn = kind === "announcement";
+  const code = getSubjectCode(t.course_code);
+  const metaBits = compactSubject ? [] : [code];
+  if (t.due_at) metaBits.push(`Due ${t.due_at}`);
+  else if (t.posted_at) metaBits.push(t.posted_at);
+
+  const href = safeHref(t.source_url);
+  const cleaned = cleanTaskBody(t.body);
+  const isLong = cleaned.length > 155 || cleaned.split("\n").length > 3;
+
+  return `<article class="card card-animate task-card" style="--i:${idx}">
+    <div class="card-top">
+      <div class="card-actions-inline">
+        <span class="pill ${isAnn ? "pill-ann" : "pill-task"}">${isAnn ? "Announcement" : "Task"}</span>
+        ${!compactSubject ? `<button type="button" class="subject-link-pill" data-open-subject="${escapeHtml(code)}">${escapeHtml(code)}</button>` : ""}
+      </div>
+      <div class="card-actions-inline">
+        ${href ? `<a class="inline-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}
+        ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="task" data-id="${escapeHtml(t.external_id)}">Delete</button>` : ""}
+      </div>
+    </div>
+    <h3>${escapeHtml(t.title)}</h3>
+    ${metaBits.length ? `<div class="meta">${escapeHtml(metaBits.join(" · "))}</div>` : ""}
+    ${
+      cleaned
+        ? `<div class="body-text ${isLong ? "clamped" : ""}">${linkifyText(cleaned)}</div>
+           ${isLong ? `<button type="button" class="read-more-btn" aria-expanded="false">Read more</button>` : ""}`
+        : ""
+    }
+  </article>`;
 }
 
 function renderTasks() {
@@ -392,28 +463,148 @@ function renderTasks() {
     return;
   }
 
-  el.innerHTML = tasks
-    .map((t, idx) => {
-      const kind = String(t.kind || "task").toLowerCase();
-      const isAnn = kind === "announcement";
-      const metaBits = [t.course_code || "General"];
-      if (t.due_at) metaBits.push(`Due ${t.due_at}`);
-      else if (t.posted_at) metaBits.push(t.posted_at);
-      const href = safeHref(t.source_url);
-      return `<article class="card card-animate" style="--i:${idx}">
-        <div class="card-top">
-          <span class="pill ${isAnn ? "pill-ann" : "pill-task"}">${isAnn ? "Announcement" : "Task"}</span>
-          <div class="card-actions-inline">
-            ${href ? `<a class="inline-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}
-            ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="task" data-id="${escapeHtml(t.external_id)}">Delete</button>` : ""}
-          </div>
-        </div>
-        <h3>${escapeHtml(t.title)}</h3>
-        <div class="meta">${escapeHtml(metaBits.join(" · "))}</div>
-        ${t.body ? `<div class="body-text">${linkifyText(t.body)}</div>` : ""}
-      </article>`;
-    })
-    .join("");
+  el.innerHTML = tasks.map((t, idx) => renderTaskCard(t, idx, false)).join("");
+}
+
+function buildSubjectsData() {
+  const map = new Map();
+  const ensure = (rawCode, rawName = "", prof = "") => {
+    const code = getSubjectCode(rawCode);
+    if (!map.has(code)) {
+      map.set(code, { code, name: "", professor: "", tasks: [], quizzes: [], modules: [], schedule: [] });
+    }
+    const entry = map.get(code);
+    const derivedName = rawName || getSubjectName(rawCode);
+    if (!entry.name && derivedName) entry.name = derivedName;
+    if (!entry.professor && prof) entry.professor = prof;
+    return entry;
+  };
+
+  (cache.schedule || []).forEach((s) => ensure(s.course_code, s.course_name, s.professor_name).schedule.push(s));
+  (cache.tasks || []).forEach((t) => ensure(t.course_code, "", "").tasks.push(t));
+  (cache.quizzes || []).forEach((q) => ensure(q.course_code, "", "").quizzes.push(q));
+  (cache.modules || []).forEach((m) => ensure(m.course_code, "", "").modules.push(m));
+
+  return [...map.values()].sort((a, b) => a.code.localeCompare(b.code));
+}
+
+function openSubject(code, subTab = "all") {
+  selectedSubjectCode = code;
+  subjectSubTab = subTab;
+  showTab("subjects");
+  renderSubjects();
+}
+
+function renderSubjects() {
+  const subjects = buildSubjectsData();
+  const indexEl = document.getElementById("subjects-index");
+  const detailEl = document.getElementById("subject-detail");
+  const countEl = document.getElementById("subjects-count");
+  if (!indexEl || !detailEl) return;
+
+  if (countEl) countEl.textContent = `${subjects.length} subject${subjects.length === 1 ? "" : "s"}`;
+
+  if (!selectedSubjectCode) {
+    indexEl.classList.remove("hidden");
+    detailEl.classList.add("hidden");
+    detailEl.innerHTML = "";
+    const grid = document.getElementById("subjects-grid");
+    grid.innerHTML = subjects.length
+      ? subjects
+          .map((s, idx) => {
+            const taskCount = s.tasks.filter((t) => String(t.kind || "").toLowerCase() !== "announcement").length;
+            const annCount = s.tasks.length - taskCount;
+            return `<button type="button" class="card card-animate subject-card" style="--i:${idx}" data-open-subject="${escapeHtml(s.code)}">
+              <div class="subject-card-top">
+                <span class="subject-code">${escapeHtml(s.code)}</span>
+                <span class="subject-arrow" aria-hidden="true">→</span>
+              </div>
+              <div class="subject-name">${escapeHtml(s.name || "Class Subject")}</div>
+              ${s.professor ? `<div class="meta" style="margin:0 0 10px;">${escapeHtml(s.professor)}</div>` : ""}
+              <div class="subject-stats">
+                <span class="pill pill-task">${taskCount} Task${taskCount === 1 ? "" : "s"}</span>
+                <span class="pill pill-task">${annCount} Ann</span>
+                <span class="pill ${s.quizzes.length ? "pill-ann" : "pill-task"}">${s.quizzes.length} Quiz${s.quizzes.length === 1 ? "" : "zes"}</span>
+                ${s.modules.length ? `<span class="pill pill-task">${s.modules.length} File${s.modules.length === 1 ? "" : "s"}</span>` : ""}
+              </div>
+            </button>`;
+          })
+          .join("")
+      : `<div class="empty-state">No subjects found yet.</div>`;
+    return;
+  }
+
+  const subj = subjects.find((s) => s.code === selectedSubjectCode);
+  if (!subj) {
+    selectedSubjectCode = null;
+    renderSubjects();
+    return;
+  }
+
+  indexEl.classList.add("hidden");
+  detailEl.classList.remove("hidden");
+
+  const showTasks = subjectSubTab === "all" || subjectSubTab === "updates";
+  const showQuizzes = subjectSubTab === "all" || subjectSubTab === "quizzes";
+  const showModules = subjectSubTab === "all" || subjectSubTab === "modules";
+
+  const tasksHtml = subj.tasks.length
+    ? `<div class="grid-updates">${subj.tasks.map((t, i) => renderTaskCard(t, i, true)).join("")}</div>`
+    : `<div class="empty-state">No tasks or announcements for ${escapeHtml(subj.code)} yet.</div>`;
+
+  const quizzesHtml = subj.quizzes.length
+    ? `<div class="grid-quizzes">${subj.quizzes
+        .map((q, idx) => {
+          const count = (q.questions || []).length;
+          const author = q.source === "bot" ? "2Byte Quiz Bank" : q.created_by || "Classmate";
+          return `<article class="card card-animate" style="--i:${idx}">
+            <div class="card-top">
+              <span class="pill ${q.source === "bot" ? "pill-ann" : "pill-task"}">${escapeHtml(author)}</span>
+              <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
+            </div>
+            <h3>${escapeHtml(q.title)}</h3>
+            <button type="button" class="start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}">Start Quiz</button>
+          </article>`;
+        })
+        .join("")}</div>`
+    : `<div class="empty-state">No quizzes for ${escapeHtml(subj.code)} yet.</div>`;
+
+  const modulesHtml = subj.modules.length
+    ? `<div class="grid-modules">${subj.modules
+        .map((m, idx) => {
+          const href = `/modules/${encodeURIComponent(m.file_name)}`;
+          const isCached = cachedModuleUrls.has(href);
+          return `<article class="card card-animate" style="--i:${idx}">
+            <div class="card-top">
+              <span class="pill ${isCached ? "pill-ann" : "pill-task"}">${isCached ? "Offline Ready" : "Online"}</span>
+            </div>
+            <h3>${escapeHtml(m.title)}</h3>
+            <a class="link-btn" href="${escapeHtml(href)}" download>Download / Open</a>
+          </article>`;
+        })
+        .join("")}</div>`
+    : `<div class="empty-state">No modules uploaded for ${escapeHtml(subj.code)} yet.</div>`;
+
+  detailEl.innerHTML = `
+    <div class="subject-hero card-surface">
+      <button type="button" id="back-to-subjects-btn" class="secondary back-btn">← All Subjects</button>
+      <h2 class="subject-hero-title">${escapeHtml(subj.code)}${subj.name ? ` — ${escapeHtml(subj.name)}` : ""}</h2>
+      <div class="meta" style="margin:0;">${escapeHtml(
+        [subj.professor, `${subj.tasks.length} updates`, `${subj.quizzes.length} quizzes`, `${subj.modules.length} files`]
+          .filter(Boolean)
+          .join(" · ")
+      )}</div>
+      <div class="chips" style="margin-top:12px;">
+        <button type="button" class="chip ${subjectSubTab === "all" ? "active" : ""}" data-subj-tab="all">All</button>
+        <button type="button" class="chip ${subjectSubTab === "updates" ? "active" : ""}" data-subj-tab="updates">Tasks & Ann (${subj.tasks.length})</button>
+        <button type="button" class="chip ${subjectSubTab === "quizzes" ? "active" : ""}" data-subj-tab="quizzes">Quizzes (${subj.quizzes.length})</button>
+        <button type="button" class="chip ${subjectSubTab === "modules" ? "active" : ""}" data-subj-tab="modules">Files (${subj.modules.length})</button>
+      </div>
+    </div>
+    ${showTasks ? `<div class="subj-section"><h3 class="section-title">Tasks & Announcements</h3>${tasksHtml}</div>` : ""}
+    ${showQuizzes ? `<div class="subj-section"><h3 class="section-title">Quizzes</h3>${quizzesHtml}</div>` : ""}
+    ${showModules ? `<div class="subj-section"><h3 class="section-title">Modules & Files</h3>${modulesHtml}</div>` : ""}
+  `;
 }
 
 function renderSchedule() {
@@ -599,6 +790,7 @@ async function triggerInstall() {
 
 function renderAll() {
   renderTasks();
+  renderSubjects();
   renderSchedule();
   renderModules();
   renderQuizzes();
@@ -1113,8 +1305,49 @@ function bindEvents() {
   document.getElementById("admin-logout-btn").addEventListener("click", handleAdminLogout);
 
   document.addEventListener("click", (e) => {
-    const btn = e.target.closest(".admin-delete-btn");
-    if (btn) handleAdminDelete(btn.dataset.adminDelete, btn.dataset.id);
+    const delBtn = e.target.closest(".admin-delete-btn");
+    if (delBtn) {
+      handleAdminDelete(delBtn.dataset.adminDelete, delBtn.dataset.id);
+      return;
+    }
+
+    const moreBtn = e.target.closest(".read-more-btn");
+    if (moreBtn) {
+      const body = moreBtn.previousElementSibling;
+      if (body && body.classList.contains("body-text")) {
+        const expanded = !body.classList.toggle("clamped");
+        moreBtn.textContent = expanded ? "Show less" : "Read more";
+        moreBtn.setAttribute("aria-expanded", String(expanded));
+      }
+      return;
+    }
+
+    const openSubj = e.target.closest("[data-open-subject]");
+    if (openSubj) {
+      openSubject(openSubj.dataset.openSubject);
+      return;
+    }
+
+    if (e.target.closest("#back-to-subjects-btn")) {
+      selectedSubjectCode = null;
+      showTab("subjects");
+      renderSubjects();
+      return;
+    }
+
+    const subjTabBtn = e.target.closest("[data-subj-tab]");
+    if (subjTabBtn) {
+      subjectSubTab = subjTabBtn.dataset.subjTab;
+      renderSubjects();
+      return;
+    }
+
+    // Allow starting quizzes directly from a Subject Detail Page
+    const subjQuizBtn = e.target.closest("#subject-detail .start-quiz-btn");
+    if (subjQuizBtn) {
+      showTab("quizzes");
+      startQuiz(subjQuizBtn.dataset.quizId);
+    }
   });
 
   document.getElementById("quizzes-list").addEventListener("click", (e) => {

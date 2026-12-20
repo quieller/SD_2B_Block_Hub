@@ -51,6 +51,10 @@
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
           <span>Updates</span>
         </button>
+        <button type="button" class="nav-btn" data-tab="subjects">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg>
+          <span>Subjects</span>
+        </button>
         <button type="button" class="nav-btn" data-tab="schedule">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/></svg>
           <span>Schedule</span>
@@ -115,6 +119,17 @@
             </div>
           </div>
           <div id="tasks-list" class="grid-updates"></div>
+        </section>
+
+        <section id="tab-subjects" class="tab-panel hidden">
+          <div id="subjects-index">
+            <div class="section-header-row">
+              <h2 class="section-title">Your Subjects</h2>
+              <span id="subjects-count" class="meta count-label"></span>
+            </div>
+            <div id="subjects-grid" class="grid-subjects"></div>
+          </div>
+          <div id="subject-detail" class="hidden"></div>
         </section>
 
         <section id="tab-schedule" class="tab-panel hidden">
@@ -254,6 +269,10 @@
     <button type="button" id="nav-home" class="active" data-tab="home">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
       <span>Home</span>
+    </button>
+    <button type="button" id="nav-subjects" data-tab="subjects">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg>
+      <span>Subjects</span>
     </button>
     <button type="button" id="nav-schedule" data-tab="schedule">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/></svg>
