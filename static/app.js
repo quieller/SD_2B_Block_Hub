@@ -405,19 +405,22 @@ function showTab(tab) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function isGemCourse(raw) {
+function isHiddenCourse(raw) {
   const s = String(raw || "").trim().replace(/^#\d+\s*-\s*/i, "");
-  return /^GEM\b/i.test(s);
+  return /^(GEM|PE|PATHFIT)\b/i.test(s);
 }
 
 function getSubjectCode(raw) {
   const s = String(raw || "").trim();
   if (!s) return "General";
-  // Extract code like "IT 2206", "PE 4" from "#673 - IT 2206 (Database Management System)"
+  // Extract & normalize code like "IT 2206", "IT-2211 (INTEG)" -> "IT 2211", "HCI" -> "IT 2210"
   const stripped = s.replace(/^#\d+\s*-\s*/i, "");
-  const m = stripped.match(/^([A-Za-z]{2,}\s*\d+[A-Za-z0-9]*)/);
-  if (m) return m[1].replace(/\s+/g, " ").toUpperCase();
-  return stripped.replace(/\s*\(.+\)\s*$/, "").trim() || "General";
+  const base = stripped.replace(/\s*\(.+\)\s*$/, "").trim();
+  const m = base.match(/^([A-Za-z]{2,})[-\s]*(\d+[A-Za-z0-9]*)/);
+  const code = m ? `${m[1].toUpperCase()} ${m[2].toUpperCase()}` : (base.toUpperCase() || "General");
+  if (/^(HCI|PC 2211|IT 2210)\b/i.test(code)) return "IT 2210";
+  if (/^(INTEG|IT 2211)\b/i.test(code) || /\bINTEG\b/i.test(stripped)) return "IT 2211";
+  return code;
 }
 
 function getSubjectName(raw) {
@@ -475,7 +478,7 @@ function renderTaskCard(t, idx, compactSubject = false) {
 
 function renderTasks() {
   const tasks = (cache.tasks || []).filter((t) => {
-    if (isGemCourse(t.course_code)) return false;
+    if (isHiddenCourse(t.course_code)) return false;
     if (currentFilter === "all") return true;
     const kind = String(t.kind || "task").toLowerCase();
     return currentFilter === "announcement" ? kind === "announcement" : kind !== "announcement";
@@ -498,9 +501,9 @@ function renderTasks() {
 function buildSubjectsData() {
   const map = new Map();
   const ensure = (rawCode, rawName = "", prof = "") => {
-    if (isGemCourse(rawCode)) return null;
+    if (isHiddenCourse(rawCode)) return null;
     const code = getSubjectCode(rawCode);
-    if (isGemCourse(code)) return null;
+    if (isHiddenCourse(code)) return null;
     if (!map.has(code)) {
       map.set(code, { code, name: "", professor: "", tasks: [], quizzes: [], modules: [], schedule: [] });
     }
@@ -639,7 +642,7 @@ function renderSubjects() {
 }
 
 function renderSchedule() {
-  const list = (cache.schedule || []).filter((s) => !isGemCourse(s.course_code));
+  const list = (cache.schedule || []).filter((s) => !isHiddenCourse(s.course_code));
   const el = document.getElementById("schedule-list");
   if (!list.length) {
     el.innerHTML = `<div class="empty-state">No schedule synced yet.</div>`;
@@ -688,7 +691,7 @@ function renderSchedule() {
 }
 
 function renderModules() {
-  const modules = (cache.modules || []).filter((m) => !isGemCourse(m.course_code));
+  const modules = (cache.modules || []).filter((m) => !isHiddenCourse(m.course_code));
   const countEl = document.getElementById("modules-count");
   if (countEl) countEl.textContent = `${modules.length} file${modules.length === 1 ? "" : "s"}`;
 
@@ -755,7 +758,12 @@ function renderQuizStageCard(q, idx, showCourse = true) {
 }
 
 function getAvailableQuizzes() {
-  return (cache.quizzes || []).filter((q) => !isGemCourse(q.course_code));
+  return (cache.quizzes || []).filter((q) => !isHiddenCourse(q.course_code));
+}
+
+function getQuizFolderCode(raw) {
+  const code = getSubjectCode(raw);
+  return code === "General" ? "SD-2B" : code;
 }
 
 function updateArenaQuizPickerTrigger() {
@@ -782,7 +790,7 @@ function updateArenaQuizPickerTrigger() {
     selected = quizzes[0];
     hiddenInput.value = selected.id;
   }
-  const course = String(selected.course_code || "SD-2B").trim() || "SD-2B";
+  const course = getQuizFolderCode(selected.course_code);
   const qCount = (selected.questions || []).length;
   const parsed = parseQuizModule(selected.title);
   if (badgeEl) {
@@ -802,7 +810,7 @@ function renderArenaQuizPickerModal() {
   if (!chipsEl || !optionsEl || !hiddenInput) return;
 
   const quizzes = getAvailableQuizzes();
-  const courses = [...new Set(quizzes.map((q) => String(q.course_code || "SD-2B").trim() || "SD-2B"))].sort((a, b) =>
+  const courses = [...new Set(quizzes.map((q) => getQuizFolderCode(q.course_code)))].sort((a, b) =>
     a.localeCompare(b)
   );
   if (arenaPickerCourse !== "ALL" && !courses.includes(arenaPickerCourse)) arenaPickerCourse = "ALL";
@@ -817,7 +825,7 @@ function renderArenaQuizPickerModal() {
 
   const query = arenaPickerQuery.trim().toLowerCase();
   const filtered = quizzes.filter((q) => {
-    const course = String(q.course_code || "SD-2B").trim() || "SD-2B";
+    const course = getQuizFolderCode(q.course_code);
     if (arenaPickerCourse !== "ALL" && course !== arenaPickerCourse) return false;
     if (!query) return true;
     return `${course} ${q.title}`.toLowerCase().includes(query);
@@ -830,7 +838,7 @@ function renderArenaQuizPickerModal() {
 
   optionsEl.innerHTML = filtered
     .map((q) => {
-      const course = String(q.course_code || "SD-2B").trim() || "SD-2B";
+      const course = getQuizFolderCode(q.course_code);
       const parsed = parseQuizModule(q.title);
       const qCount = (q.questions || []).length;
       const isSelected = hiddenInput.value === q.id;
@@ -898,7 +906,7 @@ function renderQuizzes() {
   // File-browser style folders: Root (Courses) -> Modules -> Quizzes
   const courseMap = new Map();
   for (const q of quizzes) {
-    const course = String(q.course_code || "SD-2B").trim() || "SD-2B";
+    const course = getQuizFolderCode(q.course_code);
     if (!courseMap.has(course)) courseMap.set(course, []);
     courseMap.get(course).push(q);
   }

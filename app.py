@@ -1149,9 +1149,23 @@ def admin_delete_module(module_id):
     return jsonify({"status": "deleted"})
 
 
-def is_gem_course(course_code):
+def is_hidden_course(course_code):
     s = re.sub(r"^#\d+\s*-\s*", "", str(course_code or "").strip(), flags=re.IGNORECASE)
-    return bool(re.match(r"^GEM\b", s, flags=re.IGNORECASE))
+    return bool(re.match(r"^(GEM|PE|PATHFIT)\b", s, flags=re.IGNORECASE))
+
+
+def normalize_course_code(course_code):
+    raw = re.sub(r"^#\d+\s*-\s*", "", str(course_code or "").strip(), flags=re.IGNORECASE)
+    if not raw:
+        return "SD-2B"
+    base = re.sub(r"\s*\(.+\)\s*$", "", raw).strip()
+    m = re.match(r"^([A-Za-z]{2,})[-\s]*(\d+[A-Za-z0-9]*)", base)
+    code = f"{m.group(1).upper()} {m.group(2).upper()}" if m else base.upper()
+    if re.match(r"^(HCI|PC 2211|IT 2210)\b", code):
+        return "IT 2210"
+    if re.match(r"^(INTEG|IT 2211)\b", code) or "INTEG" in raw.upper():
+        return "IT 2211"
+    return code
 
 
 @app.route("/api/admin/quizzes/<quiz_id>", methods=["DELETE"])
@@ -1178,10 +1192,9 @@ def admin_delete_quiz_folder():
     if not course_code:
         return jsonify({"error": "Course folder is required."}), 400
     with get_db() as conn:
-        rows = conn.execute(
-            "SELECT id, title FROM quizzes WHERE COALESCE(NULLIF(TRIM(course_code), ''), 'SD-2B') = ?",
-            (course_code,),
-        ).fetchall()
+        target_code = normalize_course_code(course_code)
+        rows = conn.execute("SELECT id, title, course_code FROM quizzes").fetchall()
+        rows = [r for r in rows if normalize_course_code(r["course_code"]) == target_code]
         if module_prefix:
             pattern = re.compile(rf"^{re.escape(module_prefix)}\s*[·\-:]", re.IGNORECASE)
             quiz_ids = [r["id"] for r in rows if pattern.match(str(r["title"] or "").strip())]
@@ -1273,7 +1286,7 @@ def sync_pull():
             for r in conn.execute(
                 "SELECT * FROM tasks ORDER BY updated_at DESC"
             ).fetchall()
-            if not is_gem_course(r["course_code"])
+            if not is_hidden_course(r["course_code"])
         ]
         tasks = [dict(r) for r in task_rows]
         course_names = extract_course_names(task_rows)
@@ -1283,7 +1296,7 @@ def sync_pull():
         ).fetchall()
         schedule = []
         for r in schedule_rows:
-            if is_gem_course(r["course_code"]):
+            if is_hidden_course(r["course_code"]):
                 continue
             item = dict(r)
             if not item.get("course_name"):
@@ -1304,23 +1317,25 @@ def sync_pull():
         for r in conn.execute(
             "SELECT * FROM modules ORDER BY updated_at DESC"
         ).fetchall():
-            if is_gem_course(r["course_code"]):
+            if is_hidden_course(r["course_code"]):
                 continue
             m = dict(r)
             file_path = MODULES_DIR / m["file_name"]
             m["size_bytes"] = file_path.stat().st_size if file_path.exists() else None
             modules.append(m)
 
-        quizzes_raw = [
-            dict(r)
-            for r in conn.execute("""
+        quizzes_raw = []
+        for r in conn.execute("""
                 SELECT * FROM quizzes
                 ORDER BY CASE WHEN source = 'bot' THEN 1 ELSE 0 END ASC,
                          course_code ASC,
                          id ASC
-                """).fetchall()
-            if not is_gem_course(r["course_code"])
-        ]
+                """).fetchall():
+            if is_hidden_course(r["course_code"]):
+                continue
+            q = dict(r)
+            q["course_code"] = normalize_course_code(q.get("course_code"))
+            quizzes_raw.append(q)
         quizzes = []
         for q in quizzes_raw:
             qs = conn.execute(
