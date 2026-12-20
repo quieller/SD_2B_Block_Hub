@@ -2,6 +2,7 @@ const STATE_KEY = "sd2b_data_v2";
 const OUTBOX_KEY = "sd2b_outbox_v2";
 const NAME_KEY = "sd2b_name";
 const MEMBER_ID_KEY = "sd2b_member_id";
+const THEME_KEY = "sd2b_theme";
 const MODULE_CACHE = "sd2b-modules-v1";
 
 const TAB_TITLES = {
@@ -1912,6 +1913,29 @@ async function submitNameGate(event) {
   persistMemberName(name);
 }
 
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+  localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
+  const icon = document.getElementById("theme-icon");
+  if (icon) icon.textContent = isDark ? "☀️" : "🌙";
+  const btn = document.getElementById("profile-theme-btn");
+  if (btn) btn.textContent = isDark ? "Switch to Light Mode" : "Switch to Dark Mode";
+  const status = document.getElementById("theme-status");
+  if (status) status.textContent = isDark ? "Dark mode is active." : "Light mode is active.";
+}
+
+function initTheme() {
+  const saved = localStorage.getItem(THEME_KEY);
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  applyTheme(saved || (prefersDark ? "dark" : "light"));
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  applyTheme(current === "dark" ? "light" : "dark");
+}
+
 function bindEvents() {
   document.getElementById("name-gate-form").addEventListener("submit", submitNameGate);
   document.querySelectorAll("[data-tab]").forEach((btn) => {
@@ -1932,6 +1956,8 @@ function bindEvents() {
   document.getElementById("add-question-btn").addEventListener("click", addDraftQuestion);
   document.getElementById("save-quiz-btn").addEventListener("click", saveQuizBuilder);
   document.getElementById("save-name-btn").addEventListener("click", saveName);
+  document.getElementById("theme-toggle-btn").addEventListener("click", toggleTheme);
+  document.getElementById("profile-theme-btn").addEventListener("click", toggleTheme);
   document.getElementById("enable-push-btn").addEventListener("click", enablePush);
   document.getElementById("install-app-btn").addEventListener("click", triggerInstall);
   document.getElementById("profile-install-btn").addEventListener("click", triggerInstall);
@@ -2057,6 +2083,7 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch((err) => console.warn("SW register failed:", err));
 }
 
+initTheme();
 bindEvents();
 checkNameGate();
 refreshCachedModuleSet().then(() => {

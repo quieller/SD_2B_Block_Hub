@@ -92,6 +92,9 @@
           <span id="last-synced" class="meta header-meta"></span>
         </div>
         <div class="header-actions">
+          <button type="button" id="theme-toggle-btn" class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode">
+            <span id="theme-icon" aria-hidden="true">🌙</span>
+          </button>
           <button type="button" id="install-app-btn" class="secondary header-install-btn hidden" title="Install app">
             <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
             <span>Install</span>
@@ -278,6 +281,14 @@
               <input id="member-name-input" placeholder="Your real name" maxlength="80" />
               <div class="meta" style="margin:6px 0 0;">It must be your real name.</div>
               <button type="button" id="save-name-btn" class="full-btn">Save Name</button>
+            </div>
+
+            <div class="card-surface">
+              <div class="panel-heading">
+                <h2>Appearance</h2>
+                <p id="theme-status" class="meta">Switch between Light and Dark mode.</p>
+              </div>
+              <button type="button" id="profile-theme-btn" class="secondary full-btn">Toggle Dark Mode</button>
             </div>
 
             <div class="card-surface">
