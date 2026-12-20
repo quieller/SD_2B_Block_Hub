@@ -144,19 +144,6 @@
 
         <section id="tab-modules" class="tab-panel hidden">
           <div class="modules-layout">
-            <div class="card-surface upload-panel">
-              <div class="panel-heading">
-                <h2>Upload Module</h2>
-                <p class="meta">Share lecture notes, PDFs, or slides (max 25 MB).</p>
-              </div>
-              <label class="field-label" for="module-title">Title</label>
-              <input id="module-title" placeholder="e.g., Week 5 Lecture Notes" maxlength="140" />
-              <label class="field-label" for="module-course">Course</label>
-              <input id="module-course" placeholder="e.g., IT 2206" maxlength="40" />
-              <label class="field-label" for="module-file">File</label>
-              <input id="module-file" type="file" />
-              <button type="button" id="upload-btn" class="full-btn">Upload Module</button>
-            </div>
             <div>
               <div class="section-header-row">
                 <h2 class="section-title">Library</h2>
@@ -194,8 +181,16 @@
             </div>
             <div class="arena-hub-grid">
               <div class="arena-box">
-                <label class="field-label" for="arena-quiz-select" style="margin-top:0;">Host a Match</label>
-                <select id="arena-quiz-select"></select>
+                <label class="field-label" for="arena-quiz-picker-btn" style="margin-top:0;">Host a Match</label>
+                <input type="hidden" id="arena-quiz-select" value="" />
+                <button type="button" id="arena-quiz-picker-btn" class="quiz-picker-trigger" aria-haspopup="dialog" aria-expanded="false">
+                  <div class="quiz-picker-copy">
+                    <span id="arena-quiz-picker-badge" class="pill pill-ann quiz-picker-badge hidden"></span>
+                    <span id="arena-quiz-picker-title" class="quiz-picker-title">Choose a quiz…</span>
+                    <span id="arena-quiz-picker-meta" class="meta quiz-picker-meta"></span>
+                  </div>
+                  <span class="quiz-picker-chevron" aria-hidden="true">▾</span>
+                </button>
                 <button type="button" id="arena-create-btn" class="game-btn game-btn-mint full-btn">Create Room</button>
               </div>
               <div class="arena-box">
@@ -371,6 +366,24 @@
       <span>Me</span>
     </button>
   </nav>
+
+  <div id="arena-quiz-modal" class="quiz-picker-modal hidden" role="dialog" aria-modal="true" aria-labelledby="arena-quiz-modal-title">
+    <div class="quiz-picker-backdrop" data-close-quiz-picker="true"></div>
+    <div class="quiz-picker-sheet card-surface">
+      <div class="quiz-picker-sheet-head">
+        <div>
+          <span class="game-tag">HOST MATCH</span>
+          <h2 id="arena-quiz-modal-title" class="arena-title" style="margin-top:4px;">Choose a Quiz</h2>
+        </div>
+        <button type="button" id="arena-quiz-modal-close" class="icon-btn quiz-picker-close" aria-label="Close quiz picker">✕</button>
+      </div>
+      <div class="quiz-picker-search-wrap">
+        <input id="arena-quiz-search" type="search" placeholder="Search quizzes or subjects..." autocomplete="off" />
+      </div>
+      <div id="arena-quiz-chips" class="chips quiz-picker-chips" role="tablist" aria-label="Filter quizzes by subject"></div>
+      <div id="arena-quiz-options" class="quiz-picker-options" role="listbox" aria-label="Available quizzes"></div>
+    </div>
+  </div>
 
   <div id="arena-stage" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Live Quiz Arena"></div>
   <div id="quiz-runner" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Quiz Runner"></div>

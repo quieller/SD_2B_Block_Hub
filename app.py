@@ -1149,6 +1149,11 @@ def admin_delete_module(module_id):
     return jsonify({"status": "deleted"})
 
 
+def is_gem_course(course_code):
+    s = re.sub(r"^#\d+\s*-\s*", "", str(course_code or "").strip(), flags=re.IGNORECASE)
+    return bool(re.match(r"^GEM\b", s, flags=re.IGNORECASE))
+
+
 @app.route("/api/admin/quizzes/<quiz_id>", methods=["DELETE"])
 def admin_delete_quiz(quiz_id):
     denied = require_admin()
@@ -1162,35 +1167,33 @@ def admin_delete_quiz(quiz_id):
     return jsonify({"status": "deleted"})
 
 
-@app.route("/api/modules/upload", methods=["POST"])
-def upload_module():
-    f = request.files.get("file")
-    if not f or not f.filename:
-        return jsonify({"error": "No file selected"}), 400
-    safe_name = sanitize_filename(f.filename)
-    mod_id = str(uuid.uuid4())
-    stored_name = f"{mod_id[:8]}_{safe_name}"
-    target = MODULES_DIR / stored_name
-    f.save(target)
-
-    title = (request.form.get("title") or safe_name).strip()
-    course_code = (request.form.get("course_code") or "SD-2B").strip()
-    ts = now_iso()
+@app.route("/api/admin/quiz-folders", methods=["DELETE"])
+def admin_delete_quiz_folder():
+    denied = require_admin()
+    if denied:
+        return denied
+    data = get_json_body()
+    course_code = str(data.get("course_code") or "").strip()
+    module_prefix = str(data.get("module_prefix") or "").strip().upper()
+    if not course_code:
+        return jsonify({"error": "Course folder is required."}), 400
     with get_db() as conn:
-        conn.execute(
-            "INSERT INTO modules (id, course_code, title, file_name, version, updated_at) VALUES (?, ?, ?, ?, 1, ?)",
-            (mod_id, course_code, title, stored_name, ts),
-        )
-    send_push_to_all("New Module", f"{course_code}: {title}", "/")
-    return jsonify(
-        {
-            "id": mod_id,
-            "file_name": stored_name,
-            "title": title,
-            "course_code": course_code,
-            "size_bytes": target.stat().st_size if target.exists() else 0,
-        }
-    )
+        rows = conn.execute(
+            "SELECT id, title FROM quizzes WHERE COALESCE(NULLIF(TRIM(course_code), ''), 'SD-2B') = ?",
+            (course_code,),
+        ).fetchall()
+        if module_prefix:
+            pattern = re.compile(rf"^{re.escape(module_prefix)}\s*[·\-:]", re.IGNORECASE)
+            quiz_ids = [r["id"] for r in rows if pattern.match(str(r["title"] or "").strip())]
+        else:
+            quiz_ids = [r["id"] for r in rows]
+        if not quiz_ids:
+            return jsonify({"error": "Quiz folder not found."}), 404
+        placeholders = ",".join("?" for _ in quiz_ids)
+        conn.execute(f"DELETE FROM attempts WHERE quiz_id IN ({placeholders})", quiz_ids)
+        conn.execute(f"DELETE FROM questions WHERE quiz_id IN ({placeholders})", quiz_ids)
+        conn.execute(f"DELETE FROM quizzes WHERE id IN ({placeholders})", quiz_ids)
+    return jsonify({"status": "deleted", "deleted_count": len(quiz_ids)})
 
 
 @app.route("/api/push/vapid-key")
@@ -1265,9 +1268,13 @@ def register_member():
 @app.route("/api/sync", methods=["GET"])
 def sync_pull():
     with get_db() as conn:
-        task_rows = conn.execute(
-            "SELECT * FROM tasks ORDER BY updated_at DESC"
-        ).fetchall()
+        task_rows = [
+            r
+            for r in conn.execute(
+                "SELECT * FROM tasks ORDER BY updated_at DESC"
+            ).fetchall()
+            if not is_gem_course(r["course_code"])
+        ]
         tasks = [dict(r) for r in task_rows]
         course_names = extract_course_names(task_rows)
 
@@ -1276,6 +1283,8 @@ def sync_pull():
         ).fetchall()
         schedule = []
         for r in schedule_rows:
+            if is_gem_course(r["course_code"]):
+                continue
             item = dict(r)
             if not item.get("course_name"):
                 norm_code = (
@@ -1295,17 +1304,23 @@ def sync_pull():
         for r in conn.execute(
             "SELECT * FROM modules ORDER BY updated_at DESC"
         ).fetchall():
+            if is_gem_course(r["course_code"]):
+                continue
             m = dict(r)
             file_path = MODULES_DIR / m["file_name"]
             m["size_bytes"] = file_path.stat().st_size if file_path.exists() else None
             modules.append(m)
 
-        quizzes_raw = [dict(r) for r in conn.execute("""
+        quizzes_raw = [
+            dict(r)
+            for r in conn.execute("""
                 SELECT * FROM quizzes
                 ORDER BY CASE WHEN source = 'bot' THEN 1 ELSE 0 END ASC,
                          course_code ASC,
                          id ASC
-                """).fetchall()]
+                """).fetchall()
+            if not is_gem_course(r["course_code"])
+        ]
         quizzes = []
         for q in quizzes_raw:
             qs = conn.execute(
