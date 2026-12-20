@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.local
+
+# Runtime / local data (stored on Railway volume at /data)
+block.db
+block.db-journal
+block.db-wal
+block.db-shm
+modules_store/
+vapid_keys.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

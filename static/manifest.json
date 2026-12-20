@@ -1,0 +1,23 @@
+{
+  "name": "SD - 2B Block Hub",
+  "short_name": "SD-2B Hub",
+  "description": "Offline-first updates, schedule, modules, and quizzes for SD - 2B.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#111111",
+  "icons": [
+    {
+      "src": "/static/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
