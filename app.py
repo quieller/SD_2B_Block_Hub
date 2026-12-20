@@ -136,7 +136,9 @@ def parse_task_metadata(ext_id, kind, title, course_code, source_url="", posted_
 def extract_course_names(task_rows):
     """Build a mapping like {'IT 2206': 'Database Management System'} from scraped course labels."""
     names = {}
-    pattern = re.compile(r"(?:#\d+\s*-\s*)?([A-Za-z]{2,}\s*\d*[A-Za-z0-9]*)\s*\((.+)\)\s*$")
+    pattern = re.compile(
+        r"(?:#\d+\s*-\s*)?([A-Za-z]{2,}\s*\d*[A-Za-z0-9]*)\s*\((.+)\)\s*$"
+    )
     for row in task_rows:
         label = (row["course_code"] or "").strip()
         m = pattern.match(label)
@@ -185,7 +187,11 @@ def load_or_create_vapid():
 
 
 VAPID_KEYS = load_or_create_vapid()
-app.secret_key = os.environ.get("SECRET_KEY") or VAPID_KEYS.get("public_key") or secrets.token_hex(32)
+app.secret_key = (
+    os.environ.get("SECRET_KEY")
+    or VAPID_KEYS.get("public_key")
+    or secrets.token_hex(32)
+)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
@@ -200,11 +206,32 @@ def require_admin():
     return None
 
 
+def _file_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _delete_seeded_quiz_ids(conn, quiz_ids):
+    if not quiz_ids:
+        return
+    placeholders = ",".join("?" for _ in quiz_ids)
+    conn.execute(f"DELETE FROM questions WHERE quiz_id IN ({placeholders})", quiz_ids)
+    conn.execute(
+        f"DELETE FROM quizzes WHERE id IN ({placeholders}) AND source = 'bot'",
+        quiz_ids,
+    )
+
+
 def init_db():
     with get_db() as conn:
-        conn.executescript(
-            """
-            CREATE TABLE IF NOT EXISTS members (
+        conn.executescript("""
+            CREATE TABLE IF NOT EXISTS seed_files (
+            filename TEXT PRIMARY KEY,
+            sha256 TEXT NOT NULL,
+            course_code TEXT NOT NULL,
+            quiz_ids_json TEXT NOT NULL DEFAULT '[]',
+            updated_at TEXT NOT NULL
+             );
+                CREATE TABLE IF NOT EXISTS members (
                 id TEXT PRIMARY KEY,
                 display_name TEXT NOT NULL,
                 created_at TEXT NOT NULL
@@ -277,8 +304,7 @@ def init_db():
                 member_name TEXT DEFAULT '',
                 created_at TEXT NOT NULL
             );
-            """
-        )
+            """)
 
         cols = [r["name"] for r in conn.execute("PRAGMA table_info(tasks)").fetchall()]
         for col_name in ("content_hash", "source_url", "posted_at"):
@@ -289,9 +315,18 @@ def init_db():
             "SELECT external_id, kind, title, course_code, due_at, body, source_url, posted_at FROM tasks"
         ).fetchall()
         for r in rows:
-            if r["title"].strip().lower() in PLACEHOLDER_TITLES or (not r["source_url"] and "|" in r["external_id"]):
-                new_kind, new_title, new_course, new_url, new_posted = parse_task_metadata(
-                    r["external_id"], r["kind"], r["title"], r["course_code"], r["source_url"], r["posted_at"]
+            if r["title"].strip().lower() in PLACEHOLDER_TITLES or (
+                not r["source_url"] and "|" in r["external_id"]
+            ):
+                new_kind, new_title, new_course, new_url, new_posted = (
+                    parse_task_metadata(
+                        r["external_id"],
+                        r["kind"],
+                        r["title"],
+                        r["course_code"],
+                        r["source_url"],
+                        r["posted_at"],
+                    )
                 )
                 if (new_kind, new_title, new_course, new_url, new_posted) != (
                     r["kind"],
@@ -301,7 +336,9 @@ def init_db():
                     r["posted_at"],
                 ):
                     new_hash = hashlib.sha256(
-                        f"{new_kind}|{new_title}|{r['due_at']}|{r['body']}".encode("utf-8")
+                        f"{new_kind}|{new_title}|{r['due_at']}|{r['body']}".encode(
+                            "utf-8"
+                        )
                     ).hexdigest()
                     conn.execute(
                         """
@@ -309,7 +346,15 @@ def init_db():
                         SET kind = ?, title = ?, course_code = ?, source_url = ?, posted_at = ?, content_hash = ?
                         WHERE external_id = ?
                         """,
-                        (new_kind, new_title, new_course, new_url, new_posted, new_hash, r["external_id"]),
+                        (
+                            new_kind,
+                            new_title,
+                            new_course,
+                            new_url,
+                            new_posted,
+                            new_hash,
+                            r["external_id"],
+                        ),
                     )
 
         seed_quizzes_from_files(conn)
@@ -319,7 +364,16 @@ def _extract_course_code(data: dict, fallback_stem: str) -> str:
     direct = str(data.get("course_code") or "").strip()
     if direct:
         return direct
-    course_str = str(data.get("course") or "").strip()
+
+    course_val = data.get("course")
+    if isinstance(course_val, dict):
+        code = str(course_val.get("code") or "").strip()
+        if code:
+            return re.sub(r"\s+", " ", code).upper()
+        course_str = str(course_val.get("title") or "").strip()
+    else:
+        course_str = str(course_val or "").strip()
+
     if course_str:
         head = course_str.split("-", 1)[0].strip()
         match = re.match(r"^([A-Za-z]{2,}\s*\d+[A-Za-z0-9]*)", head)
@@ -330,10 +384,91 @@ def _extract_course_code(data: dict, fallback_stem: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", " ", fallback_stem).strip().upper() or "GEN"
 
 
+def _upsert_quiz_questions(conn, qid, title, course_code, created_by, questions, ts):
+    conn.execute(
+        """
+        INSERT INTO quizzes (id, title, course_code, source, created_by, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+            title = excluded.title,
+            course_code = excluded.course_code
+        """,
+        (qid, title, course_code, "bot", created_by, ts),
+    )
+
+    answer_pool = [
+        str(item.get("answer") or "").strip()
+        for item in questions
+        if str(item.get("answer") or "").strip()
+    ]
+
+    for q in questions:
+        prompt = str(q.get("question") or q.get("prompt") or "").strip()
+        if not prompt:
+            continue
+
+        raw_options = q.get("options")
+        if isinstance(raw_options, list) and len(raw_options) >= 2:
+            options = [str(o).strip() for o in raw_options if str(o).strip()]
+            if len(options) < 2:
+                continue
+            try:
+                correct_idx = int(q.get("correctIndex", q.get("correct_index", 0)))
+            except (TypeError, ValueError):
+                continue
+            if correct_idx < 0 or correct_idx >= len(options):
+                continue
+            explanation = str(q.get("explanation") or "").strip()
+        else:
+            answer = str(q.get("answer") or "").strip()
+            if not answer:
+                continue
+            distractors = [a for a in answer_pool if a != answer][:3]
+            options = [answer] + distractors
+            if len(options) < 2:
+                options.append("Review module notes")
+            correct_idx = 0
+            explanation = f"Model answer: {answer}"
+
+        q_row_id = f"{qid}-{q.get('id') or uuid.uuid4()}"
+        conn.execute(
+            """
+            INSERT OR IGNORE INTO questions
+            (id, quiz_id, prompt, options_json, correct_index, explanation)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                q_row_id,
+                qid,
+                prompt,
+                json.dumps(options, ensure_ascii=False),
+                correct_idx,
+                explanation,
+            ),
+        )
+
 def seed_quizzes_from_files(conn):
     if not SEED_QUIZZES_DIR.exists():
         return
-    for json_path in sorted(SEED_QUIZZES_DIR.glob("*.json")):
+
+    current_files = {p.name: p for p in sorted(SEED_QUIZZES_DIR.glob("*.json"))}
+
+    # Optional: remove bot quizzes from deleted seed files
+    manifest_rows = conn.execute(
+        "SELECT filename, sha256, course_code, quiz_ids_json FROM seed_files"
+    ).fetchall()
+    manifest_map = {r["filename"]: r for r in manifest_rows}
+
+    for old_name, row in manifest_map.items():
+        if old_name not in current_files:
+            try:
+                old_ids = json.loads(row["quiz_ids_json"] or "[]")
+            except Exception:
+                old_ids = []
+            _delete_seeded_quiz_ids(conn, old_ids)
+            conn.execute("DELETE FROM seed_files WHERE filename = ?", (old_name,))
+
+    for filename, json_path in current_files.items():
         try:
             data = json.loads(json_path.read_text(encoding="utf-8"))
         except Exception as exc:
@@ -344,57 +479,79 @@ def seed_quizzes_from_files(conn):
         if not isinstance(modules, list):
             continue
 
+        digest = _file_sha256(json_path)
         course_code = _extract_course_code(data, json_path.stem)
+        prev = manifest_map.get(filename)
+
+        if prev and prev["sha256"] == digest:
+            continue
+
+        # 1. Delete previous quizzes from this same filename
+        if prev:
+            try:
+                prev_ids = json.loads(prev["quiz_ids_json"] or "[]")
+            except Exception:
+                prev_ids = []
+            _delete_seeded_quiz_ids(conn, prev_ids)
+
+        # 2. First-time migration safety: clear stale bot quizzes for this course_code
+        #    (e.g., upgrading from v2 -> v3 before seed_files has history)
+        stale_course_quizzes = conn.execute(
+            "SELECT id FROM quizzes WHERE UPPER(course_code) = UPPER(?) AND source = 'bot'",
+            (course_code,),
+        ).fetchall()
+        _delete_seeded_quiz_ids(conn, [r["id"] for r in stale_course_quizzes])
+
         prefix = re.sub(r"[^a-z0-9]+", "", course_code.lower()) or json_path.stem.lower()
         ts = now_iso()
+        seeded_quiz_ids = []
 
         for mod in modules:
-            mod_id = mod.get("moduleId", "")
-            for lesson in mod.get("lessons", []):
-                lesson_id = str(lesson.get("lessonId") or "").strip()
-                lesson_title = str(lesson.get("title") or "").strip()
-                questions = lesson.get("questions") or []
-                if not lesson_id or not lesson_title or not questions:
+            mod_id = mod.get("moduleId", mod.get("module", ""))
+            mod_title = str(mod.get("title") or "").strip()
+            lessons = mod.get("lessons")
+
+            if isinstance(lessons, list) and lessons:
+                for lesson in lessons:
+                    lesson_id = str(lesson.get("lessonId") or "").strip()
+                    lesson_title = str(lesson.get("title") or "").strip()
+                    questions = lesson.get("questions") or []
+                    if not lesson_id or not lesson_title or not questions:
+                        continue
+                    qid = f"{prefix}-{lesson_id}"
+                    full_title = f"M{mod_id} · {lesson_title}" if mod_id != "" else lesson_title
+                    _upsert_quiz_questions(conn, qid, full_title, course_code, "2Byte Quiz Bank", questions, ts)
+                    seeded_quiz_ids.append(qid)
+            else:
+                questions = mod.get("questions") or []
+                if not questions or mod_id == "":
                     continue
+                qid = f"{prefix}-m{mod_id}"
+                full_title = f"M{mod_id} · {mod_title}" if mod_title else f"Module {mod_id}"
+                _upsert_quiz_questions(conn, qid, full_title, course_code, "2Byte Reviewer Bank", questions, ts)
+                seeded_quiz_ids.append(qid)
 
-                qid = f"{prefix}-{lesson_id}"
-                full_title = f"M{mod_id} · {lesson_title}" if mod_id != "" else lesson_title
-
-                conn.execute(
-                    """
-                    INSERT INTO quizzes (id, title, course_code, source, created_by, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(id) DO UPDATE SET
-                        title = excluded.title,
-                        course_code = excluded.course_code
-                    """,
-                    (qid, full_title, course_code, "bot", "2Byte Quiz Bank", ts),
-                )
-                for q in questions:
-                    prompt = str(q.get("question") or q.get("prompt") or "").strip()
-                    options = q.get("options") or []
-                    if not prompt or len(options) < 2:
-                        continue
-                    correct_idx = int(q.get("correctIndex", q.get("correct_index", 0)))
-                    if correct_idx < 0 or correct_idx >= len(options):
-                        continue
-                    explanation = str(q.get("explanation") or "").strip()
-                    q_row_id = f"{qid}-{q.get('id') or uuid.uuid4()}"
-                    conn.execute(
-                        """
-                        INSERT OR IGNORE INTO questions
-                        (id, quiz_id, prompt, options_json, correct_index, explanation)
-                        VALUES (?, ?, ?, ?, ?, ?)
-                        """,
-                        (q_row_id, qid, prompt, json.dumps(options, ensure_ascii=False), correct_idx, explanation),
-                    )
+        conn.execute(
+            """
+            INSERT INTO seed_files (filename, sha256, course_code, quiz_ids_json, updated_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(filename) DO UPDATE SET
+                sha256 = excluded.sha256,
+                course_code = excluded.course_code,
+                quiz_ids_json = excluded.quiz_ids_json,
+                updated_at = excluded.updated_at
+            """,
+            (filename, digest, course_code, json.dumps(seeded_quiz_ids), ts),
+        )
 
 
 def send_push_to_all(title, body, url="/"):
     if not VAPID_KEYS.get("private_pem"):
         return
     with get_db() as conn:
-        rows = conn.execute("SELECT endpoint, subscription_json FROM push_subscriptions").fetchall()
+        rows = conn.execute(
+            "SELECT endpoint, subscription_json FROM push_subscriptions"
+        ).fetchall()
     if not rows:
         return
     payload = json.dumps({"title": title, "body": body, "url": url})
@@ -413,12 +570,17 @@ def send_push_to_all(title, body, url="/"):
             if exc.response is not None and exc.response.status_code in (404, 410):
                 stale.append(r["endpoint"])
             else:
-                logger.warning("Push delivery failed for %s: %s", r["endpoint"][:48], exc)
+                logger.warning(
+                    "Push delivery failed for %s: %s", r["endpoint"][:48], exc
+                )
         except Exception as exc:
             logger.warning("Push error for %s: %s", r["endpoint"][:48], exc)
     if stale:
         with get_db() as conn:
-            conn.executemany("DELETE FROM push_subscriptions WHERE endpoint = ?", [(e,) for e in stale])
+            conn.executemany(
+                "DELETE FROM push_subscriptions WHERE endpoint = ?",
+                [(e,) for e in stale],
+            )
 
 
 @app.errorhandler(RequestEntityTooLarge)
@@ -468,8 +630,14 @@ def _detect_lan_ip():
 def lan_info():
     ip = _detect_lan_ip()
     port = os.environ.get("PORT", "5000")
-    is_local = request.host.startswith(("127.0.0.1", "localhost", "192.168.", "10.", "172."))
-    join_url = f"http://{ip}:{port}" if is_local and ip != "127.0.0.1" else request.host_url.rstrip("/")
+    is_local = request.host.startswith(
+        ("127.0.0.1", "localhost", "192.168.", "10.", "172.")
+    )
+    join_url = (
+        f"http://{ip}:{port}"
+        if is_local and ip != "127.0.0.1"
+        else request.host_url.rstrip("/")
+    )
     return jsonify({"ip": ip, "port": port, "join_url": join_url, "is_local": is_local})
 
 
@@ -493,8 +661,7 @@ def get_leaderboard():
                 (quiz_id,),
             ).fetchall()
         else:
-            rows = conn.execute(
-                """
+            rows = conn.execute("""
                 SELECT member_name,
                        COUNT(*) AS attempts_count,
                        SUM(score) AS total_score,
@@ -503,8 +670,7 @@ def get_leaderboard():
                        MAX(submitted_at) AS last_played
                 FROM attempts
                 GROUP BY LOWER(TRIM(member_name))
-                """
-            ).fetchall()
+                """).fetchall()
 
     board = []
     for r in rows:
@@ -527,12 +693,21 @@ def get_leaderboard():
                 "last_played": r["last_played"],
             }
         )
-    board.sort(key=lambda x: (-x["xp"], -x["accuracy"], -x["total_score"], x["member_name"].lower()))
+    board.sort(
+        key=lambda x: (
+            -x["xp"],
+            -x["accuracy"],
+            -x["total_score"],
+            x["member_name"].lower(),
+        )
+    )
     return jsonify({"leaderboard": board[:30]})
 
 
 def _cleanup_stale_rooms(now_ts):
-    stale = [code for code, room in ARENA_ROOMS.items() if now_ts - room["updated_at"] > 7200]
+    stale = [
+        code for code, room in ARENA_ROOMS.items() if now_ts - room["updated_at"] > 7200
+    ]
     for code in stale:
         ARENA_ROOMS.pop(code, None)
 
@@ -547,7 +722,9 @@ def _generate_room_code():
 
 def _load_quiz_for_arena(quiz_id):
     with get_db() as conn:
-        q = conn.execute("SELECT id, title, course_code FROM quizzes WHERE id = ?", (quiz_id,)).fetchone()
+        q = conn.execute(
+            "SELECT id, title, course_code FROM quizzes WHERE id = ?", (quiz_id,)
+        ).fetchone()
         if not q:
             return None
         qs = conn.execute(
@@ -566,7 +743,12 @@ def _load_quiz_for_arena(quiz_id):
     ]
     if not questions:
         return None
-    return {"id": q["id"], "title": q["title"], "course_code": q["course_code"], "questions": questions}
+    return {
+        "id": q["id"],
+        "title": q["title"],
+        "course_code": q["course_code"],
+        "questions": questions,
+    }
 
 
 def _record_arena_attempts(room):
@@ -586,7 +768,14 @@ def _record_arena_attempts(room):
                 (client_attempt_id, quiz_id, member_name, score, total, submitted_at)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (att_id, room["quiz_id"], p["name"], int(p["correct_count"]), total_q, ts),
+                (
+                    att_id,
+                    room["quiz_id"],
+                    p["name"],
+                    int(p["correct_count"]),
+                    total_q,
+                    ts,
+                ),
             )
 
 
@@ -613,7 +802,11 @@ def _serialize_room(room, viewer_id=""):
     if room["status"] in ("playing", "reveal") and 0 <= q_idx < total_q:
         q = room["questions"][q_idx]
         elapsed = max(0.0, now_ts - (room["question_started_at"] or now_ts))
-        remaining = max(0, int(round(room["question_seconds"] - elapsed))) if room["status"] == "playing" else 0
+        remaining = (
+            max(0, int(round(room["question_seconds"] - elapsed)))
+            if room["status"] == "playing"
+            else 0
+        )
         current_question = {
             "index": q_idx,
             "total": total_q,
@@ -623,7 +816,9 @@ def _serialize_room(room, viewer_id=""):
         if room["status"] == "reveal":
             current_question["correct_index"] = q["correct_index"]
             current_question["explanation"] = q["explanation"]
-        answered_count = sum(1 for p in room["players"].values() if q_idx in p["answers"])
+        answered_count = sum(
+            1 for p in room["players"].values() if q_idx in p["answers"]
+        )
         if viewer_id and viewer_id in room["players"]:
             viewer_answer = room["players"][viewer_id]["answers"].get(q_idx)
 
@@ -651,7 +846,11 @@ def _serialize_room(room, viewer_id=""):
                 "correct_count": p["correct_count"],
                 "streak": p["streak"],
                 "is_host": p["id"] == room["host_id"],
-                "answered_current": q_idx in p["answers"] if room["status"] in ("playing", "reveal") else False,
+                "answered_current": (
+                    q_idx in p["answers"]
+                    if room["status"] in ("playing", "reveal")
+                    else False
+                ),
             }
             for p in players_sorted
         ],
@@ -732,7 +931,9 @@ def arena_join():
         else:
             room["players"][player_id]["name"] = player_name
         room["updated_at"] = now_ts
-        return jsonify({"room": _serialize_room(room, player_id), "player_id": player_id})
+        return jsonify(
+            {"room": _serialize_room(room, player_id), "player_id": player_id}
+        )
 
 
 @app.route("/api/arena/<code>", methods=["GET"])
@@ -873,7 +1074,10 @@ def admin_status():
 @app.route("/api/admin/login", methods=["POST"])
 def admin_login():
     if not ADMIN_PASSWORD:
-        return jsonify({"error": "ADMIN_PASSWORD is not configured on the server."}), 503
+        return (
+            jsonify({"error": "ADMIN_PASSWORD is not configured on the server."}),
+            503,
+        )
     data = get_json_body()
     password = str(data.get("password") or "")
     if not hmac.compare_digest(password, ADMIN_PASSWORD):
@@ -896,11 +1100,21 @@ def admin_stats():
     with get_db() as conn:
         counts = {
             table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
-            for table in ("members", "push_subscriptions", "tasks", "schedule", "modules", "quizzes", "attempts")
+            for table in (
+                "members",
+                "push_subscriptions",
+                "tasks",
+                "schedule",
+                "modules",
+                "quizzes",
+                "attempts",
+            )
         }
         members = [
             dict(r)
-            for r in conn.execute("SELECT id, display_name, created_at FROM members ORDER BY created_at DESC LIMIT 50").fetchall()
+            for r in conn.execute(
+                "SELECT id, display_name, created_at FROM members ORDER BY created_at DESC LIMIT 50"
+            ).fetchall()
         ]
     return jsonify({"counts": counts, "members": members})
 
@@ -923,7 +1137,9 @@ def admin_delete_module(module_id):
     if denied:
         return denied
     with get_db() as conn:
-        row = conn.execute("SELECT file_name FROM modules WHERE id = ?", (module_id,)).fetchone()
+        row = conn.execute(
+            "SELECT file_name FROM modules WHERE id = ?", (module_id,)
+        ).fetchone()
         if not row:
             return jsonify({"error": "Module not found."}), 404
         conn.execute("DELETE FROM modules WHERE id = ?", (module_id,))
@@ -998,7 +1214,12 @@ def push_subscribe():
                 subscription_json = excluded.subscription_json,
                 member_name = excluded.member_name
             """,
-            (endpoint, json.dumps(sub), (data.get("member_name") or "").strip(), now_iso()),
+            (
+                endpoint,
+                json.dumps(sub),
+                (data.get("member_name") or "").strip(),
+                now_iso(),
+            ),
         )
     return jsonify({"status": "subscribed"})
 
@@ -1029,7 +1250,9 @@ def register_member():
             (name,),
         ).fetchone()
         if existing:
-            return jsonify({"id": existing["id"], "display_name": existing["display_name"]})
+            return jsonify(
+                {"id": existing["id"], "display_name": existing["display_name"]}
+            )
 
         member_id = str(uuid.uuid4())
         conn.execute(
@@ -1042,16 +1265,22 @@ def register_member():
 @app.route("/api/sync", methods=["GET"])
 def sync_pull():
     with get_db() as conn:
-        task_rows = conn.execute("SELECT * FROM tasks ORDER BY updated_at DESC").fetchall()
+        task_rows = conn.execute(
+            "SELECT * FROM tasks ORDER BY updated_at DESC"
+        ).fetchall()
         tasks = [dict(r) for r in task_rows]
         course_names = extract_course_names(task_rows)
 
-        schedule_rows = conn.execute("SELECT * FROM schedule ORDER BY id ASC").fetchall()
+        schedule_rows = conn.execute(
+            "SELECT * FROM schedule ORDER BY id ASC"
+        ).fetchall()
         schedule = []
         for r in schedule_rows:
             item = dict(r)
             if not item.get("course_name"):
-                norm_code = re.sub(r"\s+", " ", (item.get("course_code") or "")).strip().upper()
+                norm_code = (
+                    re.sub(r"\s+", " ", (item.get("course_code") or "")).strip().upper()
+                )
                 item["course_name"] = course_names.get(norm_code, "")
             schedule.append(item)
         schedule.sort(
@@ -1063,23 +1292,20 @@ def sync_pull():
         )
 
         modules = []
-        for r in conn.execute("SELECT * FROM modules ORDER BY updated_at DESC").fetchall():
+        for r in conn.execute(
+            "SELECT * FROM modules ORDER BY updated_at DESC"
+        ).fetchall():
             m = dict(r)
             file_path = MODULES_DIR / m["file_name"]
             m["size_bytes"] = file_path.stat().st_size if file_path.exists() else None
             modules.append(m)
 
-        quizzes_raw = [
-            dict(r)
-            for r in conn.execute(
-                """
+        quizzes_raw = [dict(r) for r in conn.execute("""
                 SELECT * FROM quizzes
                 ORDER BY CASE WHEN source = 'bot' THEN 1 ELSE 0 END ASC,
                          course_code ASC,
                          id ASC
-                """
-            ).fetchall()
-        ]
+                """).fetchall()]
         quizzes = []
         for q in quizzes_raw:
             qs = conn.execute(
@@ -1098,19 +1324,14 @@ def sync_pull():
             ]
             quizzes.append(q)
 
-        attempts = [
-            dict(r)
-            for r in conn.execute(
-                """
+        attempts = [dict(r) for r in conn.execute("""
                 SELECT a.client_attempt_id, a.quiz_id, a.member_name, a.score, a.total, a.submitted_at,
                        COALESCE(q.title, 'Quiz') AS quiz_title
                 FROM attempts a
                 LEFT JOIN quizzes q ON q.id = a.quiz_id
                 ORDER BY a.submitted_at DESC
                 LIMIT 100
-                """
-            ).fetchall()
-        ]
+                """).fetchall()]
 
     return jsonify(
         {
@@ -1163,7 +1384,8 @@ def sync_push():
                 (
                     att_id,
                     quiz_id,
-                    (str(att.get("member_name") or "Anonymous")).strip()[:80] or "Anonymous",
+                    (str(att.get("member_name") or "Anonymous")).strip()[:80]
+                    or "Anonymous",
                     score,
                     total,
                     str(att.get("submitted_at") or now_iso()),
@@ -1197,7 +1419,14 @@ def sync_push():
                     continue
                 if correct_idx < 0 or correct_idx >= len(clean_opts):
                     continue
-                valid_questions.append((prompt, clean_opts, correct_idx, str(item.get("explanation") or "").strip()))
+                valid_questions.append(
+                    (
+                        prompt,
+                        clean_opts,
+                        correct_idx,
+                        str(item.get("explanation") or "").strip(),
+                    )
+                )
 
             if not valid_questions:
                 continue
@@ -1214,14 +1443,22 @@ def sync_push():
                     title[:140],
                     (str(q.get("course_code") or "SD-2B")).strip()[:40] or "SD-2B",
                     "student",
-                    (str(q.get("created_by") or "Classmate")).strip()[:80] or "Classmate",
+                    (str(q.get("created_by") or "Classmate")).strip()[:80]
+                    or "Classmate",
                     now_iso(),
                 ),
             )
             for prompt, clean_opts, correct_idx, explanation in valid_questions:
                 conn.execute(
                     "INSERT INTO questions (id, quiz_id, prompt, options_json, correct_index, explanation) VALUES (?, ?, ?, ?, ?, ?)",
-                    (str(uuid.uuid4()), qid, prompt, json.dumps(clean_opts), correct_idx, explanation),
+                    (
+                        str(uuid.uuid4()),
+                        qid,
+                        prompt,
+                        json.dumps(clean_opts),
+                        correct_idx,
+                        explanation,
+                    ),
                 )
             saved_quizzes += 1
             accepted_quiz_ids.append(qid)
@@ -1242,7 +1479,9 @@ def ingest_from_scraper():
         return jsonify({"error": "Unauthorized"}), 401
     payload = get_json_body()
     tasks = payload.get("tasks") if isinstance(payload.get("tasks"), list) else []
-    schedule = payload.get("schedule") if isinstance(payload.get("schedule"), list) else []
+    schedule = (
+        payload.get("schedule") if isinstance(payload.get("schedule"), list) else []
+    )
     alerted = []
 
     with get_db() as conn:
@@ -1260,9 +1499,13 @@ def ingest_from_scraper():
                 t.get("source_url", ""),
                 t.get("posted_at", ""),
             )
-            new_hash = hashlib.sha256(f"{kind}|{title}|{due_at}|{body}".encode("utf-8")).hexdigest()
+            new_hash = hashlib.sha256(
+                f"{kind}|{title}|{due_at}|{body}".encode("utf-8")
+            ).hexdigest()
 
-            prev = conn.execute("SELECT content_hash FROM tasks WHERE external_id = ?", (ext_id,)).fetchone()
+            prev = conn.execute(
+                "SELECT content_hash FROM tasks WHERE external_id = ?", (ext_id,)
+            ).fetchone()
             changed = prev is None or prev["content_hash"] != new_hash
 
             conn.execute(
@@ -1280,7 +1523,18 @@ def ingest_from_scraper():
                     content_hash = excluded.content_hash,
                     updated_at = excluded.updated_at
                 """,
-                (ext_id, kind, title, course_code, due_at, body, source_url, posted_at, new_hash, now_iso()),
+                (
+                    ext_id,
+                    kind,
+                    title,
+                    course_code,
+                    due_at,
+                    body,
+                    source_url,
+                    posted_at,
+                    new_hash,
+                    now_iso(),
+                ),
             )
             if changed:
                 alerted.append((course_code, title, due_at))
