@@ -1,10 +1,12 @@
 import base64
 from contextlib import contextmanager
 import hashlib
+import hmac
 import json
 import logging
 import os
 import re
+import secrets
 import sqlite3
 import uuid
 from datetime import datetime, timezone
@@ -12,7 +14,7 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-from flask import Flask, jsonify, render_template, request, send_from_directory
+from flask import Flask, jsonify, render_template, request, send_from_directory, session
 from pywebpush import WebPushException, webpush
 from werkzeug.exceptions import RequestEntityTooLarge
 
@@ -29,6 +31,7 @@ DB_PATH = DATA_DIR / "block.db"
 MODULES_DIR = DATA_DIR / "modules_store"
 VAPID_FILE = DATA_DIR / "vapid_keys.json"
 INGEST_TOKEN = os.environ.get("INGEST_TOKEN", "").strip()
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "").strip()
 MODULES_DIR.mkdir(parents=True, exist_ok=True)
 
 DAY_ORDER = {
@@ -173,6 +176,19 @@ def load_or_create_vapid():
 
 
 VAPID_KEYS = load_or_create_vapid()
+app.secret_key = os.environ.get("SECRET_KEY") or VAPID_KEYS.get("public_key") or secrets.token_hex(32)
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+
+
+def is_admin_session() -> bool:
+    return bool(session.get("is_admin"))
+
+
+def require_admin():
+    if not is_admin_session():
+        return jsonify({"error": "Admin access required."}), 401
+    return None
 
 
 def init_db():
@@ -370,6 +386,87 @@ def download_module(file_name):
 @app.route("/api/health")
 def health():
     return jsonify({"status": "ok", "time": now_iso()})
+
+
+@app.route("/api/admin/status", methods=["GET"])
+def admin_status():
+    return jsonify({"configured": bool(ADMIN_PASSWORD), "is_admin": is_admin_session()})
+
+
+@app.route("/api/admin/login", methods=["POST"])
+def admin_login():
+    if not ADMIN_PASSWORD:
+        return jsonify({"error": "ADMIN_PASSWORD is not configured on the server."}), 503
+    data = get_json_body()
+    password = str(data.get("password") or "")
+    if not hmac.compare_digest(password, ADMIN_PASSWORD):
+        return jsonify({"error": "Incorrect admin password."}), 401
+    session["is_admin"] = True
+    return jsonify({"status": "ok", "is_admin": True})
+
+
+@app.route("/api/admin/logout", methods=["POST"])
+def admin_logout():
+    session.pop("is_admin", None)
+    return jsonify({"status": "ok", "is_admin": False})
+
+
+@app.route("/api/admin/stats", methods=["GET"])
+def admin_stats():
+    denied = require_admin()
+    if denied:
+        return denied
+    with get_db() as conn:
+        counts = {
+            table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+            for table in ("members", "push_subscriptions", "tasks", "schedule", "modules", "quizzes", "attempts")
+        }
+        members = [
+            dict(r)
+            for r in conn.execute("SELECT id, display_name, created_at FROM members ORDER BY created_at DESC LIMIT 50").fetchall()
+        ]
+    return jsonify({"counts": counts, "members": members})
+
+
+@app.route("/api/admin/tasks/<path:external_id>", methods=["DELETE"])
+def admin_delete_task(external_id):
+    denied = require_admin()
+    if denied:
+        return denied
+    with get_db() as conn:
+        cur = conn.execute("DELETE FROM tasks WHERE external_id = ?", (external_id,))
+    if cur.rowcount == 0:
+        return jsonify({"error": "Task not found."}), 404
+    return jsonify({"status": "deleted"})
+
+
+@app.route("/api/admin/modules/<module_id>", methods=["DELETE"])
+def admin_delete_module(module_id):
+    denied = require_admin()
+    if denied:
+        return denied
+    with get_db() as conn:
+        row = conn.execute("SELECT file_name FROM modules WHERE id = ?", (module_id,)).fetchone()
+        if not row:
+            return jsonify({"error": "Module not found."}), 404
+        conn.execute("DELETE FROM modules WHERE id = ?", (module_id,))
+    file_path = MODULES_DIR / row["file_name"]
+    if file_path.exists():
+        file_path.unlink(missing_ok=True)
+    return jsonify({"status": "deleted"})
+
+
+@app.route("/api/admin/quizzes/<quiz_id>", methods=["DELETE"])
+def admin_delete_quiz(quiz_id):
+    denied = require_admin()
+    if denied:
+        return denied
+    with get_db() as conn:
+        cur = conn.execute("DELETE FROM quizzes WHERE id = ?", (quiz_id,))
+        conn.execute("DELETE FROM attempts WHERE quiz_id = ?", (quiz_id,))
+    if cur.rowcount == 0:
+        return jsonify({"error": "Quiz not found."}), 404
+    return jsonify({"status": "deleted"})
 
 
 @app.route("/api/modules/upload", methods=["POST"])

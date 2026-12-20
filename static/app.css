@@ -1159,6 +1159,60 @@ button.secondary.full-btn {
   50% { opacity: 0.35; }
 }
 
+/* Admin Controls */
+.admin-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.admin-stat {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.admin-stat-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.admin-stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.admin-delete-btn {
+  min-height: 28px;
+  margin: 0;
+  padding: 3px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 6px;
+  background: var(--red-bg);
+  color: var(--red-fg);
+  border: 1px solid var(--red-border);
+}
+
+.admin-delete-btn:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #ef9a9a;
+}
+
+.card-actions-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Name Entry Gate */
 body.gate-locked {
   overflow: hidden;

@@ -58,6 +58,9 @@ let isSyncing = false;
 let toastTimer = null;
 let toastHideTimer = null;
 let cachedModuleUrls = new Set();
+let isAdmin = false;
+let adminConfigured = false;
+let adminStats = null;
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -399,7 +402,10 @@ function renderTasks() {
       return `<article class="card card-animate" style="--i:${idx}">
         <div class="card-top">
           <span class="pill ${isAnn ? "pill-ann" : "pill-task"}">${isAnn ? "Announcement" : "Task"}</span>
-          ${href ? `<a class="inline-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}
+          <div class="card-actions-inline">
+            ${href ? `<a class="inline-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}
+            ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="task" data-id="${escapeHtml(t.external_id)}">Delete</button>` : ""}
+          </div>
         </div>
         <h3>${escapeHtml(t.title)}</h3>
         <div class="meta">${escapeHtml(metaBits.join(" · "))}</div>
@@ -479,6 +485,7 @@ function renderModules() {
       return `<article class="card card-animate" style="--i:${idx}">
         <div class="card-top">
           <span class="pill ${isCached ? "pill-ann" : "pill-task"}">${isCached ? "Offline Ready" : "Online"}</span>
+          ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="module" data-id="${escapeHtml(m.id)}">Delete</button>` : ""}
         </div>
         <h3>${escapeHtml(m.title)}</h3>
         <div class="meta">${escapeHtml(metaBits.join(" · "))}</div>
@@ -502,7 +509,10 @@ function renderQuizzes() {
           return `<article class="card card-animate" style="--i:${idx}">
             <div class="card-top">
               <span class="pill ${q.source === "bot" ? "pill-ann" : "pill-task"}">${escapeHtml(author)}</span>
-              <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
+              <div class="card-actions-inline">
+                <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
+                ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="quiz" data-id="${escapeHtml(q.id)}">Delete</button>` : ""}
+              </div>
             </div>
             <h3>${escapeHtml(q.title)}</h3>
             <div class="meta">${escapeHtml(q.course_code || "SD-2B")}</div>
@@ -555,7 +565,130 @@ function renderAll() {
     ? `Signed in as ${name}.`
     : "Enter your name so classmates recognize your quiz scores.";
   updatePushStatus();
+  renderAdminUI();
   updateStatus();
+}
+
+function renderAdminUI() {
+  const badge = document.getElementById("admin-badge");
+  const textEl = document.getElementById("admin-status-text");
+  const form = document.getElementById("admin-login-form");
+  const panel = document.getElementById("admin-panel");
+  const statsGrid = document.getElementById("admin-stats-grid");
+  if (!badge || !form || !panel) return;
+
+  badge.textContent = isAdmin ? "Active" : "Locked";
+  badge.className = `pill ${isAdmin ? "pill-ann" : "pill-task"}`;
+  form.classList.toggle("hidden", isAdmin);
+  panel.classList.toggle("hidden", !isAdmin);
+
+  if (isAdmin) {
+    textEl.textContent = "Admin mode is unlocked. Delete buttons are enabled across Updates, Modules, and Quizzes.";
+    const counts = (adminStats && adminStats.counts) || {};
+    const items = [
+      ["Members", counts.members ?? "—"],
+      ["Push Devices", counts.push_subscriptions ?? "—"],
+      ["Updates", counts.tasks ?? "—"],
+      ["Quizzes", counts.quizzes ?? "—"],
+    ];
+    statsGrid.innerHTML = items
+      .map(
+        ([label, val]) => `<div class="admin-stat"><div class="admin-stat-val">${escapeHtml(val)}</div><div class="admin-stat-label">${escapeHtml(label)}</div></div>`
+      )
+      .join("");
+  } else {
+    textEl.textContent = adminConfigured
+      ? "Enter the admin password to manage updates, modules, quizzes, and stats."
+      : "Set ADMIN_PASSWORD in .env or Railway Variables to enable admin login.";
+  }
+}
+
+async function fetchAdminStatus() {
+  if (!navigator.onLine) return;
+  try {
+    const res = await fetch("/api/admin/status");
+    if (!res.ok) return;
+    const data = await res.json();
+    adminConfigured = Boolean(data.configured);
+    isAdmin = Boolean(data.is_admin);
+    if (isAdmin) await fetchAdminStats();
+    renderAll();
+  } catch (_) {}
+}
+
+async function fetchAdminStats() {
+  try {
+    const res = await fetch("/api/admin/stats");
+    if (res.ok) adminStats = await res.json();
+  } catch (_) {}
+}
+
+async function handleAdminLogin(event) {
+  event.preventDefault();
+  if (!navigator.onLine) {
+    toast("You must be online to unlock admin mode.", true);
+    return;
+  }
+  const input = document.getElementById("admin-password-input");
+  const password = (input.value || "").trim();
+  if (!password) {
+    toast("Enter the admin password.", true);
+    return;
+  }
+  try {
+    const res = await fetch("/api/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast(data.error || "Admin login failed.", true);
+      return;
+    }
+    input.value = "";
+    isAdmin = true;
+    adminConfigured = true;
+    await fetchAdminStats();
+    renderAll();
+    toast("Admin mode unlocked.");
+  } catch (_) {
+    toast("Unable to reach server.", true);
+  }
+}
+
+async function handleAdminLogout() {
+  try {
+    await fetch("/api/admin/logout", { method: "POST" });
+  } catch (_) {}
+  isAdmin = false;
+  adminStats = null;
+  renderAll();
+  toast("Admin mode locked.");
+}
+
+async function handleAdminDelete(kind, id) {
+  if (!isAdmin || !id) return;
+  if (!confirm(`Delete this ${kind}? This cannot be undone.`)) return;
+  const endpoint =
+    kind === "task"
+      ? `/api/admin/tasks/${encodeURIComponent(id)}`
+      : kind === "module"
+      ? `/api/admin/modules/${encodeURIComponent(id)}`
+      : `/api/admin/quizzes/${encodeURIComponent(id)}`;
+  try {
+    const res = await fetch(endpoint, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast(data.error || "Delete failed.", true);
+      return;
+    }
+    toast(`${kind[0].toUpperCase()}${kind.slice(1)} deleted.`);
+    await fetchAdminStats();
+    await syncNow(false);
+  } catch (_) {
+    toast("Delete failed. Check your connection.", true);
+  }
 }
 
 async function uploadModule() {
@@ -929,6 +1062,13 @@ function bindEvents() {
   document.getElementById("save-quiz-btn").addEventListener("click", saveQuizBuilder);
   document.getElementById("save-name-btn").addEventListener("click", saveName);
   document.getElementById("enable-push-btn").addEventListener("click", enablePush);
+  document.getElementById("admin-login-form").addEventListener("submit", handleAdminLogin);
+  document.getElementById("admin-logout-btn").addEventListener("click", handleAdminLogout);
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest(".admin-delete-btn");
+    if (btn) handleAdminDelete(btn.dataset.adminDelete, btn.dataset.id);
+  });
 
   document.getElementById("quizzes-list").addEventListener("click", (e) => {
     const btn = e.target.closest(".start-quiz-btn");
@@ -971,5 +1111,6 @@ bindEvents();
 checkNameGate();
 refreshCachedModuleSet().then(() => {
   renderAll();
+  fetchAdminStatus();
   syncNow(false);
 });

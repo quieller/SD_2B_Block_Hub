@@ -1,4 +1,4 @@
-const CACHE_NAME = "sd2b-shell-v6";
+const CACHE_NAME = "sd2b-shell-v7";
 const MODULE_CACHE = "sd2b-modules-v1";
 const SHELL_ASSETS = [
   "/",
