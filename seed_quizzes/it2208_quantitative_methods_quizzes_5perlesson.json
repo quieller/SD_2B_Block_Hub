@@ -1,0 +1,640 @@
+{
+  "course": {
+    "code": "IT 2208",
+    "title": "Quantitative Method (incl. Modeling and Simulation)",
+    "institution": "Laguna University",
+    "instructor": "Ms. Kate Claudale A. Torrefiel",
+    "source_document": "quanti.pdf"
+  },
+  "itemsPerLesson": 5,
+  "modules": [
+    {
+      "moduleId": 1,
+      "title": "Introduction to Quantitative Analysis",
+      "lessons": [
+        {
+          "lessonId": "m1-l1",
+          "title": "Lesson 1. What is Quantitative Analysis?",
+          "questions": [
+            {
+              "id": "m1-l1-q1",
+              "lesson": "Lesson 1. What is Quantitative Analysis?",
+              "question": "How is quantitative analysis primarily defined in Lesson 1?",
+              "options": [
+                "Relying on intuition and trial-and-error to make decisions",
+                "Collecting, measuring, and evaluating numerical data to understand and improve a system or process",
+                "Summarizing qualitative interviews without numerical models",
+                "Designing user interfaces using wireframes only"
+              ],
+              "correctAnswer": "Collecting, measuring, and evaluating numerical data to understand and improve a system or process",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 defines quantitative analysis as collecting, measuring, and evaluating numerical data to support objective decisions."
+            },
+            {
+              "id": "m1-l1-q2",
+              "lesson": "Lesson 1. What is Quantitative Analysis?",
+              "question": "Which reference is cited in Lesson 1 for principles of quantitative reasoning and analysis?",
+              "options": [
+                "Bueno and Fowler (2021)",
+                "Norman (1999)",
+                "Grudin (1989)",
+                "Gosling (1995)"
+              ],
+              "correctAnswer": "Bueno and Fowler (2021)",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 cites Thinking Clearly with Data: A Guide to Quantitative Reasoning and Analysis by Bueno and Fowler (2021)."
+            },
+            {
+              "id": "m1-l1-q3",
+              "lesson": "Lesson 1. What is Quantitative Analysis?",
+              "question": "Which of the following is NOT listed as a reason we need quantitative analysis in Lesson 1?",
+              "options": [
+                "To make better decisions",
+                "To predict future outcomes",
+                "To eliminate all hardware costs",
+                "To reduce risk and errors"
+              ],
+              "correctAnswer": "To eliminate all hardware costs",
+              "correctIndex": 2,
+              "explanation": "Lesson 1 lists making better decisions, predicting future outcomes, evaluating system performance, and reducing risk and errors."
+            },
+            {
+              "id": "m1-l1-q4",
+              "lesson": "Lesson 1. What is Quantitative Analysis?",
+              "question": "Which IT example from Lesson 1 uses quantitative methods to evaluate an AI spam filter?",
+              "options": [
+                "Measuring accuracy, precision, and recall",
+                "Counting how many CSS files are loaded",
+                "Checking BIOS firmware versions",
+                "Renaming database tables"
+              ],
+              "correctAnswer": "Measuring accuracy, precision, and recall",
+              "correctIndex": 0,
+              "explanation": "Example 3 notes that quantitative methods help measure accuracy, precision, and recall in spam detection."
+            },
+            {
+              "id": "m1-l1-q5",
+              "lesson": "Lesson 1. What is Quantitative Analysis?",
+              "question": "What is the primary role of a quantitative analyst according to Lesson 1?",
+              "options": [
+                "Model situations numerically and apply analytical techniques to draw meaningful conclusions",
+                "Replace historical logs with verbal estimates",
+                "Manage office payroll exclusively",
+                "Avoid forecasting future events"
+              ],
+              "correctAnswer": "Model situations numerically and apply analytical techniques to draw meaningful conclusions",
+              "correctIndex": 0,
+              "explanation": "The module states a quantitative analyst models situations using numerical values and applies appropriate techniques."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l2",
+          "title": "Lesson 2. Quantitative Analysis Techniques",
+          "questions": [
+            {
+              "id": "m1-l2-q1",
+              "lesson": "Lesson 2. Quantitative Analysis Techniques",
+              "question": "Which three main quantitative analysis techniques are introduced at the start of Lesson 2?",
+              "options": [
+                "Regression Analysis, Linear Programming, and Data Mining",
+                "Normalization, Indexing, and Sharding",
+                "Clustering, Hashing, and Encryption",
+                "Wireframing, Prototyping, and Usability Testing"
+              ],
+              "correctAnswer": "Regression Analysis, Linear Programming, and Data Mining",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 focuses on Regression Analysis, Linear Programming, and Data Mining."
+            },
+            {
+              "id": "m1-l2-q2",
+              "lesson": "Lesson 2. Quantitative Analysis Techniques",
+              "question": "In the Lesson 2 simple linear regression example (server response time), what regression equation was derived?",
+              "options": [
+                "Y = 66 + 4.6X",
+                "Y = 50 + 120X",
+                "Y = 400 + 100X",
+                "Y = 6X + 5Y"
+              ],
+              "correctAnswer": "Y = 66 + 4.6X",
+              "correctIndex": 0,
+              "explanation": "With n = 5, slope b = 4.6 and intercept a = 66, yielding Y = 66 + 4.6X."
+            },
+            {
+              "id": "m1-l2-q3",
+              "lesson": "Lesson 2. Quantitative Analysis Techniques",
+              "question": "In the Chocolate Manufacturing linear programming model, what is the objective function?",
+              "options": [
+                "Minimize Z = 500X + 800Y",
+                "Maximize Z = 6X + 5Y",
+                "Maximize Z = 50X + 120Y",
+                "Minimize Z = X + Y"
+              ],
+              "correctAnswer": "Maximize Z = 6X + 5Y",
+              "correctIndex": 1,
+              "explanation": "Chocolate A yields P6 per unit and Chocolate B yields P5 per unit, so total profit is Maximize Z = 6X + 5Y."
+            },
+            {
+              "id": "m1-l2-q4",
+              "lesson": "Lesson 2. Quantitative Analysis Techniques",
+              "question": "Which data mining task belongs to unsupervised learning because it does not use predefined classes?",
+              "options": [
+                "Classification",
+                "Logistic Regression",
+                "Clustering",
+                "Spam detection with labels"
+              ],
+              "correctAnswer": "Clustering",
+              "correctIndex": 2,
+              "explanation": "Lesson 2 notes clustering groups similar items automatically without predefined classes (unsupervised learning)."
+            },
+            {
+              "id": "m1-l2-q5",
+              "lesson": "Lesson 2. Quantitative Analysis Techniques",
+              "question": "How does Sequence Discovery differ from Association Rule Mining?",
+              "options": [
+                "Sequence Discovery ignores time",
+                "The order of events over time matters in Sequence Discovery",
+                "Association Rules only work on images",
+                "Sequence Discovery cannot be used in web analytics"
+              ],
+              "correctAnswer": "The order of events over time matters in Sequence Discovery",
+              "correctIndex": 1,
+              "explanation": "Unlike association rules (e.g., market basket), sequence discovery identifies patterns occurring in a specific order over time."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l3",
+          "title": "Lesson 3. Applications of Quantitative Analysis",
+          "questions": [
+            {
+              "id": "m1-l3-q1",
+              "lesson": "Lesson 3. Applications of Quantitative Analysis",
+              "question": "What term describes making important decisions when complete information is not available?",
+              "options": [
+                "Deterministic scheduling",
+                "Decision-making under uncertainty",
+                "Static compilation",
+                "Batch normalization"
+              ],
+              "correctAnswer": "Decision-making under uncertainty",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 cites Bueno and Fowler (2021) in defining decisions made without complete information as decision-making under uncertainty."
+            },
+            {
+              "id": "m1-l3-q2",
+              "lesson": "Lesson 3. Applications of Quantitative Analysis",
+              "question": "In Project Management, why is quantitative analysis critical?",
+              "options": [
+                "Resources are limited, task order matters, and delays raise costs",
+                "Projects never have deadlines",
+                "Workers do not need scheduling",
+                "Equipment costs are always zero"
+              ],
+              "correctAnswer": "Resources are limited, task order matters, and delays raise costs",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 notes limited resources, sequencing requirements, and cost impacts of delays."
+            },
+            {
+              "id": "m1-l3-q3",
+              "lesson": "Lesson 3. Applications of Quantitative Analysis",
+              "question": "Which analysis method is explicitly mentioned under Finance and Accounting in Lesson 3?",
+              "options": [
+                "Discounted Cash Flow (DCF) analysis",
+                "Breadth-First Search",
+                "K-Means clustering",
+                "RAID striping"
+              ],
+              "correctAnswer": "Discounted Cash Flow (DCF) analysis",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 lists Discounted Cash Flow (DCF) analysis, cost-benefit analysis, and profit and loss evaluation."
+            },
+            {
+              "id": "m1-l3-q4",
+              "lesson": "Lesson 3. Applications of Quantitative Analysis",
+              "question": "How does quantitative analysis support Marketing decisions?",
+              "options": [
+                "Identifying highest-return platforms and reallocating ad budgets using data",
+                "Eliminating all customer response tracking",
+                "Publishing ads without measuring sales",
+                "Replacing campaign metrics with random guesses"
+              ],
+              "correctAnswer": "Identifying highest-return platforms and reallocating ad budgets using data",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 explains marketers compare channels (social media, TV, radio) to shift spend toward effective platforms."
+            },
+            {
+              "id": "m1-l3-q5",
+              "lesson": "Lesson 3. Applications of Quantitative Analysis",
+              "question": "What is a primary goal of quantitative analysis in Purchasing and Inventory Management?",
+              "options": [
+                "Predict demand, optimize stock levels, and reduce spoilage and storage costs",
+                "Maximize warehouse spoilage",
+                "Ignore past sales records",
+                "Keep zero inventory regardless of demand"
+              ],
+              "correctAnswer": "Predict demand, optimize stock levels, and reduce spoilage and storage costs",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 highlights demand forecasting, inventory optimization, and minimizing shortages and storage costs."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 2,
+      "title": "Review of Statistics",
+      "lessons": [
+        {
+          "lessonId": "m2-l1",
+          "title": "Lesson 1. Descriptive Statistics",
+          "questions": [
+            {
+              "id": "m2-l1-q1",
+              "lesson": "Lesson 1. Descriptive Statistics",
+              "question": "What distinguishes descriptive statistics from inferential statistics in Lesson 1?",
+              "options": [
+                "Descriptive summarizes collected data; inferential generalizes or tests claims about a population",
+                "Inferential only uses pie charts; descriptive only uses SQL",
+                "Descriptive requires p-values; inferential cannot use samples",
+                "There is no difference between them"
+              ],
+              "correctAnswer": "Descriptive summarizes collected data; inferential generalizes or tests claims about a population",
+              "correctIndex": 0,
+              "explanation": "Descriptive statistics describe what the data shows, whereas inferential statistics draw conclusions beyond the sample."
+            },
+            {
+              "id": "m2-l1-q2",
+              "lesson": "Lesson 1. Descriptive Statistics",
+              "question": "In the response time dataset (120, 130, 125, 140, 130, 128, 500, 130 ms), what is the median?",
+              "options": [
+                "175.38 ms",
+                "130 ms",
+                "380 ms",
+                "125 ms"
+              ],
+              "correctAnswer": "130 ms",
+              "correctIndex": 1,
+              "explanation": "Sorted values are 120, 125, 128, 130, 130, 130, 140, 500; the average of the 4th and 5th values is 130 ms."
+            },
+            {
+              "id": "m2-l1-q3",
+              "lesson": "Lesson 1. Descriptive Statistics",
+              "question": "Why is the median often preferred over the mean for skewed system latency data?",
+              "options": [
+                "It ignores all values above 100",
+                "It is less affected by extreme outliers such as a 500 ms spike",
+                "It cannot be computed for even sample sizes",
+                "It always equals the range"
+              ],
+              "correctAnswer": "It is less affected by extreme outliers such as a 500 ms spike",
+              "correctIndex": 1,
+              "explanation": "The 500 ms outlier inflates the mean to 175.38 ms, whereas the median (130 ms) better reflects typical user experience."
+            },
+            {
+              "id": "m2-l1-q4",
+              "lesson": "Lesson 1. Descriptive Statistics",
+              "question": "In the same response time example, what is the range?",
+              "options": [
+                "130 ms",
+                "175.38 ms",
+                "380 ms",
+                "620 ms"
+              ],
+              "correctAnswer": "380 ms",
+              "correctIndex": 2,
+              "explanation": "Range = highest value (500) - lowest value (120) = 380 ms."
+            },
+            {
+              "id": "m2-l1-q5",
+              "lesson": "Lesson 1. Descriptive Statistics",
+              "question": "Under a normal distribution, approximately what percentage of values fall within one standard deviation of the mean?",
+              "options": [
+                "50%",
+                "68%",
+                "85%",
+                "99.9%"
+              ],
+              "correctAnswer": "68%",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 states roughly 68% fall within 1 SD, ~95% within 2 SDs, and nearly all within 3 SDs."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l2",
+          "title": "Lesson 2. Confidence Intervals",
+          "questions": [
+            {
+              "id": "m2-l2-q1",
+              "lesson": "Lesson 2. Confidence Intervals",
+              "question": "What is a confidence interval in quantitative analysis?",
+              "options": [
+                "A guaranteed exact value of a population parameter",
+                "A range of values used to estimate a true population parameter from sample data",
+                "A list of outliers removed from a dataset",
+                "The number of participants in a usability test"
+              ],
+              "correctAnswer": "A range of values used to estimate a true population parameter from sample data",
+              "correctIndex": 1,
+              "explanation": "Confidence intervals acknowledge sampling uncertainty by providing a range for a population parameter."
+            },
+            {
+              "id": "m2-l2-q2",
+              "lesson": "Lesson 2. Confidence Intervals",
+              "question": "In the Lesson 2 task completion example (8 participants), what was the mean completion time?",
+              "options": [
+                "60.0 seconds",
+                "54.0 seconds",
+                "40.0 seconds",
+                "75.0 seconds"
+              ],
+              "correctAnswer": "54.0 seconds",
+              "correctIndex": 1,
+              "explanation": "The module reports the sample mean task completion time across the 8 participants as 54.0 seconds."
+            },
+            {
+              "id": "m2-l2-q3",
+              "lesson": "Lesson 2. Confidence Intervals",
+              "question": "What does a 95% confidence level mean when repeating the same study many times?",
+              "options": [
+                "95% of individual users will finish below 60 seconds",
+                "About 95% of the calculated confidence intervals would contain the true population mean",
+                "There is a 5% chance of a syntax error",
+                "The sample equals the entire population"
+              ],
+              "correctAnswer": "About 95% of the calculated confidence intervals would contain the true population mean",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 defines confidence level as the long-run proportion of intervals capturing the true population mean."
+            },
+            {
+              "id": "m2-l2-q4",
+              "lesson": "Lesson 2. Confidence Intervals",
+              "question": "Why is the 54.0-second mean alone insufficient in the usability example?",
+              "options": [
+                "Mean cannot be calculated in Excel",
+                "Eight participants are only a sample and do not show how much results might vary for the broader population",
+                "Task completion times must be negative",
+                "Target goals cannot be compared to averages"
+              ],
+              "correctAnswer": "Eight participants are only a sample and do not show how much results might vary for the broader population",
+              "correctIndex": 1,
+              "explanation": "Sample averages do not quantify uncertainty when generalizing to millions of potential users."
+            },
+            {
+              "id": "m2-l2-q5",
+              "lesson": "Lesson 2. Confidence Intervals",
+              "question": "Which domain benefits directly from confidence intervals according to Lesson 2?",
+              "options": [
+                "Usability studies and system evaluation",
+                "Hardcoding passwords",
+                "Disabling backups",
+                "Removing error logs"
+              ],
+              "correctAnswer": "Usability studies and system evaluation",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 highlights confidence intervals for usability testing, system evaluation, and IT decision-making."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l3",
+          "title": "Lesson 3. Hypothesis Testing",
+          "questions": [
+            {
+              "id": "m2-l3-q1",
+              "lesson": "Lesson 3. Hypothesis Testing",
+              "question": "What does the null hypothesis (H0) represent?",
+              "options": [
+                "The analyst's claim of a guaranteed breakthrough",
+                "The default assumption of no effect, no difference, or no change",
+                "The final sample mean",
+                "The confidence level percentage"
+              ],
+              "correctAnswer": "The default assumption of no effect, no difference, or no change",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 defines H0 as the baseline/default assumption that the test attempts to challenge."
+            },
+            {
+              "id": "m2-l3-q2",
+              "lesson": "Lesson 3. Hypothesis Testing",
+              "question": "In the system update example, what is the alternative hypothesis (Ha)?",
+              "options": [
+                "The update has no effect on response time",
+                "The new system update reduces the average response time",
+                "All servers will shut down",
+                "Sample data equals zero"
+              ],
+              "correctAnswer": "The new system update reduces the average response time",
+              "correctIndex": 1,
+              "explanation": "Ha states the effect or improvement being tested—here, reducing average response time."
+            },
+            {
+              "id": "m2-l3-q3",
+              "lesson": "Lesson 3. Hypothesis Testing",
+              "question": "What two sources of information are compared in a hypothesis test?",
+              "options": [
+                "Source code and CSS files",
+                "Sample data and an idealized model under H0",
+                "RAM capacity and disk RPM",
+                "Mean and range only"
+              ],
+              "correctAnswer": "Sample data and an idealized model under H0",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 states hypothesis testing compares observed sample data against an idealized model assuming H0 is true."
+            },
+            {
+              "id": "m2-l3-q4",
+              "lesson": "Lesson 3. Hypothesis Testing",
+              "question": "What does a test statistic measure?",
+              "options": [
+                "How far the sample result deviates from what is expected under H0",
+                "The total number of database rows",
+                "The retail price of a software license",
+                "The color contrast of a UI"
+              ],
+              "correctAnswer": "How far the sample result deviates from what is expected under H0",
+              "correctIndex": 0,
+              "explanation": "A test statistic quantifies discrepancy between sample data and null expectations to judge chance vs. real effect."
+            },
+            {
+              "id": "m2-l3-q5",
+              "lesson": "Lesson 3. Hypothesis Testing",
+              "question": "Under the Lesson 3 decision rule, when do you reject H0?",
+              "options": [
+                "When the result is strongly inconsistent with H0 in favor of Ha",
+                "Before collecting any sample data",
+                "Whenever the sample size is 1",
+                "Only when the test statistic is zero"
+              ],
+              "correctAnswer": "When the result is strongly inconsistent with H0 in favor of Ha",
+              "correctIndex": 0,
+              "explanation": "Results inconsistent with H0 lead to rejecting H0 and supporting Ha."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 3,
+      "title": "Introduction to Forecasting",
+      "lessons": [
+        {
+          "lessonId": "m3-l1",
+          "title": "Lesson 1. Quantitative Methods in Forecasting",
+          "questions": [
+            {
+              "id": "m3-l1-q1",
+              "lesson": "Lesson 1. Quantitative Methods in Forecasting",
+              "question": "How does Lesson 1 contrast forecasting with general prediction?",
+              "options": [
+                "Forecasting typically refers to structured quantitative methods; prediction can be broader and include informal judgment",
+                "Prediction requires SQL; forecasting forbids math",
+                "They are legally identical in all contexts",
+                "Forecasting never uses historical data"
+              ],
+              "correctAnswer": "Forecasting typically refers to structured quantitative methods; prediction can be broader and include informal judgment",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 notes forecasting relies on formal quantitative/statistical methods, while prediction is broader."
+            },
+            {
+              "id": "m3-l1-q2",
+              "lesson": "Lesson 1. Quantitative Methods in Forecasting",
+              "question": "Which component of time series data represents regular repeating patterns such as holiday traffic spikes?",
+              "options": [
+                "Trend",
+                "Seasonality",
+                "Irregular variation",
+                "Intercept"
+              ],
+              "correctAnswer": "Seasonality",
+              "correctIndex": 1,
+              "explanation": "Seasonality captures recurring periodic patterns, such as holiday or enrollment traffic surges."
+            },
+            {
+              "id": "m3-l1-q3",
+              "lesson": "Lesson 1. Quantitative Methods in Forecasting",
+              "question": "Which forecasting method smooths short-term fluctuations by averaging a fixed window of recent observations?",
+              "options": [
+                "Moving Averages",
+                "Binary Search",
+                "Normalization",
+                "K-Means"
+              ],
+              "correctAnswer": "Moving Averages",
+              "correctIndex": 0,
+              "explanation": "Moving averages drop the oldest observation and average the most recent fixed window."
+            },
+            {
+              "id": "m3-l1-q4",
+              "lesson": "Lesson 1. Quantitative Methods in Forecasting",
+              "question": "How does Exponential Smoothing differ from a simple moving average?",
+              "options": [
+                "It gives more weight to recent observations while gradually decaying older ones",
+                "It ignores all past data",
+                "It only works on categorical strings",
+                "It requires a smoothing constant greater than 10"
+              ],
+              "correctAnswer": "It gives more weight to recent observations while gradually decaying older ones",
+              "correctIndex": 0,
+              "explanation": "Exponential smoothing reacts faster to recent shifts by weighting recent data higher without abruptly discarding history."
+            },
+            {
+              "id": "m3-l1-q5",
+              "lesson": "Lesson 1. Quantitative Methods in Forecasting",
+              "question": "Which factor does NOT determine the choice of forecasting method in Lesson 1?",
+              "options": [
+                "Availability of historical data",
+                "Nature of the data (trend, seasonality, randomness)",
+                "Forecasting time horizon",
+                "Monitor refresh rate in Hz"
+              ],
+              "correctAnswer": "Monitor refresh rate in Hz",
+              "correctIndex": 3,
+              "explanation": "Lesson 1 lists data availability, data patterns, time horizon, and forecast purpose as selection criteria."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l2",
+          "title": "Lesson 2. Quantitative Forecasting Applications",
+          "questions": [
+            {
+              "id": "m3-l2-q1",
+              "lesson": "Lesson 2. Quantitative Forecasting Applications",
+              "question": "In Example 2 (active users 500, 600, 700, 800 for Months 1-4), what is the Month 5 forecast?",
+              "options": [
+                "850 users",
+                "900 users",
+                "1,000 users",
+                "1,200 users"
+              ],
+              "correctAnswer": "900 users",
+              "correctIndex": 1,
+              "explanation": "Users grow by 100 per month, so Month 5 = 800 + 100 = 900."
+            },
+            {
+              "id": "m3-l2-q2",
+              "lesson": "Lesson 2. Quantitative Forecasting Applications",
+              "question": "In Example 4 (support tickets 40, 45, 50, 55, 60 over 5 weeks), what is the simple average forecast?",
+              "options": [
+                "45 tickets",
+                "50 tickets",
+                "55 tickets",
+                "250 tickets"
+              ],
+              "correctAnswer": "50 tickets",
+              "correctIndex": 1,
+              "explanation": "250 / 5 = 50 tickets."
+            },
+            {
+              "id": "m3-l2-q3",
+              "lesson": "Lesson 2. Quantitative Forecasting Applications",
+              "question": "In Example 5 (visitors Jan 1,000; Feb 1,200; Mar 1,400; Apr 1,600), what is the 3-month moving average forecast for May?",
+              "options": [
+                "1,200",
+                "1,300",
+                "1,400",
+                "1,500"
+              ],
+              "correctAnswer": "1,400",
+              "correctIndex": 2,
+              "explanation": "(1,200 + 1,400 + 1,600) / 3 = 4,200 / 3 = 1,400."
+            },
+            {
+              "id": "m3-l2-q4",
+              "lesson": "Lesson 2. Quantitative Forecasting Applications",
+              "question": "Using Ft = alpha * At-1 + (1 - alpha) * Ft-1 with alpha = 0.3, F2 = 500, and A2 = 520, what is F3?",
+              "options": [
+                "506",
+                "510",
+                "520",
+                "500"
+              ],
+              "correctAnswer": "506",
+              "correctIndex": 0,
+              "explanation": "F3 = (0.3 * 520) + (0.7 * 500) = 156 + 350 = 506."
+            },
+            {
+              "id": "m3-l2-q5",
+              "lesson": "Lesson 2. Quantitative Forecasting Applications",
+              "question": "Which Excel function is listed in Lesson 2 for linear trend forecasting?",
+              "options": [
+                "VLOOKUP()",
+                "FORECAST.LINEAR()",
+                "COUNTIF()",
+                "NOW()"
+              ],
+              "correctAnswer": "FORECAST.LINEAR()",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 highlights AVERAGE(), FORECAST.LINEAR(), and charts/trendlines in Excel."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "totalLessons": 8,
+  "totalQuestions": 40
+}

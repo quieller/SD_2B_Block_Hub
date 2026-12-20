@@ -1,0 +1,1481 @@
+{
+  "course": {
+    "code": "IT-2211",
+    "title": "Integrative Programming and Technologies 2",
+    "institution": "Laguna University",
+    "authors": [
+      "John Wilson O. Relova",
+      "Bea May M. Belarmino",
+      "John Wilmar R. Ludovice"
+    ],
+    "version": "V3.01082026",
+    "source_document": "integ2.pdf"
+  },
+  "itemsPerLesson": 5,
+  "modules": [
+    {
+      "moduleId": 1,
+      "title": "Javascript Introduction",
+      "lessons": [
+        {
+          "lessonId": "m1-l1",
+          "title": "Lesson 1. JavaScript Tutorial",
+          "questions": [
+            {
+              "id": "m1-l1-q1",
+              "lesson": "Lesson 1. JavaScript Tutorial",
+              "question": "Which three languages does Lesson 1 state all web developers must learn?",
+              "options": [
+                "HTML, CSS, and JavaScript",
+                "Python, Flask, and SQLite",
+                "Java, XML, and Gradle",
+                "C++, PHP, and MySQL"
+              ],
+              "correctAnswer": "HTML, CSS, and JavaScript",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 lists HTML (content), CSS (layout), and JavaScript (behavior) as the three core web languages."
+            },
+            {
+              "id": "m1-l1-q2",
+              "lesson": "Lesson 1. JavaScript Tutorial",
+              "question": "What role does JavaScript primarily play in web development according to Module 1?",
+              "options": [
+                "A server-side database engine",
+                "A client-side programming language that programs behavior and interactivity",
+                "A hardware BIOS firmware format",
+                "A static image compression tool"
+              ],
+              "correctAnswer": "A client-side programming language that programs behavior and interactivity",
+              "correctIndex": 1,
+              "explanation": "Module 1 introduces JavaScript as a client-side scripting language used to make web pages dynamic and interactive."
+            },
+            {
+              "id": "m1-l1-q3",
+              "lesson": "Lesson 1. JavaScript Tutorial",
+              "question": "Which language specifies the layout of web pages in Lesson 1's list?",
+              "options": [
+                "HTML",
+                "CSS",
+                "JSON",
+                "SVG"
+              ],
+              "correctAnswer": "CSS",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 states CSS is used to specify the layout of web pages."
+            },
+            {
+              "id": "m1-l1-q4",
+              "lesson": "Lesson 1. JavaScript Tutorial",
+              "question": "Which language defines the content of web pages in Lesson 1?",
+              "options": [
+                "HTML",
+                "CSS",
+                "JavaScript",
+                "WebAssembly"
+              ],
+              "correctAnswer": "HTML",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 states HTML defines the content of web pages."
+            },
+            {
+              "id": "m1-l1-q5",
+              "lesson": "Lesson 1. JavaScript Tutorial",
+              "question": "Which reference is listed at the end of Module 1 alongside W3Schools.com?",
+              "options": [
+                "Osmani, A. (2023), Learning JavaScript Design Patterns",
+                "Bueno & Fowler (2021), Thinking Clearly with Data",
+                "Gosling, J. (1995), The Java Language",
+                "Norman, D. (1999), Affordances"
+              ],
+              "correctAnswer": "Osmani, A. (2023), Learning JavaScript Design Patterns",
+              "correctIndex": 0,
+              "explanation": "Module 1 references Osmani (2023) and W3Schools.com."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l2",
+          "title": "Lesson 2. JavaScript Can Change HTML Content",
+          "questions": [
+            {
+              "id": "m1-l2-q1",
+              "lesson": "Lesson 2. JavaScript Can Change HTML Content",
+              "question": "Which DOM method is used in Lesson 2 to find an HTML element by its id attribute?",
+              "options": [
+                "querySelectorAll()",
+                "getElementById()",
+                "createElement()",
+                "getElementsByTagName()"
+              ],
+              "correctAnswer": "getElementById()",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 demonstrates document.getElementById(\"demo\") to locate an element."
+            },
+            {
+              "id": "m1-l2-q2",
+              "lesson": "Lesson 2. JavaScript Can Change HTML Content",
+              "question": "Which property is assigned in Lesson 2 to change an element's HTML content?",
+              "options": [
+                "innerHTML",
+                "src",
+                "display",
+                "fontSize"
+              ],
+              "correctAnswer": "innerHTML",
+              "correctIndex": 0,
+              "explanation": "Changing innerHTML updates the HTML content inside the selected element."
+            },
+            {
+              "id": "m1-l2-q3",
+              "lesson": "Lesson 2. JavaScript Can Change HTML Content",
+              "question": "In the Lesson 2 example, what does the paragraph with id=\"demo\" change to when clicked?",
+              "options": [
+                "Hello JavaScript!",
+                "Paragraph changed.",
+                "Turn on the light",
+                "My First JavaScript"
+              ],
+              "correctAnswer": "Hello JavaScript!",
+              "correctIndex": 0,
+              "explanation": "The button sets document.getElementById(\"demo\").innerHTML = \"Hello JavaScript!\"."
+            },
+            {
+              "id": "m1-l2-q4",
+              "lesson": "Lesson 2. JavaScript Can Change HTML Content",
+              "question": "Which HTML event attribute triggers the content update in the Lesson 2 example?",
+              "options": [
+                "onload",
+                "onclick",
+                "onmouseover",
+                "onchange"
+              ],
+              "correctAnswer": "onclick",
+              "correctIndex": 1,
+              "explanation": "The button uses onclick to execute the JavaScript statement on click."
+            },
+            {
+              "id": "m1-l2-q5",
+              "lesson": "Lesson 2. JavaScript Can Change HTML Content",
+              "question": "In the Module 1 Assessment Task (Task 2), which DOM property is used to update dynamic text?",
+              "options": [
+                "textContent",
+                "innerHTML",
+                "className",
+                "href"
+              ],
+              "correctAnswer": "innerHTML",
+              "correctIndex": 1,
+              "explanation": "Consistent with Lesson 2, Module 1 focuses on manipulating HTML content via innerHTML."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l3",
+          "title": "Lesson 3. JavaScript Can Change HTML Attribute Values",
+          "questions": [
+            {
+              "id": "m1-l3-q1",
+              "lesson": "Lesson 3. JavaScript Can Change HTML Attribute Values",
+              "question": "Which attribute of an <img> element is modified in the Lesson 3 lightbulb example?",
+              "options": [
+                "alt",
+                "src",
+                "href",
+                "type"
+              ],
+              "correctAnswer": "src",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 changes the img element's src attribute between pic_bulbon.gif and pic_bulboff.gif."
+            },
+            {
+              "id": "m1-l3-q2",
+              "lesson": "Lesson 3. JavaScript Can Change HTML Attribute Values",
+              "question": "Which image file represents the bulb turned ON in Lesson 3?",
+              "options": [
+                "pic_bulboff.gif",
+                "pic_bulbon.gif",
+                "initial_image.jpg",
+                "bulb.png"
+              ],
+              "correctAnswer": "pic_bulbon.gif",
+              "correctIndex": 1,
+              "explanation": "The Turn on the light button sets src to 'pic_bulbon.gif'."
+            },
+            {
+              "id": "m1-l3-q3",
+              "lesson": "Lesson 3. JavaScript Can Change HTML Attribute Values",
+              "question": "Which image file represents the bulb turned OFF in Lesson 3?",
+              "options": [
+                "pic_bulboff.gif",
+                "pic_bulbon.gif",
+                "light_off.svg",
+                "demo.gif"
+              ],
+              "correctAnswer": "pic_bulboff.gif",
+              "correctIndex": 0,
+              "explanation": "The Turn off the light button sets src to 'pic_bulboff.gif'."
+            },
+            {
+              "id": "m1-l3-q4",
+              "lesson": "Lesson 3. JavaScript Can Change HTML Attribute Values",
+              "question": "What inline CSS style is applied to the <img> tag in the Lesson 3 example?",
+              "options": [
+                "display:none",
+                "width:100px",
+                "font-size:35px",
+                "color:yellow"
+              ],
+              "correctAnswer": "width:100px",
+              "correctIndex": 1,
+              "explanation": "The example uses style=\"width:100px\" on the image element."
+            },
+            {
+              "id": "m1-l3-q5",
+              "lesson": "Lesson 3. JavaScript Can Change HTML Attribute Values",
+              "question": "In Module 1 Task 3, what element and attribute are modified?",
+              "options": [
+                "A <button> type attribute",
+                "An <img> src attribute",
+                "A <p> id attribute",
+                "A <script> async attribute"
+              ],
+              "correctAnswer": "An <img> src attribute",
+              "correctIndex": 1,
+              "explanation": "Task 3 instructs changing the src attribute of an image element to a different image file."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l4",
+          "title": "Lesson 4. JavaScript Can Change HTML Styles (CSS)",
+          "questions": [
+            {
+              "id": "m1-l4-q1",
+              "lesson": "Lesson 4. JavaScript Can Change HTML Styles (CSS)",
+              "question": "How does Lesson 4 characterize changing an HTML element's style?",
+              "options": [
+                "As a variant of changing an HTML attribute",
+                "As compiling a new .css file on the server",
+                "As deleting the DOM node",
+                "As impossible without jQuery"
+              ],
+              "correctAnswer": "As a variant of changing an HTML attribute",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 notes that changing the style of an HTML element is a variant of changing an HTML attribute."
+            },
+            {
+              "id": "m1-l4-q2",
+              "lesson": "Lesson 4. JavaScript Can Change HTML Styles (CSS)",
+              "question": "Which style property is updated in the Lesson 4 example?",
+              "options": [
+                "style.display",
+                "style.fontSize",
+                "style.backgroundColor",
+                "style.border"
+              ],
+              "correctAnswer": "style.fontSize",
+              "correctIndex": 1,
+              "explanation": "The example modifies document.getElementById('demo').style.fontSize."
+            },
+            {
+              "id": "m1-l4-q3",
+              "lesson": "Lesson 4. JavaScript Can Change HTML Styles (CSS)",
+              "question": "What font size value is assigned in the Lesson 4 example?",
+              "options": [
+                "16px",
+                "35px",
+                "100px",
+                "2em"
+              ],
+              "correctAnswer": "35px",
+              "correctIndex": 1,
+              "explanation": "The example sets fontSize to '35px'."
+            },
+            {
+              "id": "m1-l4-q4",
+              "lesson": "Lesson 4. JavaScript Can Change HTML Styles (CSS)",
+              "question": "Why is fontSize camelCase in JavaScript instead of hyphenated font-size?",
+              "options": [
+                "Hyphens are invalid inside JS property names",
+                "CamelCase forces italic text",
+                "Hyphens only work in HTML comments",
+                "CSS does not use hyphens"
+              ],
+              "correctAnswer": "Hyphens are invalid inside JS property names",
+              "correctIndex": 0,
+              "explanation": "In JavaScript DOM style objects, CSS properties use camelCase rather than hyphens."
+            },
+            {
+              "id": "m1-l4-q5",
+              "lesson": "Lesson 4. JavaScript Can Change HTML Styles (CSS)",
+              "question": "Which examples of style changes are mentioned in Module 1 Task 4?",
+              "options": [
+                "Font size and color",
+                "Margins and z-index only",
+                "Opacity and transform only",
+                "Grid template columns"
+              ],
+              "correctAnswer": "Font size and color",
+              "correctIndex": 0,
+              "explanation": "Task 4 gives font size and color as examples of styles to modify on styledDiv."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l5",
+          "title": "Lesson 5. JavaScript Can Hide HTML Elements",
+          "questions": [
+            {
+              "id": "m1-l5-q1",
+              "lesson": "Lesson 5. JavaScript Can Hide HTML Elements",
+              "question": "Which CSS style property is changed in Lesson 5 to hide an HTML element?",
+              "options": [
+                "visibility",
+                "display",
+                "opacity",
+                "position"
+              ],
+              "correctAnswer": "display",
+              "correctIndex": 1,
+              "explanation": "Lesson 5 hides elements by setting style.display."
+            },
+            {
+              "id": "m1-l5-q2",
+              "lesson": "Lesson 5. JavaScript Can Hide HTML Elements",
+              "question": "What value hides the element in Lesson 5?",
+              "options": [
+                "hidden",
+                "none",
+                "block",
+                "0"
+              ],
+              "correctAnswer": "none",
+              "correctIndex": 1,
+              "explanation": "Setting style.display = 'none' hides the HTML element."
+            },
+            {
+              "id": "m1-l5-q3",
+              "lesson": "Lesson 5. JavaScript Can Hide HTML Elements",
+              "question": "In the Lesson 5 code, which element has id=\"demo\"?",
+              "options": [
+                "<h2>",
+                "<p>",
+                "<button>",
+                "<body>"
+              ],
+              "correctAnswer": "<p>",
+              "correctIndex": 1,
+              "explanation": "The paragraph <p id=\"demo\">JavaScript can hide HTML elements.</p> is targeted."
+            },
+            {
+              "id": "m1-l5-q4",
+              "lesson": "Lesson 5. JavaScript Can Hide HTML Elements",
+              "question": "What happens to the targeted paragraph in the Lesson 5 output after clicking the button?",
+              "options": [
+                "It turns red",
+                "It disappears from the rendered view",
+                "It opens a modal alert",
+                "It duplicates itself"
+              ],
+              "correctAnswer": "It disappears from the rendered view",
+              "correctIndex": 1,
+              "explanation": "Setting display to 'none' removes the element from layout rendering."
+            },
+            {
+              "id": "m1-l5-q5",
+              "lesson": "Lesson 5. JavaScript Can Hide HTML Elements",
+              "question": "In Module 1 Task 5, which element ID is used for visibility control?",
+              "options": [
+                "toggleParagraph",
+                "styledDiv",
+                "dynamicText",
+                "myImage"
+              ],
+              "correctAnswer": "toggleParagraph",
+              "correctIndex": 0,
+              "explanation": "Task 5 uses <p id=\"toggleParagraph\">Toggle me!</p>."
+            }
+          ]
+        },
+        {
+          "lessonId": "m1-l6",
+          "title": "Lesson 6. JavaScript Can Show HTML Elements",
+          "questions": [
+            {
+              "id": "m1-l6-q1",
+              "lesson": "Lesson 6. JavaScript Can Show HTML Elements",
+              "question": "How is the paragraph initially hidden in the Lesson 6 example?",
+              "options": [
+                "Using a disabled attribute",
+                "Using inline style=\"display:none\"",
+                "Using a HTML comment",
+                "Using hidden=\"hidden\""
+              ],
+              "correctAnswer": "Using inline style=\"display:none\"",
+              "correctIndex": 1,
+              "explanation": "Lesson 6 starts with <p id=\"demo\" style=\"display:none\">Hello JavaScript!</p>."
+            },
+            {
+              "id": "m1-l6-q2",
+              "lesson": "Lesson 6. JavaScript Can Show HTML Elements",
+              "question": "Which display value is intended to reveal the hidden paragraph in Lesson 6?",
+              "options": [
+                "none",
+                "block",
+                "collapse",
+                "inherit"
+              ],
+              "correctAnswer": "block",
+              "correctIndex": 1,
+              "explanation": "Lesson 6 reveals the paragraph by setting style.display to 'block'."
+            },
+            {
+              "id": "m1-l6-q3",
+              "lesson": "Lesson 6. JavaScript Can Show HTML Elements",
+              "question": "What text is inside the hidden paragraph in Lesson 6?",
+              "options": [
+                "Hello JavaScript!",
+                "JavaScript can change HTML content.",
+                "A Paragraph.",
+                "My First JavaScript"
+              ],
+              "correctAnswer": "Hello JavaScript!",
+              "correctIndex": 0,
+              "explanation": "The hidden element contains 'Hello JavaScript!'."
+            },
+            {
+              "id": "m1-l6-q4",
+              "lesson": "Lesson 6. JavaScript Can Show HTML Elements",
+              "question": "What typo appears in the Lesson 6 PDF button code?",
+              "options": [
+                "ck= instead of onclick= and missing quotes around block",
+                "id= instead of class=",
+                "src= instead of href=",
+                "console.log instead of alert"
+              ],
+              "correctAnswer": "ck= instead of onclick= and missing quotes around block",
+              "correctIndex": 0,
+              "explanation": "The printed snippet shows ck=\"document.getElementById('demo').style.display= block\"."
+            },
+            {
+              "id": "m1-l6-q5",
+              "lesson": "Lesson 6. JavaScript Can Show HTML Elements",
+              "question": "In Module 1 Task 5, how many buttons are requested to control visibility?",
+              "options": [
+                "One button",
+                "Two buttons (one to hide, one to show)",
+                "Three buttons",
+                "Zero buttons"
+              ],
+              "correctAnswer": "Two buttons (one to hide, one to show)",
+              "correctIndex": 1,
+              "explanation": "Task 5 asks for two buttons and functions to hide and show the paragraph."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 2,
+      "title": "Javascript Basics - Part 1: Foundation And Syntax",
+      "lessons": [
+        {
+          "lessonId": "m2-l1",
+          "title": "Lesson 1. JavaScript Where To",
+          "questions": [
+            {
+              "id": "m2-l1-q1",
+              "lesson": "Lesson 1. JavaScript Where To",
+              "question": "Which HTML tags enclose embedded JavaScript code?",
+              "options": [
+                "<js> and </js>",
+                "<script> and </script>",
+                "<code> and </code>",
+                "<style> and </style>"
+              ],
+              "correctAnswer": "<script> and </script>",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 states JavaScript in HTML is placed between <script> and </script> tags."
+            },
+            {
+              "id": "m2-l1-q2",
+              "lesson": "Lesson 1. JavaScript Where To",
+              "question": "Is the type=\"text/javascript\" attribute required on a <script> tag?",
+              "options": [
+                "Yes, always",
+                "No; JavaScript is the default scripting language in HTML",
+                "Only inside <head>",
+                "Only for external files"
+              ],
+              "correctAnswer": "No; JavaScript is the default scripting language in HTML",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 notes type=\"text/javascript\" is from older examples and is not required."
+            },
+            {
+              "id": "m2-l1-q3",
+              "lesson": "Lesson 1. JavaScript Where To",
+              "question": "Why does Lesson 1 recommend placing scripts at the bottom of the <body> element?",
+              "options": [
+                "It improves display speed because script interpretation can slow rendering",
+                "It disables browser caching",
+                "It prevents functions from being called",
+                "It automatically minifies CSS"
+              ],
+              "correctAnswer": "It improves display speed because script interpretation can slow rendering",
+              "correctIndex": 0,
+              "explanation": "Placing scripts at the bottom of <body> lets page content render before script execution."
+            },
+            {
+              "id": "m2-l1-q4",
+              "lesson": "Lesson 1. JavaScript Where To",
+              "question": "Which rule applies to external JavaScript (.js) files?",
+              "options": [
+                "They must begin with <!DOCTYPE html>",
+                "They cannot contain <script> tags",
+                "They can only be referenced with a full URL",
+                "They cannot define functions"
+              ],
+              "correctAnswer": "They cannot contain <script> tags",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 explicitly notes external scripts cannot contain <script> tags."
+            },
+            {
+              "id": "m2-l1-q5",
+              "lesson": "Lesson 1. JavaScript Where To",
+              "question": "Which three ways can an external script be referenced in Lesson 1?",
+              "options": [
+                "Full URL, file path (like /js/), or no path (filename only)",
+                "Base64, SQL, or CSS import",
+                "FTP, SSH, or Telnet",
+                "Cookie, localStorage, or sessionStorage"
+              ],
+              "correctAnswer": "Full URL, file path (like /js/), or no path (filename only)",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 lists full URL, file path, and relative filename without a path."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l2",
+          "title": "Lesson 2. JavaScript Output",
+          "questions": [
+            {
+              "id": "m2-l2-q1",
+              "lesson": "Lesson 2. JavaScript Output",
+              "question": "What happens if document.write() is called after an HTML document has finished loading?",
+              "options": [
+                "It appends to the footer",
+                "It overwrites and deletes all existing HTML in the document",
+                "It logs a warning without changing the page",
+                "It opens a print dialog"
+              ],
+              "correctAnswer": "It overwrites and deletes all existing HTML in the document",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 warns never to call document.write() after loading because it overwrites the whole document."
+            },
+            {
+              "id": "m2-l2-q2",
+              "lesson": "Lesson 2. JavaScript Output",
+              "question": "Why is the window prefix optional in window.alert(5 + 6)?",
+              "options": [
+                "alert is a reserved keyword",
+                "window is the global scope object in JavaScript",
+                "Browsers ignore alert() calls",
+                "alert only works inside functions"
+              ],
+              "correctAnswer": "window is the global scope object in JavaScript",
+              "correctIndex": 1,
+              "explanation": "Global properties and methods belong to window, so alert() works without window."
+            },
+            {
+              "id": "m2-l2-q3",
+              "lesson": "Lesson 2. JavaScript Output",
+              "question": "Which method is used for debugging output in the browser console?",
+              "options": [
+                "console.log()",
+                "document.write()",
+                "window.print()",
+                "innerHTML"
+              ],
+              "correctAnswer": "console.log()",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 specifies console.log() for displaying debugging data in the browser console."
+            },
+            {
+              "id": "m2-l2-q4",
+              "lesson": "Lesson 2. JavaScript Output",
+              "question": "Which shortcut key is mentioned in Lesson 2 to activate browser debugging?",
+              "options": [
+                "F1",
+                "F12",
+                "Ctrl+S",
+                "Alt+F4"
+              ],
+              "correctAnswer": "F12",
+              "correctIndex": 1,
+              "explanation": "The Lesson 2 debugging example instructs pressing F12 and selecting Console."
+            },
+            {
+              "id": "m2-l2-q5",
+              "lesson": "Lesson 2. JavaScript Output",
+              "question": "What is the only print method available in browser JavaScript according to Lesson 2?",
+              "options": [
+                "printer.send()",
+                "window.print()",
+                "document.print()",
+                "console.print()"
+              ],
+              "correctAnswer": "window.print()",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 states JavaScript has no print object, with window.print() as the exception to print the current window."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l3",
+          "title": "Lesson 3. JavaScript Statements",
+          "questions": [
+            {
+              "id": "m2-l3-q1",
+              "lesson": "Lesson 3. JavaScript Statements",
+              "question": "Which components compose JavaScript statements according to Lesson 3?",
+              "options": [
+                "Values, operators, expressions, keywords, and comments",
+                "Tags, attributes, and stylesheets",
+                "Tables, indexes, and triggers",
+                "Classes, packages, and interfaces"
+              ],
+              "correctAnswer": "Values, operators, expressions, keywords, and comments",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 lists values, operators, expressions, keywords, and comments."
+            },
+            {
+              "id": "m2-l3-q2",
+              "lesson": "Lesson 3. JavaScript Statements",
+              "question": "What character is used to separate JavaScript statements?",
+              "options": [
+                "Colon (:)",
+                "Semicolon (;)",
+                "Pipe (|)",
+                "Tilde (~)"
+              ],
+              "correctAnswer": "Semicolon (;)",
+              "correctIndex": 1,
+              "explanation": "Semicolons separate statements and allow multiple statements on one line."
+            },
+            {
+              "id": "m2-l3-q3",
+              "lesson": "Lesson 3. JavaScript Statements",
+              "question": "Where is the best place to break a long JavaScript code line across multiple lines?",
+              "options": [
+                "Inside a string literal",
+                "After an operator or a comma",
+                "In the middle of a keyword",
+                "Before opening quotes"
+              ],
+              "correctAnswer": "After an operator or a comma",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 advises breaking lines after an operator or a comma."
+            },
+            {
+              "id": "m2-l3-q4",
+              "lesson": "Lesson 3. JavaScript Statements",
+              "question": "What delimits a JavaScript code block?",
+              "options": [
+                "Square brackets [ ]",
+                "Curly brackets { }",
+                "Angle brackets < >",
+                "Parentheses ( )"
+              ],
+              "correctAnswer": "Curly brackets { }",
+              "correctIndex": 1,
+              "explanation": "Code blocks group statements inside { and }."
+            },
+            {
+              "id": "m2-l3-q5",
+              "lesson": "Lesson 3. JavaScript Statements",
+              "question": "In Table 2.1, which keyword declares a block constant?",
+              "options": [
+                "var",
+                "let",
+                "const",
+                "try"
+              ],
+              "correctAnswer": "const",
+              "correctIndex": 2,
+              "explanation": "Table 2.1 describes const as declaring a block constant."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l4",
+          "title": "Lesson 4. JavaScript Syntax",
+          "questions": [
+            {
+              "id": "m2-l4-q1",
+              "lesson": "Lesson 4. JavaScript Syntax",
+              "question": "What are fixed values called in JavaScript syntax?",
+              "options": [
+                "Identifiers",
+                "Literals",
+                "Parameters",
+                "Statements"
+              ],
+              "correctAnswer": "Literals",
+              "correctIndex": 1,
+              "explanation": "Lesson 4 defines fixed values as Literals and variable values as Variables."
+            },
+            {
+              "id": "m2-l4-q2",
+              "lesson": "Lesson 4. JavaScript Syntax",
+              "question": "Which characters are allowed as the first character of a JavaScript identifier?",
+              "options": [
+                "Digits 0-9",
+                "A letter (A-Z or a-z), $, or _",
+                "Hyphens (-)",
+                "Spaces"
+              ],
+              "correctAnswer": "A letter (A-Z or a-z), $, or _",
+              "correctIndex": 1,
+              "explanation": "Identifiers may begin with a letter, $, or _, never a number."
+            },
+            {
+              "id": "m2-l4-q3",
+              "lesson": "Lesson 4. JavaScript Syntax",
+              "question": "Are lastName and lastname the same variable in JavaScript?",
+              "options": [
+                "Yes, JavaScript is case-insensitive",
+                "No, JavaScript identifiers are case-sensitive",
+                "Only when declared with var",
+                "Only inside functions"
+              ],
+              "correctAnswer": "No, JavaScript identifiers are case-sensitive",
+              "correctIndex": 1,
+              "explanation": "Lesson 4 shows lastName and lastname are two distinct variables."
+            },
+            {
+              "id": "m2-l4-q4",
+              "lesson": "Lesson 4. JavaScript Syntax",
+              "question": "Why are hyphens (like first-name) disallowed in JavaScript variable names?",
+              "options": [
+                "They are reserved for subtraction",
+                "They trigger Unicode errors",
+                "They represent comments",
+                "They denote arrays"
+              ],
+              "correctAnswer": "They are reserved for subtraction",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 notes hyphens are reserved for subtraction in JavaScript."
+            },
+            {
+              "id": "m2-l4-q5",
+              "lesson": "Lesson 4. JavaScript Syntax",
+              "question": "Which naming convention do JavaScript programmers typically use for multi-word variables?",
+              "options": [
+                "Lower camelCase (e.g., firstName)",
+                "Kebab-case",
+                "ALL_CAPS_WITH_HYPHENS",
+                "Dot.notation"
+              ],
+              "correctAnswer": "Lower camelCase (e.g., firstName)",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 highlights lower camelCase starting with a lowercase letter."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l5",
+          "title": "Lesson 5. JavaScript Comments",
+          "questions": [
+            {
+              "id": "m2-l5-q1",
+              "lesson": "Lesson 5. JavaScript Comments",
+              "question": "Which characters start a single-line comment in JavaScript?",
+              "options": [
+                "/*",
+                "//",
+                "#",
+                "<!--"
+              ],
+              "correctAnswer": "//",
+              "correctIndex": 1,
+              "explanation": "Single-line comments begin with //."
+            },
+            {
+              "id": "m2-l5-q2",
+              "lesson": "Lesson 5. JavaScript Comments",
+              "question": "Which delimiters enclose a multi-line comment block?",
+              "options": [
+                "// and //",
+                "/* and */",
+                "\"\"\" and \"\"\"",
+                "{ and }"
+              ],
+              "correctAnswer": "/* and */",
+              "correctIndex": 1,
+              "explanation": "Multi-line comments start with /* and end with */."
+            },
+            {
+              "id": "m2-l5-q3",
+              "lesson": "Lesson 5. JavaScript Comments",
+              "question": "Besides explaining code, what practical testing use does Lesson 5 mention for comments?",
+              "options": [
+                "Preventing execution when testing alternative code",
+                "Importing external npm packages",
+                "Encrypting variables",
+                "Increasing loop speed"
+              ],
+              "correctAnswer": "Preventing execution when testing alternative code",
+              "correctIndex": 0,
+              "explanation": "Comments can temporarily disable code execution during testing."
+            },
+            {
+              "id": "m2-l5-q4",
+              "lesson": "Lesson 5. JavaScript Comments",
+              "question": "Which comment style does Lesson 5 say is most common?",
+              "options": [
+                "Single-line comments",
+                "XML doc comments",
+                "Nested block comments",
+                "CSS comments"
+              ],
+              "correctAnswer": "Single-line comments",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 notes single-line comments are most common."
+            },
+            {
+              "id": "m2-l5-q5",
+              "lesson": "Lesson 5. JavaScript Comments",
+              "question": "Can a single-line comment appear at the end of a code line?",
+              "options": [
+                "Yes, JavaScript ignores text from // to the end of the line",
+                "No, it causes a SyntaxError",
+                "Only after semicolons inside strings",
+                "Only in external .js files"
+              ],
+              "correctAnswer": "Yes, JavaScript ignores text from // to the end of the line",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 includes inline comments such as let x = 5; // Declare x."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l6",
+          "title": "Lesson 6. JavaScript Variables",
+          "questions": [
+            {
+              "id": "m2-l6-q1",
+              "lesson": "Lesson 6. JavaScript Variables",
+              "question": "What value does a declared variable have before it is assigned a value?",
+              "options": [
+                "null",
+                "undefined",
+                "0",
+                "NaN"
+              ],
+              "correctAnswer": "undefined",
+              "correctIndex": 1,
+              "explanation": "Lesson 6 states a declared variable without an assigned value is undefined."
+            },
+            {
+              "id": "m2-l6-q2",
+              "lesson": "Lesson 6. JavaScript Variables",
+              "question": "What happens when you re-declare a var variable that already holds \"Volvo\"?",
+              "options": [
+                "It throws a TypeError",
+                "It does not lose its value (still \"Volvo\")",
+                "It resets to undefined",
+                "It converts to a number"
+              ],
+              "correctAnswer": "It does not lose its value (still \"Volvo\")",
+              "correctIndex": 1,
+              "explanation": "Lesson 6 demonstrates re-declaring var carName preserves its existing value."
+            },
+            {
+              "id": "m2-l6-q3",
+              "lesson": "Lesson 6. JavaScript Variables",
+              "question": "What does let x = \"5\" + 2 + 3; evaluate to?",
+              "options": [
+                "10",
+                "523",
+                "55",
+                "NaN"
+              ],
+              "correctAnswer": "523",
+              "correctIndex": 1,
+              "explanation": "Because \"5\" is a string, + concatenates 2 and 3 as strings, producing \"523\"."
+            },
+            {
+              "id": "m2-l6-q4",
+              "lesson": "Lesson 6. JavaScript Variables",
+              "question": "What does let x = 2 + 3 + \"5\"; evaluate to?",
+              "options": [
+                "10",
+                "55",
+                "235",
+                "Error"
+              ],
+              "correctAnswer": "55",
+              "correctIndex": 1,
+              "explanation": "Left-to-right evaluation adds 2 + 3 = 5 first, then concatenates \"5\" to get \"55\"."
+            },
+            {
+              "id": "m2-l6-q5",
+              "lesson": "Lesson 6. JavaScript Variables",
+              "question": "In JavaScript identifiers, how are $ and _ treated?",
+              "options": [
+                "As invalid punctuation",
+                "As letters (valid identifier characters)",
+                "As arithmetic operators",
+                "As escape sequences"
+              ],
+              "correctAnswer": "As letters (valid identifier characters)",
+              "correctIndex": 1,
+              "explanation": "Lesson 6 notes JavaScript treats both $ and _ as letters in variable names."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l7",
+          "title": "Lesson 7. JavaScript Let",
+          "questions": [
+            {
+              "id": "m2-l7-q1",
+              "lesson": "Lesson 7. JavaScript Let",
+              "question": "In which ECMAScript version was the let keyword introduced?",
+              "options": [
+                "ES3 (1999)",
+                "ES6 (2015)",
+                "ES2020",
+                "ES5 (2009)"
+              ],
+              "correctAnswer": "ES6 (2015)",
+              "correctIndex": 1,
+              "explanation": "Lesson 7 notes let was introduced in ES6 (2015)."
+            },
+            {
+              "id": "m2-l7-q2",
+              "lesson": "Lesson 7. JavaScript Let",
+              "question": "According to Table 2.2, which properties apply to let?",
+              "options": [
+                "Block scope, no redeclare, reassignable",
+                "Global scope only, redeclare allowed, no reassign",
+                "No scope, redeclare allowed, binds this",
+                "Block scope, redeclare allowed, no reassign"
+              ],
+              "correctAnswer": "Block scope, no redeclare, reassignable",
+              "correctIndex": 0,
+              "explanation": "Table 2.2 lists let as having block scope, not redeclarable in the same scope, and reassignable."
+            },
+            {
+              "id": "m2-l7-q3",
+              "lesson": "Lesson 7. JavaScript Let",
+              "question": "What error occurs if you use a let variable before its declaration?",
+              "options": [
+                "SyntaxError",
+                "ReferenceError",
+                "URIError",
+                "RangeError"
+              ],
+              "correctAnswer": "ReferenceError",
+              "correctIndex": 1,
+              "explanation": "Lesson 7 shows let variables are not initialized before declaration, causing a ReferenceError."
+            },
+            {
+              "id": "m2-l7-q4",
+              "lesson": "Lesson 7. JavaScript Let",
+              "question": "If let x = 10 outside a block and { let x = 2; } inside, what is x after the block?",
+              "options": [
+                "2",
+                "10",
+                "undefined",
+                "12"
+              ],
+              "correctAnswer": "10",
+              "correctIndex": 1,
+              "explanation": "Block scoping with let keeps the inner x separate from the outer x = 10."
+            },
+            {
+              "id": "m2-l7-q5",
+              "lesson": "Lesson 7. JavaScript Let",
+              "question": "Can you redeclare a var variable with let in the same scope?",
+              "options": [
+                "Yes, always",
+                "No, it is not allowed",
+                "Only inside loops",
+                "Only in strict mode"
+              ],
+              "correctAnswer": "No, it is not allowed",
+              "correctIndex": 1,
+              "explanation": "Lesson 7 explicitly lists var x = 2; let x = 3; as not allowed."
+            }
+          ]
+        },
+        {
+          "lessonId": "m2-l8",
+          "title": "Lesson 8. JavaScript Const",
+          "questions": [
+            {
+              "id": "m2-l8-q1",
+              "lesson": "Lesson 8. JavaScript Const",
+              "question": "What error is thrown when attempting to reassign a const variable?",
+              "options": [
+                "ReferenceError",
+                "TypeError: Assignment to constant variable.",
+                "SyntaxError",
+                "EvalError"
+              ],
+              "correctAnswer": "TypeError: Assignment to constant variable.",
+              "correctIndex": 1,
+              "explanation": "Lesson 8 shows reassigning const PI triggers TypeError: Assignment to constant variable."
+            },
+            {
+              "id": "m2-l8-q2",
+              "lesson": "Lesson 8. JavaScript Const",
+              "question": "What requirement applies when declaring a const variable?",
+              "options": [
+                "It can be left unassigned and initialized later",
+                "It must be assigned a value at declaration",
+                "It must use var hoisting",
+                "It must be inside <head>"
+              ],
+              "correctAnswer": "It must be assigned a value at declaration",
+              "correctIndex": 1,
+              "explanation": "Lesson 8 states const variables must be assigned when declared."
+            },
+            {
+              "id": "m2-l8-q3",
+              "lesson": "Lesson 8. JavaScript Const",
+              "question": "What does const define for objects and arrays in Lesson 8?",
+              "options": [
+                "Immutable elements that can never change",
+                "A constant reference to a value (elements/properties can still be modified)",
+                "A read-only global window property",
+                "A shallow copy"
+              ],
+              "correctAnswer": "A constant reference to a value (elements/properties can still be modified)",
+              "correctIndex": 1,
+              "explanation": "You cannot reassign a const array/object, but you can change its elements or properties."
+            },
+            {
+              "id": "m2-l8-q4",
+              "lesson": "Lesson 8. JavaScript Const",
+              "question": "In the Lesson 8 constant cars array example, what happens if you execute cars = [\"Toyota\", \"Volvo\", \"Audi\"]?",
+              "options": [
+                "It updates the array in place",
+                "It throws a TypeError because reassignment is not allowed",
+                "It appends only \"Toyota\"",
+                "It converts the array to a string"
+              ],
+              "correctAnswer": "It throws a TypeError because reassignment is not allowed",
+              "correctIndex": 1,
+              "explanation": "Reassigning a const array reference throws a TypeError."
+            },
+            {
+              "id": "m2-l8-q5",
+              "lesson": "Lesson 8. JavaScript Const",
+              "question": "Which statement about const hoisting in Lesson 8 is true?",
+              "options": [
+                "const variables can be read before declaration as undefined",
+                "Using a const variable before declaration results in a ReferenceError",
+                "const variables are not hoisted at all in any sense",
+                "const falls back to var automatically"
+              ],
+              "correctAnswer": "Using a const variable before declaration results in a ReferenceError",
+              "correctIndex": 1,
+              "explanation": "Lesson 8 notes const is not initialized before declaration, throwing ReferenceError: Cannot access 'carName' before initialization."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "moduleId": 3,
+      "title": "Javascript Basics - Part 2: Operators, Functions, Objects, And Events",
+      "lessons": [
+        {
+          "lessonId": "m3-l1",
+          "title": "Lesson 1. JavaScript Operators",
+          "questions": [
+            {
+              "id": "m3-l1-q1",
+              "lesson": "Lesson 1. JavaScript Operators",
+              "question": "Which operator calculates division remainder in Table 3.1?",
+              "options": [
+                "/",
+                "%",
+                "**",
+                "//"
+              ],
+              "correctAnswer": "%",
+              "correctIndex": 1,
+              "explanation": "Table 3.1 lists % as the modulus (division remainder) operator."
+            },
+            {
+              "id": "m3-l1-q2",
+              "lesson": "Lesson 1. JavaScript Operators",
+              "question": "What does adding a number and a string produce (e.g., \"Hello\" + 5)?",
+              "options": [
+                "NaN",
+                "A string (\"Hello5\")",
+                "A TypeError",
+                "5"
+              ],
+              "correctAnswer": "A string (\"Hello5\")",
+              "correctIndex": 1,
+              "explanation": "Lesson 1 notes adding a number and a string converts to concatenation and returns a string."
+            },
+            {
+              "id": "m3-l1-q3",
+              "lesson": "Lesson 1. JavaScript Operators",
+              "question": "Which type operators are listed in Table 3.4?",
+              "options": [
+                "typeof and instanceof",
+                "new and delete",
+                "in and of",
+                "void and yield"
+              ],
+              "correctAnswer": "typeof and instanceof",
+              "correctIndex": 0,
+              "explanation": "Table 3.4 lists typeof and instanceof as JavaScript type operators."
+            },
+            {
+              "id": "m3-l1-q4",
+              "lesson": "Lesson 1. JavaScript Operators",
+              "question": "Why does ~5 return -6 in JavaScript instead of 10?",
+              "options": [
+                "JavaScript uses 32-bit signed numbers for bitwise operations",
+                "~ is a subtraction operator",
+                "5 is rounded to 6 first",
+                "Bitwise NOT ignores sign bits"
+              ],
+              "correctAnswer": "JavaScript uses 32-bit signed numbers for bitwise operations",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 explains JavaScript bitwise operators act on 32-bit signed integers, so ~5 is -6."
+            },
+            {
+              "id": "m3-l1-q5",
+              "lesson": "Lesson 1. JavaScript Operators",
+              "question": "Which operator combines strings with concatenation assignment?",
+              "options": [
+                "+=",
+                "*=",
+                "==",
+                "&&"
+              ],
+              "correctAnswer": "+=",
+              "correctIndex": 0,
+              "explanation": "Lesson 1 demonstrates text1 += \"nice day\" concatenating onto text1."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l2",
+          "title": "Lesson 2. JavaScript Data Types",
+          "questions": [
+            {
+              "id": "m3-l2-q1",
+              "lesson": "Lesson 2. JavaScript Data Types",
+              "question": "How many JavaScript data types are listed at the start of Lesson 2?",
+              "options": [
+                "5",
+                "8",
+                "6",
+                "10"
+              ],
+              "correctAnswer": "8",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 lists 8 data types: String, Number, Bigint, Boolean, Undefined, Null, Symbol, and Object."
+            },
+            {
+              "id": "m3-l2-q2",
+              "lesson": "Lesson 2. JavaScript Data Types",
+              "question": "What does let x = 16 + 4 + \"volvo\"; evaluate to?",
+              "options": [
+                "164volvo",
+                "20volvo",
+                "NaN",
+                "20"
+              ],
+              "correctAnswer": "20volvo",
+              "correctIndex": 1,
+              "explanation": "Left-to-right evaluation adds 16 + 4 = 20 first, then concatenates \"volvo\"."
+            },
+            {
+              "id": "m3-l2-q3",
+              "lesson": "Lesson 2. JavaScript Data Types",
+              "question": "What does \"dynamic types\" mean in JavaScript?",
+              "options": [
+                "Variables cannot change type once initialized",
+                "The same variable can hold different data types over time",
+                "Types are checked strictly at compile time",
+                "Only Object is mutable"
+              ],
+              "correctAnswer": "The same variable can hold different data types over time",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 shows x moving from undefined to Number (5) to String (\"John\")."
+            },
+            {
+              "id": "m3-l2-q4",
+              "lesson": "Lesson 2. JavaScript Data Types",
+              "question": "What single numeric representation are JavaScript numbers according to Lesson 2?",
+              "options": [
+                "32-bit integers",
+                "64-bit floating-point (double)",
+                "8-bit bytes",
+                "Decimal BigDecimal"
+              ],
+              "correctAnswer": "64-bit floating-point (double)",
+              "correctIndex": 1,
+              "explanation": "Lesson 2 notes JavaScript numbers are always double (64-bit floating-point)."
+            },
+            {
+              "id": "m3-l2-q5",
+              "lesson": "Lesson 2. JavaScript Data Types",
+              "question": "Which items are listed as examples of the Object data type?",
+              "options": [
+                "An object, an array, and a date",
+                "A boolean, a symbol, and a bigint",
+                "A comment, a tag, and a semicolon",
+                "An int, a float, and a char"
+              ],
+              "correctAnswer": "An object, an array, and a date",
+              "correctIndex": 0,
+              "explanation": "Lesson 2 lists objects, arrays, and Date instances under the Object data type."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l3",
+          "title": "Lesson 3. JavaScript Function",
+          "questions": [
+            {
+              "id": "m3-l3-q1",
+              "lesson": "Lesson 3. JavaScript Function",
+              "question": "What is the difference between function parameters and function arguments?",
+              "options": [
+                "Parameters are names in the definition; arguments are values passed when invoked",
+                "Arguments are keywords; parameters are return values",
+                "They are identical only for arrow functions",
+                "Parameters are global; arguments are CSS classes"
+              ],
+              "correctAnswer": "Parameters are names in the definition; arguments are values passed when invoked",
+              "correctIndex": 0,
+              "explanation": "Lesson 3 defines parameters as listed names in the definition and arguments as received values at invocation."
+            },
+            {
+              "id": "m3-l3-q2",
+              "lesson": "Lesson 3. JavaScript Function",
+              "question": "In the Fahrenheit-to-Celsius example, what does calling toCelsius() with no arguments return?",
+              "options": [
+                "0",
+                "NaN",
+                "undefined",
+                "-17.77"
+              ],
+              "correctAnswer": "NaN",
+              "correctIndex": 1,
+              "explanation": "With f undefined, (5/9) * (undefined - 32) evaluates to NaN."
+            },
+            {
+              "id": "m3-l3-q3",
+              "lesson": "Lesson 3. JavaScript Function",
+              "question": "What happens when you reference toCelsius without () parentheses?",
+              "options": [
+                "It returns 25",
+                "It returns the function object/definition instead of invoking it",
+                "It throws a SyntaxError",
+                "It deletes the function"
+              ],
+              "correctAnswer": "It returns the function object/definition instead of invoking it",
+              "correctIndex": 1,
+              "explanation": "The () operator invokes the function; omitting it refers to the function itself."
+            },
+            {
+              "id": "m3-l3-q4",
+              "lesson": "Lesson 3. JavaScript Function",
+              "question": "What is the lifetime and scope of a local variable declared inside a function?",
+              "options": [
+                "Global across all scripts",
+                "Accessible only inside that function; created on start and deleted on completion",
+                "Persisted in localStorage",
+                "Shared across every function with the same name"
+              ],
+              "correctAnswer": "Accessible only inside that function; created on start and deleted on completion",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 explains local variables exist only within the function execution."
+            },
+            {
+              "id": "m3-l3-q5",
+              "lesson": "Lesson 3. JavaScript Function",
+              "question": "What does a return statement do inside a JavaScript function?",
+              "options": [
+                "Restarts the function from line 1",
+                "Stops function execution and optionally returns a value to the caller",
+                "Clears the browser console",
+                "Declares a global variable"
+              ],
+              "correctAnswer": "Stops function execution and optionally returns a value to the caller",
+              "correctIndex": 1,
+              "explanation": "Lesson 3 states return stops execution and returns control (and any value) to the caller."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l4",
+          "title": "Lesson 4. JavaScript Objects",
+          "questions": [
+            {
+              "id": "m3-l4-q1",
+              "lesson": "Lesson 4. JavaScript Objects",
+              "question": "How are values stored inside a JavaScript object literal?",
+              "options": [
+                "As name:value pairs separated by colons",
+                "As semicolon-delimited strings",
+                "As indexed tuples only",
+                "As XML tags"
+              ],
+              "correctAnswer": "As name:value pairs separated by colons",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 explains object literals use name:value pairs."
+            },
+            {
+              "id": "m3-l4-q2",
+              "lesson": "Lesson 4. JavaScript Objects",
+              "question": "Which two syntaxes are shown for accessing object properties?",
+              "options": [
+                "objectName.propertyName and objectName[\"propertyName\"]",
+                "objectName->propertyName and objectName(propertyName)",
+                "objectName::propertyName and objectName#propertyName",
+                "get(objectName) and set(objectName)"
+              ],
+              "correctAnswer": "objectName.propertyName and objectName[\"propertyName\"]",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 demonstrates both dot notation and bracket notation."
+            },
+            {
+              "id": "m3-l4-q3",
+              "lesson": "Lesson 4. JavaScript Objects",
+              "question": "In an object method, what does the this keyword refer to?",
+              "options": [
+                "The owner object that invoked the method",
+                "Always null",
+                "The CSS stylesheet",
+                "The previous function"
+              ],
+              "correctAnswer": "The owner object that invoked the method",
+              "correctIndex": 0,
+              "explanation": "Lesson 4 states that in an object method, this refers to the object owning the method."
+            },
+            {
+              "id": "m3-l4-q4",
+              "lesson": "Lesson 4. JavaScript Objects",
+              "question": "What happens if you access person.fullName without parentheses ()?",
+              "options": [
+                "It executes fullName() anyway",
+                "It returns the function definition",
+                "It throws a TypeError",
+                "It returns undefined"
+              ],
+              "correctAnswer": "It returns the function definition",
+              "correctIndex": 1,
+              "explanation": "Omitting () returns the stored function definition rather than calling it."
+            },
+            {
+              "id": "m3-l4-q5",
+              "lesson": "Lesson 4. JavaScript Objects",
+              "question": "Why does Lesson 4 advise against using new String(), new Number(), and new Boolean()?",
+              "options": [
+                "They cannot be assigned to variables",
+                "They complicate code and slow down execution speed",
+                "They are syntax errors in ES6",
+                "They cannot be printed"
+              ],
+              "correctAnswer": "They complicate code and slow down execution speed",
+              "correctIndex": 1,
+              "explanation": "Lesson 4 explicitly warns to avoid String, Number, and Boolean object wrappers."
+            }
+          ]
+        },
+        {
+          "lessonId": "m3-l5",
+          "title": "Lesson 5. JavaScript Events",
+          "questions": [
+            {
+              "id": "m3-l5-q1",
+              "lesson": "Lesson 5. JavaScript Events",
+              "question": "Which HTML event fires when the browser finishes loading a page?",
+              "options": [
+                "onchange",
+                "onload",
+                "onmouseout",
+                "onkeydown"
+              ],
+              "correctAnswer": "onload",
+              "correctIndex": 1,
+              "explanation": "Lesson 5 lists onload as occurring when the browser has finished loading the page."
+            },
+            {
+              "id": "m3-l5-q2",
+              "lesson": "Lesson 5. JavaScript Events",
+              "question": "In <button onclick=\"this.innerHTML=Date()\">The time is?</button>, what does this refer to?",
+              "options": [
+                "The <button> element that received the event",
+                "The document head",
+                "The Date constructor",
+                "A local variable"
+              ],
+              "correctAnswer": "The <button> element that received the event",
+              "correctIndex": 0,
+              "explanation": "In an event handler, this refers to the element that received the event."
+            },
+            {
+              "id": "m3-l5-q3",
+              "lesson": "Lesson 5. JavaScript Events",
+              "question": "Which event fires when the user moves the mouse away from an HTML element?",
+              "options": [
+                "onmouseover",
+                "onmouseout",
+                "onclick",
+                "onchange"
+              ],
+              "correctAnswer": "onmouseout",
+              "correctIndex": 1,
+              "explanation": "Lesson 5 lists onmouseout for moving the mouse away from an element."
+            },
+            {
+              "id": "m3-l5-q4",
+              "lesson": "Lesson 5. JavaScript Events",
+              "question": "Which event fires when a user presses a keyboard key?",
+              "options": [
+                "onkeydown",
+                "onload",
+                "onmouseover",
+                "onclick"
+              ],
+              "correctAnswer": "onkeydown",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 defines onkeydown as when the user pushes a keyboard key."
+            },
+            {
+              "id": "m3-l5-q5",
+              "lesson": "Lesson 5. JavaScript Events",
+              "question": "Why is calling a named function inside an event attribute often preferred for longer logic?",
+              "options": [
+                "Event attributes are easier to read and maintain when delegating multi-line logic to a function",
+                "Inline statements cannot use Date()",
+                "Functions cannot be called from onclick",
+                "Event handlers require CSS"
+              ],
+              "correctAnswer": "Event attributes are easier to read and maintain when delegating multi-line logic to a function",
+              "correctIndex": 0,
+              "explanation": "Lesson 5 notes JavaScript code is often several lines long, so event attributes commonly invoke functions like displayDate()."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "totalLessons": 19,
+  "totalQuestions": 95
+}
