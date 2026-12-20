@@ -187,14 +187,84 @@ def load_or_create_vapid():
     return keys
 
 
+SECRET_FILE = DATA_DIR / ".session_secret"
+
+
+def _load_or_create_secret_key() -> str:
+    env_key = os.environ.get("SECRET_KEY", "").strip()
+    if env_key:
+        return env_key
+    if SECRET_FILE.exists():
+        stored = SECRET_FILE.read_text(encoding="utf-8").strip()
+        if len(stored) >= 32:
+            return stored
+    generated = secrets.token_hex(32)
+    try:
+        SECRET_FILE.write_text(generated, encoding="utf-8")
+        try:
+            os.chmod(SECRET_FILE, 0o600)
+        except Exception:
+            pass
+    except Exception:
+        pass
+    return generated
+
+
 VAPID_KEYS = load_or_create_vapid()
-app.secret_key = (
-    os.environ.get("SECRET_KEY")
-    or VAPID_KEYS.get("public_key")
-    or secrets.token_hex(32)
-)
+app.secret_key = _load_or_create_secret_key()
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE", "").strip() in ("1", "true", "yes") or bool(
+    os.environ.get("RAILWAY_ENVIRONMENT")
+)
+
+_RATE_LOCK = threading.Lock()
+_RATE_BUCKETS = {}
+
+
+def _client_ip() -> str:
+    fwd = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+    return fwd or request.remote_addr or "unknown"
+
+
+def _check_rate_limit(bucket: str, max_hits: int, window_seconds: int):
+    now = time.time()
+    key = f"{bucket}:{_client_ip()}"
+    with _RATE_LOCK:
+        hits = [t for t in _RATE_BUCKETS.get(key, []) if now - t < window_seconds]
+        if len(hits) >= max_hits:
+            _RATE_BUCKETS[key] = hits
+            retry_after = max(1, int(window_seconds - (now - hits[0])))
+            return (
+                jsonify({"error": f"Too many attempts. Try again in {retry_after}s."}),
+                429,
+            )
+        hits.append(now)
+        _RATE_BUCKETS[key] = hits
+    return None
+
+
+@app.after_request
+def apply_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault(
+        "Content-Security-Policy",
+        "default-src 'self'; "
+        "script-src 'self'; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com; "
+        "img-src 'self' data: blob:; "
+        "connect-src 'self'; "
+        "frame-ancestors 'none'; "
+        "base-uri 'self';",
+    )
+    if request.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
+        response.headers["Pragma"] = "no-cache"
+    return response
 
 
 def is_admin_session() -> bool:
@@ -1101,6 +1171,9 @@ def admin_status():
 
 @app.route("/api/admin/login", methods=["POST"])
 def admin_login():
+    limited = _check_rate_limit("admin_login", max_hits=5, window_seconds=300)
+    if limited:
+        return limited
     if not ADMIN_PASSWORD:
         return (
             jsonify({"error": "ADMIN_PASSWORD is not configured on the server."}),
@@ -1257,7 +1330,10 @@ def admin_delete_message(msg_id):
 
 @app.route("/api/messages", methods=["GET"])
 def get_user_messages():
-    user_id = session.get("user_id") or ""
+    user = _get_session_user()
+    if not user:
+        return jsonify({"error": "Authentication required."}), 401
+    user_id = user["id"]
     with get_db() as conn:
         rows = conn.execute(
             """
@@ -1436,6 +1512,9 @@ def auth_me():
 
 @app.route("/api/auth/register", methods=["POST"])
 def auth_register():
+    limited = _check_rate_limit("auth_register", max_hits=5, window_seconds=600)
+    if limited:
+        return limited
     data = get_json_body()
     display_name = re.sub(r"\s+", " ", str(data.get("display_name") or "").strip())
     username = str(data.get("username") or "").strip().lower()
@@ -1498,6 +1577,9 @@ def auth_register():
 
 @app.route("/api/auth/login", methods=["POST"])
 def auth_login():
+    limited = _check_rate_limit("auth_login", max_hits=10, window_seconds=300)
+    if limited:
+        return limited
     data = get_json_body()
     username = str(data.get("username") or "").strip().lower()
     password = str(data.get("password") or "")
@@ -1583,6 +1665,35 @@ def register_member():
     return jsonify({"id": member_id, "display_name": name})
 
 
+@app.route("/api/quizzes/<quiz_id>/answer", methods=["POST"])
+def check_solo_answer(quiz_id):
+    data = get_json_body()
+    question_id = str(data.get("question_id") or "").strip()
+    try:
+        choice_index = int(data.get("choice_index"))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid choice."}), 400
+    if not question_id:
+        return jsonify({"error": "Question ID required."}), 400
+
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT correct_index, explanation FROM questions WHERE quiz_id = ? AND id = ?",
+            (quiz_id, question_id),
+        ).fetchone()
+    if not row:
+        return jsonify({"error": "Question not found."}), 404
+
+    correct_index = int(row["correct_index"])
+    return jsonify(
+        {
+            "is_correct": choice_index == correct_index,
+            "correct_index": correct_index,
+            "explanation": row["explanation"] or "",
+        }
+    )
+
+
 @app.route("/api/sync", methods=["GET"])
 def sync_pull():
     with get_db() as conn:
@@ -1644,7 +1755,7 @@ def sync_pull():
         quizzes = []
         for q in quizzes_raw:
             qs = conn.execute(
-                "SELECT id, prompt, options_json, correct_index, explanation FROM questions WHERE quiz_id = ?",
+                "SELECT id, prompt, options_json FROM questions WHERE quiz_id = ?",
                 (q["id"],),
             ).fetchall()
             q["questions"] = [
@@ -1652,8 +1763,6 @@ def sync_pull():
                     "id": row["id"],
                     "prompt": row["prompt"],
                     "options": json.loads(row["options_json"]),
-                    "correct_index": row["correct_index"],
-                    "explanation": row["explanation"],
                 }
                 for row in qs
             ]

@@ -2150,10 +2150,36 @@ function renderSoloQuestion() {
   </div>`;
 }
 
-function answerSoloChoice(choiceIdx) {
-  if (!activeQuiz || !soloState || soloState.answered) return;
+async function answerSoloChoice(choiceIdx) {
+  if (!activeQuiz || !soloState || soloState.answered || soloState.checking) return;
   const q = activeQuiz.questions[soloState.index];
-  const isCorrect = choiceIdx === q.correct_index;
+  if (!navigator.onLine) {
+    toast("Connect to the internet to check answers.", true);
+    return;
+  }
+  soloState.checking = true;
+  let isCorrect = false;
+  try {
+    const res = await fetch(`/api/quizzes/${encodeURIComponent(activeQuiz.id)}/answer`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question_id: q.id, choice_index: choiceIdx }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast(data.error || "Unable to verify answer.", true);
+      soloState.checking = false;
+      return;
+    }
+    isCorrect = Boolean(data.is_correct);
+    q.correct_index = data.correct_index;
+    q.explanation = data.explanation || "";
+  } catch (_) {
+    toast("Unable to reach server.", true);
+    soloState.checking = false;
+    return;
+  }
+  soloState.checking = false;
   soloState.answered = true;
   soloState.lastChoice = choiceIdx;
   soloState.lastCorrect = isCorrect;
