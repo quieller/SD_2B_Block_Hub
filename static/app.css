@@ -115,6 +115,7 @@ html, body {
   padding: 0;
   background: var(--bg);
   color: var(--fg);
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -495,9 +496,10 @@ main {
 
 .card-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   margin-bottom: 8px;
 }
 
@@ -1490,9 +1492,9 @@ button.secondary.full-btn {
 
 /* Leaderboard & Podium */
 .lb-select {
-  width: auto;
-  min-width: 180px;
-  max-width: 240px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   margin-top: 0;
   padding: 8px 12px;
   font-size: 13px;
@@ -1697,8 +1699,9 @@ button.secondary.full-btn {
 
 .card-actions-inline {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 /* Mobile Bottom Nav */
@@ -1716,7 +1719,8 @@ button.secondary.full-btn {
 }
 
 .bottom-nav button {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   flex-direction: column;
   gap: 2px;
   margin: 0;
@@ -1725,11 +1729,13 @@ button.secondary.full-btn {
   border-radius: 12px;
   background: transparent;
   color: var(--muted);
-  padding: 5px 2px;
-  font-size: 10.5px;
+  padding: 5px 1px;
+  font-size: 9.5px;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .bottom-nav button.active {
@@ -1816,8 +1822,74 @@ body.gate-locked {
   display: none !important;
 }
 
+@media (max-width: 520px) {
+  .topbar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .topbar h1 {
+    font-size: 16.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-block-tag {
+    display: none;
+  }
+  .header-actions {
+    gap: 6px;
+  }
+  .header-install-btn span {
+    display: none;
+  }
+  .header-install-btn {
+    min-height: 34px;
+    padding: 4px 8px;
+  }
+  .badge {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+  .header-meta {
+    font-size: 10.5px;
+  }
+  main {
+    padding: 14px 12px calc(92px + env(safe-area-inset-bottom));
+  }
+  .arena-code {
+    font-size: 30px;
+    letter-spacing: 0.16em;
+  }
+  .stage-actions {
+    flex-wrap: wrap;
+  }
+  .arcade-hud {
+    padding: 14px;
+  }
+  .hud-right {
+    min-width: 100%;
+    max-width: 100%;
+  }
+  .lb-podium {
+    gap: 6px;
+  }
+  .bottom-nav .nav-icon {
+    width: 18px;
+    height: 18px;
+  }
+}
+
 /* Responsive Tablet */
 @media (min-width: 640px) {
+  .lb-select {
+    width: auto;
+    min-width: 180px;
+    max-width: 240px;
+  }
   .topbar {
     padding: 14px 24px;
   }
