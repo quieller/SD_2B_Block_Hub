@@ -280,13 +280,11 @@ def init_db():
             """
         )
 
-        # Safe column upgrades for older block.db files
         cols = [r["name"] for r in conn.execute("PRAGMA table_info(tasks)").fetchall()]
         for col_name in ("content_hash", "source_url", "posted_at"):
             if col_name not in cols:
                 conn.execute(f"ALTER TABLE tasks ADD COLUMN {col_name} TEXT DEFAULT ''")
 
-        # Repair existing tasks whose title/kind/source_url/posted_at live inside external_id
         rows = conn.execute(
             "SELECT external_id, kind, title, course_code, due_at, body, source_url, posted_at FROM tasks"
         ).fetchall()
@@ -314,8 +312,22 @@ def init_db():
                         (new_kind, new_title, new_course, new_url, new_posted, new_hash, r["external_id"]),
                     )
 
-        # Seed per-lesson quizzes from seed_quizzes/*.json (idempotent by quiz id)
         seed_quizzes_from_files(conn)
+
+
+def _extract_course_code(data: dict, fallback_stem: str) -> str:
+    direct = str(data.get("course_code") or "").strip()
+    if direct:
+        return direct
+    course_str = str(data.get("course") or "").strip()
+    if course_str:
+        head = course_str.split("-", 1)[0].strip()
+        match = re.match(r"^([A-Za-z]{2,}\s*\d+[A-Za-z0-9]*)", head)
+        if match:
+            return re.sub(r"\s+", " ", match.group(1)).upper()
+        if head:
+            return head
+    return re.sub(r"[^A-Za-z0-9]+", " ", fallback_stem).strip().upper() or "GEN"
 
 
 def seed_quizzes_from_files(conn):
@@ -332,8 +344,10 @@ def seed_quizzes_from_files(conn):
         if not isinstance(modules, list):
             continue
 
-        course_code = str(data.get("course_code") or "IT 2210").strip()
+        course_code = _extract_course_code(data, json_path.stem)
         prefix = re.sub(r"[^a-z0-9]+", "", course_code.lower()) or json_path.stem.lower()
+        ts = now_iso()
+
         for mod in modules:
             mod_id = mod.get("moduleId", "")
             for lesson in mod.get("lessons", []):
@@ -344,13 +358,17 @@ def seed_quizzes_from_files(conn):
                     continue
 
                 qid = f"{prefix}-{lesson_id}"
-                if conn.execute("SELECT 1 FROM quizzes WHERE id = ?", (qid,)).fetchone():
-                    continue
-
                 full_title = f"M{mod_id} · {lesson_title}" if mod_id != "" else lesson_title
+
                 conn.execute(
-                    "INSERT INTO quizzes (id, title, course_code, source, created_by, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-                    (qid, full_title, course_code, "bot", "2Byte Quiz Bank", now_iso()),
+                    """
+                    INSERT INTO quizzes (id, title, course_code, source, created_by, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(id) DO UPDATE SET
+                        title = excluded.title,
+                        course_code = excluded.course_code
+                    """,
+                    (qid, full_title, course_code, "bot", "2Byte Quiz Bank", ts),
                 )
                 for q in questions:
                     prompt = str(q.get("question") or q.get("prompt") or "").strip()
@@ -363,8 +381,12 @@ def seed_quizzes_from_files(conn):
                     explanation = str(q.get("explanation") or "").strip()
                     q_row_id = f"{qid}-{q.get('id') or uuid.uuid4()}"
                     conn.execute(
-                        "INSERT OR IGNORE INTO questions (id, quiz_id, prompt, options_json, correct_index, explanation) VALUES (?, ?, ?, ?, ?, ?)",
-                        (q_row_id, qid, prompt, json.dumps(options), correct_idx, explanation),
+                        """
+                        INSERT OR IGNORE INTO questions
+                        (id, quiz_id, prompt, options_json, correct_index, explanation)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        """,
+                        (q_row_id, qid, prompt, json.dumps(options, ensure_ascii=False), correct_idx, explanation),
                     )
 
 
@@ -577,7 +599,6 @@ def _serialize_room(room, viewer_id=""):
         key=lambda p: (-p["points"], -p["correct_count"], p["joined_at"]),
     )
 
-    # Auto-transition playing -> reveal when timer runs out
     if room["status"] == "playing" and room["question_started_at"]:
         elapsed = now_ts - room["question_started_at"]
         if elapsed >= room["question_seconds"]:
@@ -797,7 +818,6 @@ def arena_answer(code):
         }
         room["updated_at"] = now_ts
 
-        # Auto-reveal once everyone has locked in
         if all(q_idx in p["answers"] for p in room["players"].values()):
             room["status"] = "reveal"
 
