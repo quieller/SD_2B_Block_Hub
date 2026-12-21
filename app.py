@@ -453,9 +453,14 @@ def init_db():
                 endpoint TEXT PRIMARY KEY,
                 subscription_json TEXT NOT NULL,
                 member_name TEXT DEFAULT '',
+                user_id TEXT DEFAULT '',
                 created_at TEXT NOT NULL
             );
             """)
+
+        push_cols = [r["name"] for r in conn.execute("PRAGMA table_info(push_subscriptions)").fetchall()]
+        if "user_id" not in push_cols:
+            conn.execute("ALTER TABLE push_subscriptions ADD COLUMN user_id TEXT DEFAULT ''")
 
         user_cols = [r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()]
         if "is_banned" not in user_cols:
@@ -713,7 +718,7 @@ def _get_vapid_instance():
     return Vapid.from_string(raw_priv)
 
 
-def send_push_to_all_detailed(title, body, url="/"):
+def send_push_to_all_detailed(title, body, url="/", target_user_id=""):
     try:
         vapid_obj = _get_vapid_instance()
     except Exception as exc:
@@ -723,9 +728,31 @@ def send_push_to_all_detailed(title, body, url="/"):
         return {"sent": 0, "total": 0, "errors": ["VAPID private key is missing."]}
 
     with get_db() as conn:
-        rows = conn.execute(
-            "SELECT endpoint, subscription_json FROM push_subscriptions"
-        ).fetchall()
+        if target_user_id:
+            rows = conn.execute(
+                "SELECT endpoint, subscription_json FROM push_subscriptions WHERE user_id = ?",
+                (target_user_id,),
+            ).fetchall()
+            if not rows:
+                u = conn.execute(
+                    "SELECT display_name, username FROM users WHERE id = ?",
+                    (target_user_id,),
+                ).fetchone()
+                if u:
+                    names = {
+                        str(u["display_name"] or "").strip().lower(),
+                        str(u["username"] or "").strip().lower(),
+                    } - {""}
+                    if names:
+                        placeholders = ",".join("?" for _ in names)
+                        rows = conn.execute(
+                            f"SELECT endpoint, subscription_json FROM push_subscriptions WHERE LOWER(TRIM(member_name)) IN ({placeholders})",
+                            tuple(names),
+                        ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT endpoint, subscription_json FROM push_subscriptions"
+            ).fetchall()
     total = len(rows)
     if not rows:
         return {"sent": 0, "total": 0, "errors": []}
@@ -1425,11 +1452,12 @@ def admin_send_message():
             (msg_id, target_user_id, title, body, ts),
         )
     push_result = {"sent": 0, "total": 0, "errors": []}
-    if not target_user_id:
-        try:
-            push_result = send_push_to_all_detailed(title, body[:180], "/")
-        except Exception as exc:
-            push_result["errors"] = [str(exc)[:140]]
+    try:
+        push_result = send_push_to_all_detailed(
+            title, body[:180], "/", target_user_id=target_user_id
+        )
+    except Exception as exc:
+        push_result["errors"] = [str(exc)[:140]]
     return jsonify(
         {
             "status": "sent",
@@ -1594,19 +1622,27 @@ def push_subscribe():
     endpoint = sub.get("endpoint")
     if not endpoint:
         return jsonify({"error": "Missing endpoint"}), 400
+    user = _get_session_user()
+    user_id = user["id"] if user else ""
+    member_name = (
+        (user.get("display_name") if user else "")
+        or (data.get("member_name") or "")
+    ).strip()
     with get_db() as conn:
         conn.execute(
             """
-            INSERT INTO push_subscriptions (endpoint, subscription_json, member_name, created_at)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO push_subscriptions (endpoint, subscription_json, member_name, user_id, created_at)
+            VALUES (?, ?, ?, ?, ?)
             ON CONFLICT(endpoint) DO UPDATE SET
                 subscription_json = excluded.subscription_json,
-                member_name = excluded.member_name
+                member_name = CASE WHEN excluded.member_name != '' THEN excluded.member_name ELSE push_subscriptions.member_name END,
+                user_id = CASE WHEN excluded.user_id != '' THEN excluded.user_id ELSE push_subscriptions.user_id END
             """,
             (
                 endpoint,
                 json.dumps(sub),
-                (data.get("member_name") or "").strip(),
+                member_name,
+                user_id,
                 now_iso(),
             ),
         )

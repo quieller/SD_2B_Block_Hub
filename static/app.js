@@ -1937,12 +1937,13 @@ async function handleAdminSendMessage(event) {
     const pushed = Number(data.push_sent || 0);
     const total = Number(data.push_total || 0);
     const errs = Array.isArray(data.push_errors) ? data.push_errors : [];
-    if (target_user_id) {
-      toast("Direct message sent.");
-    } else if (errs.length && pushed === 0) {
-      toast(`Broadcast sent · push failed (${pushed}/${total}): ${errs[0]}`, true);
+    const label = target_user_id ? "Direct message sent" : "Broadcast sent";
+    if (errs.length && pushed === 0) {
+      toast(`${label} · push failed (${pushed}/${total}): ${errs[0]}`, true);
+    } else if (target_user_id && total === 0) {
+      toast(`${label} · no subscribed device for this user yet.`);
     } else {
-      toast(`Broadcast sent · pushed to ${pushed}/${total} device${total === 1 ? "" : "s"}.`);
+      toast(`${label} · pushed to ${pushed}/${total} device${total === 1 ? "" : "s"}.`);
     }
     await fetchAdminStats();
     await fetchUserMessages();
@@ -2793,6 +2794,7 @@ async function handleAuthLogin(event) {
     hideAuthGate(`Welcome back, ${data.user.display_name}!`);
     sendPresenceHeartbeat();
     fetchUserMessages();
+    syncPushSubscriptionIfGranted();
     fetchLeaderboard(leaderboardQuizFilter);
   } catch (_) {
     errorEl.textContent = "Unable to reach server.";
@@ -2869,6 +2871,7 @@ async function handleAuthRegister(event) {
     hideAuthGate(`Welcome, ${data.user.display_name}!`);
     sendPresenceHeartbeat();
     fetchUserMessages();
+    syncPushSubscriptionIfGranted();
     fetchLeaderboard(leaderboardQuizFilter);
   } catch (_) {
     errorEl.textContent = "Unable to reach server.";
