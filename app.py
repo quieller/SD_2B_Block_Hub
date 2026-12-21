@@ -130,6 +130,58 @@ def _time_to_minutes(time_str: str) -> int:
     return hour * 60 + minute
 
 
+def _dedupe_tasks_and_quizzes(conn):
+    # 1) Dedupe tasks/announcements by (kind, normalized course_code, normalized title)
+    rows = conn.execute(
+        "SELECT external_id, kind, course_code, title, updated_at FROM tasks ORDER BY updated_at DESC"
+    ).fetchall()
+    seen_tasks = {}
+    dup_task_map = []
+    for r in rows:
+        key = (
+            str(r["kind"] or "task").strip().lower(),
+            re.sub(r"\s+", " ", str(r["course_code"] or "").strip().lower()),
+            re.sub(r"\s+", " ", str(r["title"] or "").strip().lower()),
+        )
+        if not key[2]:
+            continue
+        if key in seen_tasks:
+            dup_task_map.append((r["external_id"], seen_tasks[key]))
+        else:
+            seen_tasks[key] = r["external_id"]
+    for old_id, keep_id in dup_task_map:
+        try:
+            conn.execute(
+                "INSERT OR IGNORE INTO task_completions (user_id, task_external_id, done_at) "
+                "SELECT user_id, ?, done_at FROM task_completions WHERE task_external_id = ?",
+                (keep_id, old_id),
+            )
+            conn.execute("DELETE FROM task_completions WHERE task_external_id = ?", (old_id,))
+        except Exception:
+            pass
+        conn.execute("DELETE FROM tasks WHERE external_id = ?", (old_id,))
+
+    # 2) Dedupe quizzes by normalized title (prefer IT 2210 over legacy HCI alias, then newest updated_at)
+    qrows = conn.execute(
+        "SELECT id, course_code, title, updated_at FROM quizzes ORDER BY "
+        "CASE WHEN UPPER(TRIM(course_code)) = 'IT 2210' THEN 0 ELSE 1 END, updated_at DESC"
+    ).fetchall()
+    seen_quizzes = {}
+    dup_quiz_map = []
+    for q in qrows:
+        norm_title = re.sub(r"\s+", " ", str(q["title"] or "").strip().lower())
+        if not norm_title:
+            continue
+        if norm_title in seen_quizzes:
+            dup_quiz_map.append((q["id"], seen_quizzes[norm_title]))
+        else:
+            seen_quizzes[norm_title] = q["id"]
+    for old_qid, keep_qid in dup_quiz_map:
+        conn.execute("UPDATE attempts SET quiz_id = ? WHERE quiz_id = ?", (keep_qid, old_qid))
+        conn.execute("DELETE FROM questions WHERE quiz_id = ?", (old_qid,))
+        conn.execute("DELETE FROM quizzes WHERE id = ?", (old_qid,))
+
+
 def _sync_hardcoded_schedule(conn):
     conn.execute("DELETE FROM schedule")
     for s in HARDCODED_SCHEDULE:
@@ -525,6 +577,7 @@ def init_db():
             """)
 
         _sync_hardcoded_schedule(conn)
+        _dedupe_tasks_and_quizzes(conn)
 
         push_cols = [r["name"] for r in conn.execute("PRAGMA table_info(push_subscriptions)").fetchall()]
         if "user_id" not in push_cols:
@@ -2239,6 +2292,20 @@ def ingest_from_scraper():
                 "SELECT content_hash FROM tasks WHERE external_id = ?", (ext_id,)
             ).fetchone()
             changed = prev is None or prev["content_hash"] != new_hash
+
+            # If a duplicate task/announcement already exists with the same (kind, course, title), update it in place
+            dup_existing = conn.execute(
+                "SELECT external_id FROM tasks WHERE LOWER(TRIM(kind)) = LOWER(TRIM(?)) "
+                "AND LOWER(TRIM(course_code)) = LOWER(TRIM(?)) "
+                "AND LOWER(TRIM(title)) = LOWER(TRIM(?)) AND external_id != ? LIMIT 1",
+                (kind, course_code, title, ext_id),
+            ).fetchone()
+            if dup_existing:
+                ext_id = dup_existing["external_id"]
+                prev = conn.execute(
+                    "SELECT content_hash FROM tasks WHERE external_id = ?", (ext_id,)
+                ).fetchone()
+                changed = prev is None or prev["content_hash"] != new_hash
 
             conn.execute(
                 """

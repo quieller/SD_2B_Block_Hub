@@ -708,6 +708,7 @@ function renderTaskCard(t, idx, compactSubject = false) {
 
 function renderTasks() {
   renderNextClassBanner();
+  const seenKeys = new Set();
   const tasks = (cache.tasks || []).filter((t) => {
     if (isHiddenCourse(t.course_code)) return false;
     const kind = String(t.kind || "task").toLowerCase();
@@ -719,6 +720,9 @@ function renderTasks() {
       const badge = getDueBadge(t);
       if (badge && badge.isOverdue) return false;
     }
+    const dedupeKey = `${kind}|${String(t.course_code || "").trim().toLowerCase()}|${String(t.title || "").trim().toLowerCase()}`;
+    if (seenKeys.has(dedupeKey)) return false;
+    seenKeys.add(dedupeKey);
     return true;
   });
 
@@ -1158,7 +1162,14 @@ function renderQuizStageCard(q, idx, showCourse = true) {
 }
 
 function getAvailableQuizzes() {
-  return (cache.quizzes || []).filter((q) => !isHiddenCourse(q.course_code));
+  const seen = new Set();
+  return (cache.quizzes || []).filter((q) => {
+    if (isHiddenCourse(q.course_code)) return false;
+    const key = String(q.title || "").trim().replace(/\s+/g, " ").toLowerCase();
+    if (key && seen.has(key)) return false;
+    if (key) seen.add(key);
+    return true;
+  });
 }
 
 function getQuizFolderCode(raw) {
