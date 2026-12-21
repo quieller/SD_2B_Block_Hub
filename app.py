@@ -850,7 +850,7 @@ def get_leaderboard():
             x["member_name"].lower(),
         )
     )
-    return jsonify({"leaderboard": board[:30]})
+    return jsonify({"leaderboard": board[:5]})
 
 
 def _cleanup_stale_rooms(now_ts):

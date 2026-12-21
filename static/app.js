@@ -1125,41 +1125,45 @@ function renderLeaderboard() {
   const listEl = document.getElementById("leaderboard-list");
   if (!podiumEl || !listEl) return;
 
-  const board = leaderboardData.length ? leaderboardData : computeLocalLeaderboard(leaderboardQuizFilter);
+  const board = (leaderboardData.length ? leaderboardData : computeLocalLeaderboard(leaderboardQuizFilter)).slice(0, 5);
+  podiumEl.innerHTML = "";
+  podiumEl.classList.add("hidden");
   if (!board.length) {
-    podiumEl.innerHTML = "";
     listEl.innerHTML = `<div class="meta" style="text-align:center;padding:12px 0;">No champions yet. Play a quiz to claim #1!</div>`;
     return;
   }
 
   const medals = ["👑", "🥈", "🥉"];
-  const podiumOrder = board.length >= 2 ? [1, 0, 2].filter((i) => i < board.length) : [0];
-  podiumEl.innerHTML = podiumOrder
-    .map((idx) => {
-      const p = board[idx];
-      const rank = idx + 1;
-      return `<div class="podium-slot rank-${rank}">
-        <div class="podium-medal">${medals[idx] || `#${rank}`}</div>
-        <div class="podium-name">${escapeHtml(p.member_name)}</div>
-        <div class="podium-xp">${escapeHtml(p.xp)} XP</div>
-        <div class="podium-bar"><span>#${rank}</span></div>
-      </div>`;
-    })
-    .join("");
-
-  const rest = board.slice(3);
-  listEl.innerHTML = rest
-    .map(
-      (p, i) => `<div class="lb-row">
-        <span class="lb-rank">#${i + 4}</span>
-        <div class="lb-player">
-          <strong>${escapeHtml(p.member_name)}</strong>
-          <span class="meta" style="margin:0;">LVL ${p.level} · ${p.accuracy}% acc · ${p.attempts_count} run${p.attempts_count === 1 ? "" : "s"}</span>
-        </div>
-        <span class="lb-xp">${escapeHtml(p.xp)} XP</span>
-      </div>`
-    )
-    .join("");
+  listEl.innerHTML = `<div class="lb-table-wrap">
+    <table class="lb-table">
+      <thead>
+        <tr>
+          <th class="lb-col-rank">#</th>
+          <th class="lb-col-player">Player</th>
+          <th class="lb-col-num">LVL</th>
+          <th class="lb-col-num">Acc</th>
+          <th class="lb-col-num">Runs</th>
+          <th class="lb-col-xp">XP</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${board
+          .map((p, i) => {
+            const rank = i + 1;
+            const rankLabel = medals[i] || `#${rank}`;
+            return `<tr class="lb-tr rank-${rank}">
+              <td class="lb-col-rank"><span class="lb-rank-badge">${rankLabel}</span></td>
+              <td class="lb-col-player"><strong>${escapeHtml(p.member_name)}</strong></td>
+              <td class="lb-col-num">${escapeHtml(p.level)}</td>
+              <td class="lb-col-num">${escapeHtml(p.accuracy)}%</td>
+              <td class="lb-col-num">${escapeHtml(p.attempts_count)}</td>
+              <td class="lb-col-xp">${escapeHtml(p.xp)} XP</td>
+            </tr>`;
+          })
+          .join("")}
+      </tbody>
+    </table>
+  </div>`;
 }
 
 async function fetchLanInfo() {
