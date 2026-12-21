@@ -12,7 +12,7 @@ import sqlite3
 import threading
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
@@ -95,6 +95,60 @@ def _get_online_snapshot():
             }
             for p in items
         ]
+
+PH_TZ = timezone(timedelta(hours=8))
+
+# Hardcoded class schedule (from class-schedule.json) — scraper schedule updates are ignored.
+HARDCODED_SCHEDULE = [
+    {"day_of_week": "MON", "start_time": "8:00 AM", "end_time": "9:00 AM", "course_code": "IT 2209", "room": "OL", "professor_name": "B. Belarmino", "course_name": ""},
+    {"day_of_week": "MON", "start_time": "10:00 AM", "end_time": "12:00 PM", "course_code": "IT 2206", "room": "OL", "professor_name": "J. Opeña", "course_name": ""},
+    {"day_of_week": "MON", "start_time": "4:00 PM", "end_time": "6:00 PM", "course_code": "IT 2211", "room": "OL", "professor_name": "J. Relova", "course_name": ""},
+    {"day_of_week": "TUE", "start_time": "11:00 AM", "end_time": "1:00 PM", "course_code": "IT 2209", "room": "AV 406a", "professor_name": "B. Belarmino", "course_name": ""},
+    {"day_of_week": "TUE", "start_time": "4:00 PM", "end_time": "7:00 PM", "course_code": "IT 2207", "room": "CL Oreta A", "professor_name": "E. Salvador", "course_name": ""},
+    {"day_of_week": "WED", "start_time": "10:00 AM", "end_time": "12:00 PM", "course_code": "IT 2208", "room": "AV 402a", "professor_name": "K. Torrefiel", "course_name": ""},
+    {"day_of_week": "WED", "start_time": "1:00 PM", "end_time": "4:00 PM", "course_code": "IT 2211", "room": "CL 1a", "professor_name": "J. Relova", "course_name": ""},
+    {"day_of_week": "FRI", "start_time": "10:00 AM", "end_time": "1:00 PM", "course_code": "IT 2210", "room": "CL 1a", "professor_name": "J. Fabricio", "course_name": ""},
+    {"day_of_week": "FRI", "start_time": "4:00 PM", "end_time": "7:00 PM", "course_code": "IT 2206", "room": "CL 2a", "professor_name": "J. Opeña", "course_name": ""},
+    {"day_of_week": "SAT", "start_time": "7:00 AM", "end_time": "9:00 AM", "course_code": "IT 2210", "room": "OL", "professor_name": "J. Fabricio", "course_name": ""},
+    {"day_of_week": "SAT", "start_time": "10:00 AM", "end_time": "11:00 AM", "course_code": "IT 2208", "room": "OL", "professor_name": "K. Torrefiel", "course_name": ""},
+    {"day_of_week": "SAT", "start_time": "11:00 AM", "end_time": "1:00 PM", "course_code": "IT 2207", "room": "OL", "professor_name": "E. Salvador", "course_name": ""},
+]
+
+CLASS_REMINDER_LEAD_MINUTES = 15
+_reminder_thread_started = False
+
+
+def _time_to_minutes(time_str: str) -> int:
+    s = str(time_str or "").strip().upper()
+    m = re.match(r"^(\d{1,2}):(\d{2})\s*(AM|PM)$", s)
+    if not m:
+        return 9999
+    hour = int(m.group(1)) % 12
+    minute = int(m.group(2))
+    if m.group(3) == "PM":
+        hour += 12
+    return hour * 60 + minute
+
+
+def _sync_hardcoded_schedule(conn):
+    conn.execute("DELETE FROM schedule")
+    for s in HARDCODED_SCHEDULE:
+        conn.execute(
+            """
+            INSERT INTO schedule (course_code, course_name, day_of_week, start_time, end_time, room, professor_name)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                s["course_code"],
+                s["course_name"],
+                s["day_of_week"],
+                s["start_time"],
+                s["end_time"],
+                s["room"],
+                s["professor_name"],
+            ),
+        )
+
 
 DAY_ORDER = {
     "MON": 0,
@@ -456,7 +510,21 @@ def init_db():
                 user_id TEXT DEFAULT '',
                 created_at TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS task_completions (
+                user_id TEXT NOT NULL,
+                task_external_id TEXT NOT NULL,
+                done_at TEXT NOT NULL,
+                PRIMARY KEY (user_id, task_external_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS class_reminder_log (
+                reminder_key TEXT PRIMARY KEY,
+                sent_at TEXT NOT NULL
+            );
             """)
+
+        _sync_hardcoded_schedule(conn)
 
         push_cols = [r["name"] for r in conn.execute("PRAGMA table_info(push_subscriptions)").fetchall()]
         if "user_id" not in push_cols:
@@ -1906,7 +1974,7 @@ def sync_pull():
         schedule.sort(
             key=lambda s: (
                 DAY_ORDER.get((s.get("day_of_week") or "").strip().upper(), 99),
-                s.get("start_time") or "",
+                _time_to_minutes(s.get("start_time") or ""),
                 s.get("course_code") or "",
             )
         )
@@ -2165,26 +2233,7 @@ def ingest_from_scraper():
             if changed:
                 alerted.append((course_code, title, due_at))
 
-        if schedule:
-            conn.execute("DELETE FROM schedule")
-            for s in schedule:
-                if not isinstance(s, dict):
-                    continue
-                conn.execute(
-                    """
-                    INSERT INTO schedule (course_code, course_name, day_of_week, start_time, end_time, room, professor_name)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        str(s.get("course_code") or "").strip(),
-                        str(s.get("course_name") or "").strip(),
-                        str(s.get("day_of_week") or "").strip(),
-                        str(s.get("start_time") or "").strip(),
-                        str(s.get("end_time") or "").strip(),
-                        str(s.get("room") or "").strip(),
-                        str(s.get("professor_name") or "").strip(),
-                    ),
-                )
+        # Schedule is hardcoded from class-schedule.json; ignore any schedule sent by the scraper.
 
     for course_code, title, due_at in alerted[:3]:
         detail = f"{course_code} · Due {due_at}" if due_at else course_code
@@ -2194,13 +2243,112 @@ def ingest_from_scraper():
         {
             "status": "ok",
             "tasks_ingested": len(tasks),
-            "schedule_ingested": len(schedule),
+            "schedule_ingested": 0,
             "alerts_sent": len(alerted),
         }
     )
 
 
+@app.route("/api/tasks/completed", methods=["GET"])
+def get_completed_tasks():
+    user = _get_session_user()
+    if not user:
+        return jsonify({"completed_ids": []})
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT task_external_id FROM task_completions WHERE user_id = ?",
+            (user["id"],),
+        ).fetchall()
+    return jsonify({"completed_ids": [r["task_external_id"] for r in rows]})
+
+
+@app.route("/api/tasks/completed", methods=["POST"])
+def toggle_completed_task():
+    user = _get_session_user()
+    if not user:
+        return jsonify({"error": "Login required to sync completed tasks."}), 401
+    data = get_json_body()
+    ext_id = str(data.get("external_id") or "").strip()
+    if not ext_id:
+        return jsonify({"error": "Missing external_id."}), 400
+    done = bool(data.get("done"))
+    with get_db() as conn:
+        if done:
+            conn.execute(
+                """
+                INSERT INTO task_completions (user_id, task_external_id, done_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(user_id, task_external_id) DO UPDATE SET done_at = excluded.done_at
+                """,
+                (user["id"], ext_id, now_iso()),
+            )
+        else:
+            conn.execute(
+                "DELETE FROM task_completions WHERE user_id = ? AND task_external_id = ?",
+                (user["id"], ext_id),
+            )
+    return jsonify({"status": "ok", "external_id": ext_id, "done": done})
+
+
+def _check_and_send_class_reminders():
+    now_ph = datetime.now(PH_TZ)
+    day_key = now_ph.strftime("%a").upper()[:3]
+    date_str = now_ph.strftime("%Y-%m-%d")
+    now_mins = now_ph.hour * 60 + now_ph.minute
+
+    for s in HARDCODED_SCHEDULE:
+        if s["day_of_week"] != day_key:
+            continue
+        start_mins = _time_to_minutes(s["start_time"])
+        diff = start_mins - now_mins
+        if not (1 <= diff <= CLASS_REMINDER_LEAD_MINUTES):
+            continue
+        reminder_key = f"{date_str}|{s['course_code']}|{s['start_time']}"
+        with get_db() as conn:
+            exists = conn.execute(
+                "SELECT 1 FROM class_reminder_log WHERE reminder_key = ?",
+                (reminder_key,),
+            ).fetchone()
+            if exists:
+                continue
+            conn.execute(
+                "INSERT INTO class_reminder_log (reminder_key, sent_at) VALUES (?, ?)",
+                (reminder_key, now_iso()),
+            )
+        room_label = "Online" if s["room"] == "OL" else s["room"]
+        body_parts = [f"Starts in {diff} min at {s['start_time']}", room_label]
+        if s.get("professor_name"):
+            body_parts.append(s["professor_name"])
+        try:
+            send_push_to_all(
+                f"Upcoming Class: {s['course_code']}",
+                " · ".join(body_parts),
+                "/",
+            )
+        except Exception as exc:
+            logger.warning("Class reminder push error: %s", exc)
+
+
+def _class_reminder_loop():
+    while True:
+        try:
+            _check_and_send_class_reminders()
+        except Exception as exc:
+            logger.warning("Class reminder loop error: %s", exc)
+        time.sleep(60)
+
+
+def _start_class_reminder_thread():
+    global _reminder_thread_started
+    if _reminder_thread_started:
+        return
+    _reminder_thread_started = True
+    t = threading.Thread(target=_class_reminder_loop, daemon=True, name="class-reminders")
+    t.start()
+
+
 init_db()
+_start_class_reminder_thread()
 
 if __name__ == "__main__":
     host = os.environ.get("HOST", "0.0.0.0")

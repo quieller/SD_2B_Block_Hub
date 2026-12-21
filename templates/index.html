@@ -129,6 +129,7 @@
       <main>
         <div id="admin-messages-bar" class="admin-messages-bar hidden" role="status" aria-live="polite"></div>
         <section id="tab-home" class="tab-panel">
+          <div id="next-class-banner" class="card-surface next-class-banner hidden" role="status" aria-live="polite"></div>
           <div id="online-now-card" class="card-surface online-now-card hidden">
             <div class="online-now-head">
               <span class="online-live-dot" aria-hidden="true"></span>
@@ -142,6 +143,8 @@
               <button type="button" class="chip active" data-filter="all">All</button>
               <button type="button" class="chip" data-filter="task">Tasks</button>
               <button type="button" class="chip" data-filter="announcement">Announcements</button>
+              <button type="button" class="chip chip-toggle" id="hide-done-btn" aria-pressed="false">Hide Done</button>
+              <button type="button" class="chip chip-toggle" id="hide-overdue-btn" aria-pressed="false">Hide Overdue</button>
             </div>
             <div class="toolbar-right">
               <span id="tasks-count" class="meta count-label"></span>

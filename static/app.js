@@ -59,6 +59,184 @@ let outbox = readJson(OUTBOX_KEY, { attempts: [], quizzes: [] });
 let draftQuestions = [];
 let activeQuiz = null;
 let currentFilter = "all";
+let hideDoneTasks = false;
+let hideOverdueTasks = false;
+const DONE_TASKS_KEY_PREFIX = "sd2b_done_tasks_v1_";
+const CLASS_NOTIFIED_KEY = "sd2b_class_notified_v1";
+let completedTaskIds = new Set();
+
+function _doneTasksStorageKey() {
+  const user = getCachedUser();
+  return `${DONE_TASKS_KEY_PREFIX}${user && user.id ? user.id : "guest"}`;
+}
+
+function loadLocalDoneTasks() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(_doneTasksStorageKey()) || "[]");
+    completedTaskIds = new Set(Array.isArray(raw) ? raw : []);
+  } catch (_) {
+    completedTaskIds = new Set();
+  }
+}
+
+function saveLocalDoneTasks() {
+  try {
+    localStorage.setItem(_doneTasksStorageKey(), JSON.stringify([...completedTaskIds]));
+  } catch (_) {}
+}
+
+async function fetchCompletedTasks() {
+  loadLocalDoneTasks();
+  if (!navigator.onLine || !getCachedUser()) return;
+  try {
+    const res = await fetch("/api/tasks/completed");
+    if (!res.ok) return;
+    const data = await res.json();
+    const serverIds = Array.isArray(data.completed_ids) ? data.completed_ids : [];
+    completedTaskIds = new Set([...completedTaskIds, ...serverIds]);
+    saveLocalDoneTasks();
+    renderTasks();
+  } catch (_) {}
+}
+
+async function toggleTaskDone(extId) {
+  if (!extId) return;
+  const done = !completedTaskIds.has(extId);
+  if (done) completedTaskIds.add(extId);
+  else completedTaskIds.delete(extId);
+  saveLocalDoneTasks();
+  renderTasks();
+  renderSubjects();
+  if (navigator.onLine && getCachedUser()) {
+    try {
+      await fetch("/api/tasks/completed", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ external_id: extId, done }),
+      });
+    } catch (_) {}
+  }
+}
+
+function parseDueDate(dueStr) {
+  if (!dueStr) return null;
+  const s = String(dueStr).trim();
+  if (!s) return null;
+  const direct = Date.parse(s.replace(/\s+at\s+/i, " "));
+  if (!Number.isNaN(direct)) return new Date(direct);
+  const now = new Date();
+  const m = s.match(/([A-Za-z]{3,9})\s+(\d{1,2})(?:,?\s*(\d{4}))?(?:\s*(?:at|@)?\s*(\d{1,2}):(\d{2})\s*(AM|PM)?)?/i);
+  if (m) {
+    const year = m[3] ? Number(m[3]) : now.getFullYear();
+    const hourRaw = m[4] ? Number(m[4]) : 23;
+    const min = m[5] ? Number(m[5]) : 59;
+    const ampm = (m[6] || "").toUpperCase();
+    let hour = hourRaw;
+    if (ampm === "PM" && hour < 12) hour += 12;
+    if (ampm === "AM" && hour === 12) hour = 0;
+    const parsed = new Date(`${m[1]} ${m[2]}, ${year} ${String(hour).padStart(2, "0")}:${String(min).padStart(2, "0")}:00`);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  return null;
+}
+
+function getDueBadge(t) {
+  const kind = String(t.kind || "task").toLowerCase();
+  if (kind === "announcement" || !t.due_at) return null;
+  const due = parseDueDate(t.due_at);
+  if (!due) return null;
+  const diffMs = due.getTime() - Date.now();
+  const diffMins = Math.round(diffMs / 60000);
+  const diffHours = diffMs / 3600000;
+  if (diffMs < 0) return { label: "Overdue", cls: "pill-due-overdue", isOverdue: true };
+  if (diffMins < 60) return { label: `Due in ${Math.max(1, diffMins)}m`, cls: "pill-due-urgent", isOverdue: false };
+  if (diffHours < 24) return { label: `Due in ${Math.ceil(diffHours)}h`, cls: "pill-due-urgent", isOverdue: false };
+  if (diffHours <= 48) return { label: "Due Tomorrow", cls: "pill-due-soon", isOverdue: false };
+  return null;
+}
+
+function _parseTimeToMinutes(str) {
+  const m = String(str || "").trim().toUpperCase().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+  if (!m) return 9999;
+  let h = Number(m[1]) % 12;
+  if (m[3] === "PM") h += 12;
+  return h * 60 + Number(m[2]);
+}
+
+function renderNextClassBanner() {
+  const banner = document.getElementById("next-class-banner");
+  if (!banner) return;
+  const list = (cache.schedule || []).filter((s) => !isHiddenCourse(s.course_code));
+  if (!list.length) {
+    banner.classList.add("hidden");
+    return;
+  }
+  const now = new Date();
+  const todayKey = DAY_NAMES[now.getDay()];
+  const nowMins = now.getHours() * 60 + now.getMinutes();
+  const todays = list
+    .filter((s) => String(s.day_of_week || "").trim().toUpperCase().startsWith(todayKey))
+    .map((s) => ({
+      ...s,
+      startMins: _parseTimeToMinutes(s.start_time),
+      endMins: _parseTimeToMinutes(s.end_time),
+    }))
+    .sort((a, b) => a.startMins - b.startMins);
+
+  const current = todays.find((s) => nowMins >= s.startMins && nowMins < s.endMins);
+  const next = todays.find((s) => s.startMins > nowMins);
+
+  banner.classList.remove("hidden");
+  if (current) {
+    const roomLabel = current.room === "OL" ? "Online" : current.room || "Room TBA";
+    banner.classList.add("is-live");
+    banner.innerHTML = `<span class="next-class-dot" aria-hidden="true"></span>
+      <div class="next-class-text">
+        <strong>Now: ${escapeHtml(current.course_code)}</strong>
+        <span class="meta" style="margin:0;">${escapeHtml(current.start_time)}–${escapeHtml(current.end_time)} · ${escapeHtml(roomLabel)}${current.professor_name ? ` · ${escapeHtml(current.professor_name)}` : ""}</span>
+      </div>
+      <span class="pill pill-online">In Progress</span>`;
+    return;
+  }
+
+  banner.classList.remove("is-live");
+  if (next) {
+    const diff = next.startMins - nowMins;
+    const roomLabel = next.room === "OL" ? "Online" : next.room || "Room TBA";
+    const countdown = diff < 60 ? `in ${diff}m` : `in ${Math.floor(diff / 60)}h ${diff % 60}m`;
+    banner.innerHTML = `<span class="next-class-icon" aria-hidden="true">🗓️</span>
+      <div class="next-class-text">
+        <strong>Next: ${escapeHtml(next.course_code)} · ${escapeHtml(next.start_time)} · ${escapeHtml(roomLabel)}</strong>
+        <span class="meta" style="margin:0;">Starts ${escapeHtml(countdown)}${next.professor_name ? ` · ${escapeHtml(next.professor_name)}` : ""}</span>
+      </div>
+      ${diff <= 15 ? `<span class="pill pill-due-urgent">Soon</span>` : ""}`;
+
+    // In-app alert when a class is 15 minutes or less away (deduplicated per day)
+    if (diff >= 1 && diff <= 15) {
+      const dateStr = now.toISOString().slice(0, 10);
+      const notifyKey = `${dateStr}|${next.course_code}|${next.start_time}`;
+      let seen = {};
+      try {
+        seen = JSON.parse(localStorage.getItem(CLASS_NOTIFIED_KEY) || "{}");
+      } catch (_) {}
+      if (!seen[notifyKey]) {
+        seen[notifyKey] = true;
+        try {
+          localStorage.setItem(CLASS_NOTIFIED_KEY, JSON.stringify(seen));
+        } catch (_) {}
+        playNotifyAlert();
+        toast(`Class in ${diff}m: ${next.course_code} (${roomLabel})`);
+      }
+    }
+    return;
+  }
+
+  banner.innerHTML = `<span class="next-class-icon" aria-hidden="true">✨</span>
+    <div class="next-class-text">
+      <strong>No more classes today</strong>
+      <span class="meta" style="margin:0;">You're all clear for the rest of ${escapeHtml(DAY_LABELS[todayKey] || "today")}.</span>
+    </div>`;
+}
 let selectedSubjectCode = null;
 let subjectSubTab = "all";
 let isSyncing = false;
@@ -486,6 +664,8 @@ function cleanTaskBody(raw) {
 function renderTaskCard(t, idx, compactSubject = false) {
   const kind = String(t.kind || "task").toLowerCase();
   const isAnn = kind === "announcement";
+  const isDone = !isAnn && completedTaskIds.has(t.external_id);
+  const dueBadge = !isDone ? getDueBadge(t) : null;
   const code = getSubjectCode(t.course_code);
   const metaBits = compactSubject ? [] : [code];
   if (t.due_at) metaBits.push(`Due ${t.due_at}`);
@@ -495,10 +675,19 @@ function renderTaskCard(t, idx, compactSubject = false) {
   const cleaned = cleanTaskBody(t.body);
   const isLong = cleaned.length > 155 || cleaned.split("\n").length > 3;
 
-  return `<article class="card card-animate task-card" style="--i:${idx}">
+  return `<article class="card card-animate task-card ${isDone ? "is-done" : ""}" style="--i:${idx}">
     <div class="card-top">
       <div class="card-actions-inline">
+        ${
+          !isAnn
+            ? `<label class="task-done-toggle" title="${isDone ? "Mark as not done" : "Mark as done"}">
+                 <input type="checkbox" class="task-done-checkbox" data-toggle-done="${escapeHtml(t.external_id)}" ${isDone ? "checked" : ""} />
+                 <span class="task-done-label">${isDone ? "Done" : "Mark done"}</span>
+               </label>`
+            : ""
+        }
         <span class="pill ${isAnn ? "pill-ann" : "pill-task"}">${isAnn ? "Announcement" : "Task"}</span>
+        ${dueBadge ? `<span class="pill ${dueBadge.cls}">${escapeHtml(dueBadge.label)}</span>` : ""}
         ${!compactSubject ? `<button type="button" class="subject-link-pill" data-open-subject="${escapeHtml(code)}">${escapeHtml(code)}</button>` : ""}
       </div>
       <div class="card-actions-inline">
@@ -518,11 +707,19 @@ function renderTaskCard(t, idx, compactSubject = false) {
 }
 
 function renderTasks() {
+  renderNextClassBanner();
   const tasks = (cache.tasks || []).filter((t) => {
     if (isHiddenCourse(t.course_code)) return false;
-    if (currentFilter === "all") return true;
     const kind = String(t.kind || "task").toLowerCase();
-    return currentFilter === "announcement" ? kind === "announcement" : kind !== "announcement";
+    const isAnn = kind === "announcement";
+    if (currentFilter === "announcement" && !isAnn) return false;
+    if (currentFilter === "task" && isAnn) return false;
+    if (hideDoneTasks && !isAnn && completedTaskIds.has(t.external_id)) return false;
+    if (hideOverdueTasks && !isAnn) {
+      const badge = getDueBadge(t);
+      if (badge && badge.isOverdue) return false;
+    }
+    return true;
   });
 
   const countEl = document.getElementById("tasks-count");
@@ -2936,6 +3133,31 @@ function bindEvents() {
     });
   });
 
+  const hideDoneBtn = document.getElementById("hide-done-btn");
+  if (hideDoneBtn) {
+    hideDoneBtn.addEventListener("click", () => {
+      hideDoneTasks = !hideDoneTasks;
+      hideDoneBtn.classList.toggle("active", hideDoneTasks);
+      hideDoneBtn.setAttribute("aria-pressed", String(hideDoneTasks));
+      renderTasks();
+    });
+  }
+
+  const hideOverdueBtn = document.getElementById("hide-overdue-btn");
+  if (hideOverdueBtn) {
+    hideOverdueBtn.addEventListener("click", () => {
+      hideOverdueTasks = !hideOverdueTasks;
+      hideOverdueBtn.classList.toggle("active", hideOverdueTasks);
+      hideOverdueBtn.setAttribute("aria-pressed", String(hideOverdueTasks));
+      renderTasks();
+    });
+  }
+
+  document.addEventListener("change", (e) => {
+    const cb = e.target.closest(".task-done-checkbox[data-toggle-done]");
+    if (cb) toggleTaskDone(cb.dataset.toggleDone);
+  });
+
   document.getElementById("sync-btn").addEventListener("click", () => syncNow(true));
   document.getElementById("header-sync-btn").addEventListener("click", () => syncNow(true));
   document.getElementById("add-question-btn").addEventListener("click", addDraftQuestion);
@@ -3181,7 +3403,9 @@ refreshCachedModuleSet().then(() => {
   renderAll();
   fetchAdminStatus();
   fetchUserMessages();
+  fetchCompletedTasks();
   syncPushSubscriptionIfGranted();
+  setInterval(renderNextClassBanner, 60000);
   sendPresenceHeartbeat();
   startPresenceLoop();
   fetchLanInfo();

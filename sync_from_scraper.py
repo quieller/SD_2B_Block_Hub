@@ -136,15 +136,13 @@ def main():
         return 1
 
     tasks_path = SCRAPER_DIR / "latest_tasks.json"
-    sched_path = SCRAPER_DIR / "schedule.json"
     tasks = normalize_tasks(load_json(tasks_path))
-    schedule = normalize_schedule(load_json(sched_path))
 
-    if not tasks and not schedule:
-        print(f"No tasks or schedule found in {SCRAPER_DIR} (checked {tasks_path.name}, {sched_path.name}).")
+    if not tasks:
+        print(f"No tasks found in {SCRAPER_DIR} (checked {tasks_path.name}).")
         return 0
 
-    data = json.dumps({"tasks": tasks, "schedule": schedule}).encode("utf-8")
+    data = json.dumps({"tasks": tasks}).encode("utf-8")
     headers = {"Content-Type": "application/json"}
     if INGEST_TOKEN:
         headers["X-Ingest-Token"] = INGEST_TOKEN
