@@ -83,6 +83,9 @@ self.addEventListener("push", (event) => {
       body: data.body,
       icon: "/static/icon-192.png",
       badge: "/static/icon-192.png",
+      vibrate: [200, 100, 200],
+      tag: data.tag || `sd2b-${Date.now()}`,
+      renotify: true,
       data: { url: data.url || "/" },
     })
   );

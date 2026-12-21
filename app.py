@@ -696,15 +696,16 @@ def seed_quizzes_from_files(conn):
 
 def send_push_to_all(title, body, url="/"):
     if not VAPID_KEYS.get("private_pem"):
-        return
+        return 0
     with get_db() as conn:
         rows = conn.execute(
             "SELECT endpoint, subscription_json FROM push_subscriptions"
         ).fetchall()
     if not rows:
-        return
+        return 0
     payload = json.dumps({"title": title, "body": body, "url": url})
     stale = []
+    sent = 0
     for r in rows:
         try:
             webpush(
@@ -715,6 +716,7 @@ def send_push_to_all(title, body, url="/"):
                 ttl=3600,
                 timeout=5,
             )
+            sent += 1
         except WebPushException as exc:
             if exc.response is not None and exc.response.status_code in (404, 410):
                 stale.append(r["endpoint"])
@@ -730,6 +732,7 @@ def send_push_to_all(title, body, url="/"):
                 "DELETE FROM push_subscriptions WHERE endpoint = ?",
                 [(e,) for e in stale],
             )
+    return sent
 
 
 @app.errorhandler(RequestEntityTooLarge)
@@ -1377,14 +1380,16 @@ def admin_send_message():
             "INSERT INTO admin_messages (id, target_user_id, title, body, created_at) VALUES (?, ?, ?, ?, ?)",
             (msg_id, target_user_id, title, body, ts),
         )
+    push_sent = 0
     if not target_user_id:
         try:
-            send_push_to_all(title, body[:180], "/")
+            push_sent = send_push_to_all(title, body[:180], "/")
         except Exception:
             pass
     return jsonify(
         {
             "status": "sent",
+            "push_sent": push_sent,
             "message": {
                 "id": msg_id,
                 "target_user_id": target_user_id,
