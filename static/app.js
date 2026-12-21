@@ -1935,11 +1935,15 @@ async function handleAdminSendMessage(event) {
     titleEl.value = "";
     bodyEl.value = "";
     const pushed = Number(data.push_sent || 0);
-    toast(
-      target_user_id
-        ? "Direct message sent."
-        : `Broadcast sent · pushed to ${pushed} device${pushed === 1 ? "" : "s"}.`
-    );
+    const total = Number(data.push_total || 0);
+    const errs = Array.isArray(data.push_errors) ? data.push_errors : [];
+    if (target_user_id) {
+      toast("Direct message sent.");
+    } else if (errs.length && pushed === 0) {
+      toast(`Broadcast sent · push failed (${pushed}/${total}): ${errs[0]}`, true);
+    } else {
+      toast(`Broadcast sent · pushed to ${pushed}/${total} device${total === 1 ? "" : "s"}.`);
+    }
     await fetchAdminStats();
     await fetchUserMessages();
     renderAdminUI();
@@ -1949,6 +1953,63 @@ async function handleAdminSendMessage(event) {
     btn.disabled = false;
     btn.textContent = "Send Message";
   }
+}
+
+async function handleAdminTestPush() {
+  if (!isAdmin) return;
+  const btn = document.getElementById("admin-test-push-btn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Sending Test...";
+  }
+  try {
+    const res = await fetch("/api/admin/push/test", { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast(data.error || "Test push failed.", true);
+      return;
+    }
+    const sent = Number(data.sent || 0);
+    const total = Number(data.total || 0);
+    const errs = Array.isArray(data.errors) ? data.errors : [];
+    if (total === 0) {
+      toast("No subscribed devices found. Tap Enable Push Alerts on your phone first.", true);
+    } else if (errs.length && sent === 0) {
+      toast(`Test push failed (${sent}/${total}): ${errs[0]}`, true);
+    } else {
+      toast(`Test push sent to ${sent}/${total} device${total === 1 ? "" : "s"}.`);
+    }
+  } catch (_) {
+    toast("Unable to reach server.", true);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Send Test Push Alert";
+    }
+  }
+}
+
+async function syncPushSubscriptionIfGranted() {
+  if (
+    !navigator.onLine ||
+    !("serviceWorker" in navigator) ||
+    !("PushManager" in window) ||
+    !("Notification" in window) ||
+    Notification.permission !== "granted"
+  ) {
+    return;
+  }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (!sub) return;
+    const subJson = typeof sub.toJSON === "function" ? sub.toJSON() : sub;
+    await fetch("/api/push/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ subscription: subJson, member_name: localStorage.getItem(NAME_KEY) || "" }),
+    });
+  } catch (_) {}
 }
 
 async function handleAdminDeleteMessage(msgId) {
@@ -2885,6 +2946,8 @@ function bindEvents() {
   document.getElementById("admin-login-form").addEventListener("submit", handleAdminLogin);
   document.getElementById("admin-logout-btn").addEventListener("click", handleAdminLogout);
   document.getElementById("admin-message-form").addEventListener("submit", handleAdminSendMessage);
+  const testPushBtn = document.getElementById("admin-test-push-btn");
+  if (testPushBtn) testPushBtn.addEventListener("click", handleAdminTestPush);
   document.getElementById("arena-create-btn").addEventListener("click", () => createArenaRoom());
   document.getElementById("arena-join-btn").addEventListener("click", joinArenaRoom);
   document.getElementById("arena-quiz-picker-btn").addEventListener("click", openArenaQuizPicker);
@@ -3115,6 +3178,7 @@ refreshCachedModuleSet().then(() => {
   renderAll();
   fetchAdminStatus();
   fetchUserMessages();
+  syncPushSubscriptionIfGranted();
   sendPresenceHeartbeat();
   startPresenceLoop();
   fetchLanInfo();

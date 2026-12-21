@@ -18,6 +18,7 @@ from pathlib import Path
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from flask import Flask, jsonify, render_template, request, send_from_directory, session
+from py_vapid import Vapid
 from pywebpush import WebPushException, webpush
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -215,7 +216,7 @@ def load_or_create_vapid():
                 pass
         return keys
 
-    env_priv = os.environ.get("VAPID_PRIVATE_PEM", "").strip()
+    env_priv = os.environ.get("VAPID_PRIVATE_PEM", "").strip().replace("\\n", "\n")
     env_pub = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
     if env_priv and env_pub:
         keys = {
@@ -703,46 +704,78 @@ def seed_quizzes_from_files(conn):
         )
 
 
-def send_push_to_all(title, body, url="/"):
-    if not VAPID_KEYS.get("private_pem"):
-        return 0
+def _get_vapid_instance():
+    raw_priv = str(VAPID_KEYS.get("private_pem") or "").strip().replace("\\n", "\n")
+    if not raw_priv:
+        return None
+    if "BEGIN " in raw_priv:
+        return Vapid.from_pem(raw_priv.encode("utf-8"))
+    return Vapid.from_string(raw_priv)
+
+
+def send_push_to_all_detailed(title, body, url="/"):
+    try:
+        vapid_obj = _get_vapid_instance()
+    except Exception as exc:
+        logger.warning("Failed to load VAPID private key: %s", exc)
+        return {"sent": 0, "total": 0, "errors": [f"VAPID key error: {exc}"]}
+    if vapid_obj is None:
+        return {"sent": 0, "total": 0, "errors": ["VAPID private key is missing."]}
+
     with get_db() as conn:
         rows = conn.execute(
             "SELECT endpoint, subscription_json FROM push_subscriptions"
         ).fetchall()
+    total = len(rows)
     if not rows:
-        return 0
+        return {"sent": 0, "total": 0, "errors": []}
+
     payload = json.dumps({"title": title, "body": body, "url": url})
+    subject = str(VAPID_KEYS.get("subject") or "mailto:admin@sd2b.app").strip()
+    if not subject or subject.endswith(".local"):
+        subject = "mailto:admin@sd2b.app"
     stale = []
+    errors = []
     sent = 0
     for r in rows:
         try:
             webpush(
                 subscription_info=json.loads(r["subscription_json"]),
                 data=payload,
-                vapid_private_key=VAPID_KEYS["private_pem"],
-                vapid_claims={"sub": VAPID_KEYS["subject"]},
+                vapid_private_key=vapid_obj,
+                vapid_claims={"sub": subject},
                 headers={"Urgency": "high"},
                 ttl=86400,
-                timeout=8,
+                timeout=10,
             )
             sent += 1
         except WebPushException as exc:
-            if exc.response is not None and exc.response.status_code in (404, 410):
+            status = exc.response.status_code if exc.response is not None else None
+            if status in (404, 410):
                 stale.append(r["endpoint"])
+                errors.append(f"Removed expired subscription (HTTP {status}).")
             else:
+                msg = f"HTTP {status}: {str(exc)[:140]}" if status else str(exc)[:140]
+                errors.append(msg)
                 logger.warning(
-                    "Push delivery failed for %s: %s", r["endpoint"][:48], exc
+                    "Push delivery failed for %s: %s", r["endpoint"][:48], msg
                 )
         except Exception as exc:
-            logger.warning("Push error for %s: %s", r["endpoint"][:48], exc)
+            msg = str(exc)[:140]
+            errors.append(msg)
+            logger.warning("Push error for %s: %s", r["endpoint"][:48], msg)
     if stale:
         with get_db() as conn:
             conn.executemany(
                 "DELETE FROM push_subscriptions WHERE endpoint = ?",
                 [(e,) for e in stale],
             )
-    return sent
+    return {"sent": sent, "total": total, "errors": errors[:5]}
+
+
+def send_push_to_all(title, body, url="/"):
+    result = send_push_to_all_detailed(title, body, url)
+    return result["sent"]
 
 
 @app.errorhandler(RequestEntityTooLarge)
@@ -1391,16 +1424,18 @@ def admin_send_message():
             "INSERT INTO admin_messages (id, target_user_id, title, body, created_at) VALUES (?, ?, ?, ?, ?)",
             (msg_id, target_user_id, title, body, ts),
         )
-    push_sent = 0
+    push_result = {"sent": 0, "total": 0, "errors": []}
     if not target_user_id:
         try:
-            push_sent = send_push_to_all(title, body[:180], "/")
-        except Exception:
-            pass
+            push_result = send_push_to_all_detailed(title, body[:180], "/")
+        except Exception as exc:
+            push_result["errors"] = [str(exc)[:140]]
     return jsonify(
         {
             "status": "sent",
-            "push_sent": push_sent,
+            "push_sent": push_result["sent"],
+            "push_total": push_result["total"],
+            "push_errors": push_result["errors"],
             "message": {
                 "id": msg_id,
                 "target_user_id": target_user_id,
@@ -1410,6 +1445,19 @@ def admin_send_message():
             },
         }
     )
+
+
+@app.route("/api/admin/push/test", methods=["POST"])
+def admin_test_push():
+    denied = require_admin()
+    if denied:
+        return denied
+    result = send_push_to_all_detailed(
+        "2Byte Hub Test Alert",
+        "Push notifications are working on this device!",
+        "/",
+    )
+    return jsonify({"status": "ok", **result})
 
 
 @app.route("/api/admin/messages/<msg_id>", methods=["DELETE"])

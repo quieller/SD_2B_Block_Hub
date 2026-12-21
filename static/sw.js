@@ -1,4 +1,4 @@
-const CACHE_NAME = "sd2b-shell-v21";
+const CACHE_NAME = "sd2b-shell-v22";
 const MODULE_CACHE = "sd2b-modules-v1";
 const SHELL_ASSETS = [
   "/",
@@ -75,20 +75,36 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("push", (event) => {
   let data = { title: "SD - 2B", body: "New update available", url: "/" };
-  try {
-    if (event.data) data = { ...data, ...event.data.json() };
-  } catch (_) {}
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === "object") data = { ...data, ...parsed };
+    } catch (_) {
+      try {
+        const text = event.data.text();
+        if (text) data.body = text;
+      } catch (__) {}
+    }
+  }
+  const options = {
+    body: data.body,
+    icon: "/static/icon-192.png",
+    badge: "/static/icon-192.png",
+    silent: false,
+    vibrate: [250, 100, 250, 100, 400],
+    tag: data.tag || `sd2b-${Date.now()}`,
+    renotify: true,
+    requireInteraction: true,
+    data: { url: data.url || "/" },
+  };
   event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      icon: "/static/icon-192.png",
-      badge: "/static/icon-192.png",
-      silent: false,
-      vibrate: [250, 100, 250, 100, 400],
-      requireInteraction: true,
-      tag: data.tag || `sd2b-${Date.now()}`,
-      renotify: true,
-      data: { url: data.url || "/" },
+    self.registration.showNotification(data.title || "SD - 2B", options).catch((err) => {
+      console.warn("showNotification failed:", err);
+      return self.registration.showNotification(data.title || "SD - 2B", {
+        body: data.body,
+        icon: "/static/icon-192.png",
+        data: { url: data.url || "/" },
+      });
     })
   );
 });
