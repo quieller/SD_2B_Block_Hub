@@ -965,6 +965,167 @@ function parseQuizModule(title) {
   return { modKey: "", modLabel: "", shortTitle: String(title || "") };
 }
 
+const MISSED_QS_KEY = "sd2b_missed_qs_v1";
+const FLASHCARD_CACHE_KEY = "sd2b_flashcards_v1";
+let quizSearchQuery = "";
+let quizCourseFilter = "";
+let flashcardState = null;
+
+function _loadJsonMap(key) {
+  try {
+    const val = JSON.parse(localStorage.getItem(key) || "{}");
+    return val && typeof val === "object" ? val : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function _saveJsonMap(key, obj) {
+  try {
+    localStorage.setItem(key, JSON.stringify(obj));
+  } catch (_) {}
+}
+
+function saveMissedQuestions(quizId, missedList) {
+  if (!quizId) return;
+  const map = _loadJsonMap(MISSED_QS_KEY);
+  if (missedList && missedList.length) map[quizId] = missedList;
+  else delete map[quizId];
+  _saveJsonMap(MISSED_QS_KEY, map);
+}
+
+function getMissedQuestions(quizId) {
+  const map = _loadJsonMap(MISSED_QS_KEY);
+  return Array.isArray(map[quizId]) ? map[quizId] : [];
+}
+
+function computeDailyStreak(attempts) {
+  const daySet = new Set();
+  for (const a of attempts || []) {
+    if (!a.submitted_at) continue;
+    const d = new Date(a.submitted_at);
+    if (Number.isNaN(d.getTime())) continue;
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    daySet.add(key);
+  }
+  const today = new Date();
+  const toKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const todayDone = daySet.has(toKey(today));
+  let streak = 0;
+  const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (!todayDone) cursor.setDate(cursor.getDate() - 1);
+  while (daySet.has(toKey(cursor))) {
+    streak += 1;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return { streak, todayDone };
+}
+
+function startRetryMissedQuiz(quizId, customQuestions = null) {
+  const base = (cache.quizzes || []).find((q) => q.id === quizId);
+  const missed = Array.isArray(customQuestions) ? customQuestions : getMissedQuestions(quizId);
+  if (!missed.length) {
+    toast("No missed questions saved for this quiz.");
+    return;
+  }
+  activeQuiz = {
+    id: quizId,
+    title: `${base ? base.title : "Quiz"} (Mistake Review)`,
+    course_code: base ? base.course_code : "",
+    questions: missed.map((q) => ({ ...q })),
+    isRetryMissed: true,
+  };
+  soloState = {
+    index: 0,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    answered: false,
+    lastChoice: null,
+    lastCorrect: false,
+    xpEarned: 0,
+    review: [],
+  };
+  renderSoloQuestion();
+  setQuizFocusLocked(true);
+}
+
+async function openFlashcards(quizId) {
+  const base = (cache.quizzes || []).find((q) => q.id === quizId);
+  if (!base) return;
+  const cacheMap = _loadJsonMap(FLASHCARD_CACHE_KEY);
+  let cards = Array.isArray(cacheMap[quizId]) ? cacheMap[quizId] : null;
+  if (navigator.onLine) {
+    try {
+      const res = await fetch(`/api/quizzes/${encodeURIComponent(quizId)}/flashcards`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.cards) && data.cards.length) {
+          cards = data.cards;
+          cacheMap[quizId] = cards;
+          _saveJsonMap(FLASHCARD_CACHE_KEY, cacheMap);
+        }
+      }
+    } catch (_) {}
+  }
+  if (!cards || !cards.length) {
+    toast("Flashcards need to be loaded online once first.", true);
+    return;
+  }
+  flashcardState = {
+    quizId,
+    title: base.title,
+    cards: cards.map((c) => ({ ...c })),
+    index: 0,
+    flipped: false,
+  };
+  renderFlashcard();
+  setQuizFocusLocked(true);
+}
+
+function renderFlashcard() {
+  const runner = document.getElementById("quiz-runner");
+  if (!runner || !flashcardState) return;
+  runner.classList.remove("hidden");
+  const { title, cards, index, flipped } = flashcardState;
+  const card = cards[index];
+  const total = cards.length;
+  const correctText = card.correct_answer || (Array.isArray(card.options) ? card.options[card.correct_index] || "" : "");
+
+  runner.innerHTML = `<div class="card-surface runner-card arcade-runner flashcard-runner">
+    <div class="card-top">
+      <div class="card-actions-inline">
+        <span class="game-tag">FLASHCARD ${index + 1}/${total}</span>
+      </div>
+      <div class="card-actions-inline">
+        <button type="button" id="fc-shuffle-btn" class="secondary">Shuffle</button>
+        <button type="button" id="fc-close-btn" class="secondary">Exit</button>
+      </div>
+    </div>
+    <div class="meta" style="margin-bottom:10px;">${escapeHtml(title)} · Tap card to flip</div>
+    <div class="flashcard-stage ${flipped ? "is-flipped" : ""}" id="fc-flip-area" role="button" tabindex="0" aria-label="Flip flashcard">
+      <div class="flashcard-inner">
+        <div class="flashcard-face flashcard-front">
+          <span class="game-tag game-tag-peach">QUESTION</span>
+          <div class="flashcard-text">${escapeHtml(card.prompt)}</div>
+          <span class="meta">Tap to reveal answer</span>
+        </div>
+        <div class="flashcard-face flashcard-back">
+          <span class="game-tag">ANSWER</span>
+          <div class="flashcard-answer">${escapeHtml(correctText || "—")}</div>
+          ${card.explanation ? `<div class="exp-box" style="margin-top:10px;">${escapeHtml(card.explanation)}</div>` : ""}
+          <span class="meta" style="margin-top:8px;">Tap to flip back</span>
+        </div>
+      </div>
+    </div>
+    <div class="flashcard-controls">
+      <button type="button" id="fc-prev-btn" class="secondary" ${index <= 0 ? "disabled" : ""}>← Prev</button>
+      <button type="button" id="fc-toggle-btn" class="game-btn game-btn-maroon">${flipped ? "Show Question" : "Flip Card"}</button>
+      <button type="button" id="fc-next-btn" class="secondary" ${index + 1 >= total ? "disabled" : ""}>Next →</button>
+    </div>
+  </div>`;
+}
+
 function renderQuizStageCard(q, idx, showCourse = true) {
   const count = (q.questions || []).length;
   const author = q.source === "bot" ? "2Byte Quiz Bank" : q.created_by || "Classmate";
@@ -991,6 +1152,7 @@ function renderQuizStageCard(q, idx, showCourse = true) {
     <div class="stage-actions">
       <button type="button" class="game-btn game-btn-maroon start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}">▶ Play Solo</button>
       <button type="button" class="game-btn game-btn-mint host-stage-btn" data-host-quiz-id="${escapeHtml(q.id)}">⚡ Battle</button>
+      <button type="button" class="secondary flashcard-open-btn" data-flashcards-id="${escapeHtml(q.id)}" title="Quick-flip Flashcard Mode">🗂 Cards</button>
     </div>
   </article>`;
 }
@@ -1150,6 +1312,22 @@ function renderQuizzes() {
   }
   const courses = [...courseMap.keys()].sort((a, b) => a.localeCompare(b));
 
+  const coursePillsEl = document.getElementById("quiz-course-pills");
+  if (coursePillsEl) {
+    const allBtn = `<button type="button" class="chip ${!quizCourseFilter ? "active" : ""}" data-quiz-course-pill="">All</button>`;
+    const pillBtns = courses
+      .map(
+        (c) => `<button type="button" class="chip ${quizCourseFilter === c ? "active" : ""}" data-quiz-course-pill="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+      )
+      .join("");
+    coursePillsEl.innerHTML = courses.length > 1 ? allBtn + pillBtns : "";
+  }
+
+  if (quizCourseFilter && !courseMap.has(quizCourseFilter)) quizCourseFilter = "";
+
+  const searchTerm = quizSearchQuery.trim().toLowerCase();
+  const isFiltering = Boolean(searchTerm || quizCourseFilter);
+
   if (quizFolderCourse && !courseMap.has(quizFolderCourse)) {
     quizFolderCourse = null;
     quizFolderModule = null;
@@ -1160,6 +1338,20 @@ function renderQuizzes() {
     if (breadcrumbEl) breadcrumbEl.classList.add("hidden");
     listEl.className = "grid-folders";
     listEl.innerHTML = `<div class="empty-state">No quizzes yet. Tap <strong>+ Create Quiz</strong> to make the first folder!</div>`;
+  } else if (isFiltering) {
+    const matches = quizzes.filter((q) => {
+      const course = getQuizFolderCode(q.course_code);
+      if (quizCourseFilter && course !== quizCourseFilter) return false;
+      if (!searchTerm) return true;
+      const hay = `${q.title || ""} ${q.course_code || ""} ${course}`.toLowerCase();
+      return hay.includes(searchTerm);
+    });
+    if (qCountEl) qCountEl.textContent = `${matches.length} matching quiz${matches.length === 1 ? "" : "zes"}`;
+    if (breadcrumbEl) breadcrumbEl.classList.add("hidden");
+    listEl.className = "grid-quizzes";
+    listEl.innerHTML = matches.length
+      ? matches.map((q, idx) => renderQuizStageCard(q, idx, true)).join("")
+      : `<div class="empty-state">No quizzes match your search or filter.</div>`;
   } else if (!quizFolderCourse) {
     // Level 1: Course folders
     if (qCountEl) qCountEl.textContent = `${courses.length} folder${courses.length === 1 ? "" : "s"} · ${quizzes.length} quizzes`;
@@ -1266,12 +1458,16 @@ function renderQuizzes() {
         .map((a) => {
           const qTitle = a.quiz_title || (cache.quizzes.find((q) => q.id === a.quiz_id) || {}).title || "Quiz";
           const when = formatShortTime(a.submitted_at);
+          const missedCount = getMissedQuestions(a.quiz_id).length;
           return `<div class="score-row">
             <div>
               <strong>${escapeHtml(a.member_name)}</strong>
               <div class="meta" style="margin:0;">${escapeHtml(qTitle)}${when ? ` · ${escapeHtml(when)}` : ""}</div>
             </div>
-            <span class="score-pill">${escapeHtml(a.score)}/${escapeHtml(a.total)}</span>
+            <div class="card-actions-inline">
+              ${missedCount > 0 ? `<button type="button" class="secondary retry-missed-btn" data-retry-quiz-id="${escapeHtml(a.quiz_id)}">Retry Missed (${missedCount})</button>` : ""}
+              <span class="score-pill">${escapeHtml(a.score)}/${escapeHtml(a.total)}</span>
+            </div>
           </div>`;
         })
         .join("")
@@ -1298,6 +1494,18 @@ function updateArcadeHud() {
   lvlEl.textContent = `LVL ${level}`;
   txtEl.textContent = `${xp} XP · ${500 - intoLevel} XP to Level ${level + 1} · ${mine.length} run${mine.length === 1 ? "" : "s"}`;
   barEl.style.width = `${pct}%`;
+
+  const { streak, todayDone } = computeDailyStreak(mine);
+  const streakEl = document.getElementById("hud-streak-pill");
+  const goalEl = document.getElementById("hud-goal-pill");
+  if (streakEl) {
+    streakEl.textContent = `🔥 ${streak}-day streak`;
+    streakEl.classList.toggle("is-active", streak > 0);
+  }
+  if (goalEl) {
+    goalEl.textContent = todayDone ? "Today: 1/1 goal ✓" : "Today: 0/1 quiz";
+    goalEl.classList.toggle("is-done", todayDone);
+  }
 }
 
 function computeLocalLeaderboard(quizId = "") {
@@ -2656,6 +2864,10 @@ function finishSoloQuiz() {
   outbox.attempts = [...(outbox.attempts || []), attempt];
   saveLocal();
 
+  const missedQuestions = review.filter((r) => !r.isCorrect).map((r) => r.q);
+  saveMissedQuestions(activeQuiz.id, missedQuestions);
+  const retryQuizId = activeQuiz.id;
+
   const runner = document.getElementById("quiz-runner");
   runner.innerHTML = `<div class="card-surface runner-card arcade-runner">
     <div class="card-top">
@@ -2671,6 +2883,13 @@ function finishSoloQuiz() {
     <div class="battery-bar" style="margin-bottom:14px;">
       <div id="score-bar-fill" class="battery-fill ${tier}" style="width:0%"></div>
     </div>
+    ${
+      missedQuestions.length
+        ? `<button type="button" id="retry-missed-summary-btn" class="game-btn game-btn-maroon full-btn" style="margin-bottom:12px;" data-retry-quiz-id="${escapeHtml(retryQuizId)}">
+             ↻ Retry ${missedQuestions.length} Wrong Answer${missedQuestions.length === 1 ? "" : "s"} Only
+           </button>`
+        : ""
+    }
     ${review
       .map(({ q, chosenIdx, isCorrect }, i) => {
         const chosenText = chosenIdx === null ? "No answer" : q.options[chosenIdx];
@@ -3156,6 +3375,66 @@ function bindEvents() {
   document.addEventListener("change", (e) => {
     const cb = e.target.closest(".task-done-checkbox[data-toggle-done]");
     if (cb) toggleTaskDone(cb.dataset.toggleDone);
+  });
+
+  const quizSearchEl = document.getElementById("quiz-library-search");
+  if (quizSearchEl) {
+    quizSearchEl.addEventListener("input", (e) => {
+      quizSearchQuery = e.target.value || "";
+      renderQuizzes();
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    const coursePill = e.target.closest("[data-quiz-course-pill]");
+    if (coursePill) {
+      quizCourseFilter = coursePill.dataset.quizCoursePill || "";
+      renderQuizzes();
+      return;
+    }
+    const fcOpen = e.target.closest("[data-flashcards-id]");
+    if (fcOpen) {
+      openFlashcards(fcOpen.dataset.flashcardsId);
+      return;
+    }
+    const retryBtn = e.target.closest("[data-retry-quiz-id]");
+    if (retryBtn) {
+      startRetryMissedQuiz(retryBtn.dataset.retryQuizId);
+      return;
+    }
+    if (flashcardState) {
+      if (e.target.closest("#fc-close-btn")) {
+        flashcardState = null;
+        closeQuizRunner();
+        return;
+      }
+      if (e.target.closest("#fc-flip-area") || e.target.closest("#fc-toggle-btn")) {
+        flashcardState.flipped = !flashcardState.flipped;
+        renderFlashcard();
+        return;
+      }
+      if (e.target.closest("#fc-prev-btn") && flashcardState.index > 0) {
+        flashcardState.index -= 1;
+        flashcardState.flipped = false;
+        renderFlashcard();
+        return;
+      }
+      if (e.target.closest("#fc-next-btn") && flashcardState.index + 1 < flashcardState.cards.length) {
+        flashcardState.index += 1;
+        flashcardState.flipped = false;
+        renderFlashcard();
+        return;
+      }
+      if (e.target.closest("#fc-shuffle-btn")) {
+        for (let i = flashcardState.cards.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [flashcardState.cards[i], flashcardState.cards[j]] = [flashcardState.cards[j], flashcardState.cards[i]];
+        }
+        flashcardState.index = 0;
+        flashcardState.flipped = false;
+        renderFlashcard();
+      }
+    }
   });
 
   document.getElementById("sync-btn").addEventListener("click", () => syncNow(true));

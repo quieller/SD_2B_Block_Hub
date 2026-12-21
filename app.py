@@ -1915,6 +1915,44 @@ def register_member():
     return jsonify({"id": member_id, "display_name": name})
 
 
+@app.route("/api/quizzes/<quiz_id>/flashcards", methods=["GET"])
+def get_quiz_flashcards(quiz_id):
+    with get_db() as conn:
+        quiz = conn.execute(
+            "SELECT id, title, course_code FROM quizzes WHERE id = ?",
+            (quiz_id,),
+        ).fetchone()
+        if not quiz:
+            return jsonify({"error": "Quiz not found."}), 404
+        rows = conn.execute(
+            "SELECT id, prompt, options_json, correct_index, explanation FROM questions WHERE quiz_id = ?",
+            (quiz_id,),
+        ).fetchall()
+    cards = []
+    for row in rows:
+        opts = json.loads(row["options_json"] or "[]")
+        idx = int(row["correct_index"] or 0)
+        correct_text = opts[idx] if 0 <= idx < len(opts) else ""
+        cards.append(
+            {
+                "id": row["id"],
+                "prompt": row["prompt"],
+                "options": opts,
+                "correct_index": idx,
+                "correct_answer": correct_text,
+                "explanation": row["explanation"] or "",
+            }
+        )
+    return jsonify(
+        {
+            "quiz_id": quiz["id"],
+            "title": quiz["title"],
+            "course_code": quiz["course_code"] or "",
+            "cards": cards,
+        }
+    )
+
+
 @app.route("/api/quizzes/<quiz_id>/answer", methods=["POST"])
 def check_solo_answer(quiz_id):
     data = get_json_body()

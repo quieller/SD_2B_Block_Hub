@@ -191,6 +191,10 @@
               <div>
                 <div class="hud-title">Quiz</div>
                 <div class="hud-sub" id="hud-xp-text">0 XP · Level up by beating quizzes!</div>
+                <div class="hud-streak-row">
+                  <span id="hud-streak-pill" class="hud-mini-pill">🔥 0-day streak</span>
+                  <span id="hud-goal-pill" class="hud-mini-pill">Today: 0/1 quiz</span>
+                </div>
               </div>
             </div>
             <div class="hud-right">
@@ -252,6 +256,10 @@
                 <span id="quizzes-count" class="meta count-label"></span>
               </div>
               <button type="button" id="open-create-quiz-btn" class="game-btn game-btn-maroon create-quiz-cta">+ Create Quiz</button>
+            </div>
+            <div class="quiz-search-wrap">
+              <input id="quiz-library-search" class="quiz-search-input" type="search" placeholder="Search quizzes, courses, or lessons..." aria-label="Search quizzes" />
+              <div id="quiz-course-pills" class="chips quiz-course-pills" role="tablist" aria-label="Filter quizzes by course"></div>
             </div>
             <div id="quiz-breadcrumb" class="breadcrumb-bar hidden"></div>
             <div id="quizzes-list" class="grid-folders"></div>

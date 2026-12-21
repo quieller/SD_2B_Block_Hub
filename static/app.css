@@ -2941,6 +2941,118 @@ body.modal-open {
   border-color: var(--fg-strong);
 }
 
+/* Daily Streak & Goal Pills */
+.hud-streak-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.hud-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.16);
+  color: inherit;
+}
+
+.hud-mini-pill.is-done {
+  background: rgba(88, 204, 2, 0.25);
+}
+
+/* Quiz Search & Course Filter Pills */
+.quiz-search-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.quiz-search-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-strong);
+  font-size: 13.5px;
+}
+
+.quiz-course-pills {
+  flex-wrap: wrap;
+}
+
+.retry-missed-btn {
+  padding: 5px 10px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+/* Flashcard Flip Mode */
+.flashcard-stage {
+  perspective: 1000px;
+  cursor: pointer;
+  margin: 10px 0 14px;
+  outline: none;
+}
+
+.flashcard-inner {
+  position: relative;
+  min-height: 220px;
+  transition: transform 0.42s ease;
+  transform-style: preserve-3d;
+}
+
+.flashcard-stage.is-flipped .flashcard-inner {
+  transform: rotateY(180deg);
+}
+
+.flashcard-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 20px;
+  border-radius: 16px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  gap: 10px;
+}
+
+.flashcard-back {
+  transform: rotateY(180deg);
+  background: var(--surface-alt, var(--surface));
+}
+
+.flashcard-text {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--fg-strong);
+  line-height: 1.4;
+}
+
+.flashcard-answer {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--duo-green-dark, #3d8b00);
+}
+
+.flashcard-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
