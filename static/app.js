@@ -395,6 +395,95 @@ function updateStatus() {
     const formatted = formatShortTime(cache.synced_at);
     syncedEl.textContent = formatted ? `Last synced ${formatted}` : "Ready offline";
   }
+
+  const banner = document.getElementById("offline-sync-banner");
+  if (banner) {
+    if (!navigator.onLine) {
+      banner.classList.remove("hidden", "is-pending");
+      banner.classList.add("is-offline");
+      banner.innerHTML = pending
+        ? `<span>Offline · <strong>${pending} item${pending === 1 ? "" : "s"} queued to sync</strong></span>`
+        : `<span>You're offline · showing saved data</span>`;
+    } else if (pending > 0) {
+      banner.classList.remove("hidden", "is-offline");
+      banner.classList.add("is-pending");
+      banner.innerHTML = `<span><strong>${pending} item${pending === 1 ? "" : "s"} queued to sync</strong></span><button type="button" class="secondary banner-sync-btn" id="banner-sync-now-btn">Sync now</button>`;
+    } else {
+      banner.classList.add("hidden");
+    }
+  }
+}
+
+function renderProfileStats() {
+  const grid = document.getElementById("profile-stats-grid");
+  if (!grid) return;
+  const myName = (localStorage.getItem(NAME_KEY) || "").trim().toLowerCase();
+  const mine = (cache.attempts || []).filter(
+    (a) => myName && String(a.member_name || "").trim().toLowerCase() === myName
+  );
+  const completed = mine.length;
+  const totalScore = mine.reduce((s, a) => s + (Number(a.score) || 0), 0);
+  const totalQs = mine.reduce((s, a) => s + (Number(a.total) || 0), 0);
+  const avgPct = totalQs > 0 ? Math.round((totalScore / totalQs) * 100) : 0;
+
+  const byCourse = new Map();
+  for (const a of mine) {
+    const quiz = (cache.quizzes || []).find((q) => q.id === a.quiz_id);
+    const code = quiz ? getQuizFolderCode(quiz.course_code) : "SD-2B";
+    if (!byCourse.has(code)) byCourse.set(code, { score: 0, total: 0 });
+    const entry = byCourse.get(code);
+    entry.score += Number(a.score) || 0;
+    entry.total += Number(a.total) || 0;
+  }
+  let strongest = "—";
+  let bestPct = -1;
+  for (const [code, val] of byCourse.entries()) {
+    if (val.total <= 0) continue;
+    const pct = Math.round((val.score / val.total) * 100);
+    if (pct > bestPct) {
+      bestPct = pct;
+      strongest = `${code} (${pct}%)`;
+    }
+  }
+  const { streak } = computeDailyStreak(mine);
+
+  grid.innerHTML = [
+    ["Quizzes Done", completed],
+    ["Avg Score", `${avgPct}%`],
+    ["Strongest", strongest],
+    ["Streak", `${streak}d`],
+  ]
+    .map(
+      ([label, value]) => `<div class="profile-stat-tile">
+        <div class="profile-stat-val">${escapeHtml(String(value))}</div>
+        <div class="profile-stat-lbl">${escapeHtml(label)}</div>
+      </div>`
+    )
+    .join("");
+}
+
+async function importQuizJsonFile(file) {
+  if (!file || !isAdmin) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const res = await fetch("/api/admin/quizzes/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(parsed),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      toast(data.error || "Quiz import failed.", true);
+      return;
+    }
+    toast(`Imported ${data.imported_quizzes} quiz(zes) · ${data.imported_questions} questions!`);
+    await syncNow(false);
+    await fetchAdminStats();
+    renderAdminUI();
+  } catch (_) {
+    toast("Invalid JSON file.", true);
+  }
 }
 
 function updatePushStatus() {
@@ -619,7 +708,10 @@ function showTab(tab) {
       tab === "subjects" && selectedSubjectCode ? selectedSubjectCode : TAB_TITLES[tab] || "SD - 2B";
   }
 
-  if (tab === "profile") updatePushStatus();
+  if (tab === "profile") {
+    updatePushStatus();
+    renderProfileStats();
+  }
   sendPresenceHeartbeat();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -1485,6 +1577,7 @@ function renderQuizzes() {
     : `<div class="meta" style="margin:0;">No attempts recorded yet.</div>`;
 
   updateArcadeHud();
+  renderProfileStats();
   renderLeaderboard();
 }
 
@@ -3463,6 +3556,39 @@ function bindEvents() {
   document.getElementById("admin-message-form").addEventListener("submit", handleAdminSendMessage);
   const testPushBtn = document.getElementById("admin-test-push-btn");
   if (testPushBtn) testPushBtn.addEventListener("click", handleAdminTestPush);
+
+  const dropzone = document.getElementById("admin-json-dropzone");
+  const jsonFileInput = document.getElementById("admin-json-file");
+  if (dropzone && jsonFileInput) {
+    dropzone.addEventListener("click", () => jsonFileInput.click());
+    dropzone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        jsonFileInput.click();
+      }
+    });
+    jsonFileInput.addEventListener("change", () => {
+      if (jsonFileInput.files && jsonFileInput.files[0]) {
+        importQuizJsonFile(jsonFileInput.files[0]);
+        jsonFileInput.value = "";
+      }
+    });
+    dropzone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropzone.classList.add("is-dragover");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("is-dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("is-dragover");
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) importQuizJsonFile(file);
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("#banner-sync-now-btn")) syncNow(true);
+  });
   document.getElementById("arena-create-btn").addEventListener("click", () => createArenaRoom());
   document.getElementById("arena-join-btn").addEventListener("click", joinArenaRoom);
   document.getElementById("arena-quiz-picker-btn").addEventListener("click", openArenaQuizPicker);

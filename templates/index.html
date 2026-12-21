@@ -125,6 +125,7 @@
       </header>
 
       <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+      <div id="offline-sync-banner" class="offline-sync-banner hidden" role="status" aria-live="polite"></div>
 
       <main>
         <div id="admin-messages-bar" class="admin-messages-bar hidden" role="status" aria-live="polite"></div>
@@ -331,6 +332,14 @@
 
             <div class="card-surface">
               <div class="panel-heading">
+                <h2>My Study Snapshot</h2>
+                <p class="meta">Your personal quiz progress across all subjects.</p>
+              </div>
+              <div id="profile-stats-grid" class="profile-stats-grid"></div>
+            </div>
+
+            <div class="card-surface">
+              <div class="panel-heading">
                 <h2>Appearance</h2>
                 <p id="theme-status" class="meta">Switch between Light and Dark mode.</p>
               </div>
@@ -370,6 +379,17 @@
 
               <div id="admin-panel" class="hidden">
                 <div id="admin-stats-grid" class="admin-stats-grid"></div>
+
+                <div class="admin-section">
+                  <h3 class="admin-section-title">Import Quizzes (JSON)</h3>
+                  <div id="admin-json-dropzone" class="json-dropzone" role="button" tabindex="0" aria-label="Drop JSON file to import quizzes">
+                    <div class="json-dropzone-text">
+                      <strong>Drop a quiz .json file here</strong>
+                      <span class="meta" style="margin:2px 0 0;">or click to browse · supports single quiz, array, or seed format</span>
+                    </div>
+                    <input id="admin-json-file" type="file" accept=".json,application/json" class="hidden" />
+                  </div>
+                </div>
 
                 <div class="admin-section">
                   <h3 class="admin-section-title">Send Message</h3>

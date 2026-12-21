@@ -1596,6 +1596,96 @@ def admin_send_message():
     )
 
 
+@app.route("/api/admin/quizzes/import", methods=["POST"])
+def admin_import_quizzes():
+    denied = require_admin()
+    if denied:
+        return denied
+    data = get_json_body()
+    if not data:
+        return jsonify({"error": "Invalid JSON payload."}), 400
+
+    quizzes_to_import = []
+    if isinstance(data, list):
+        quizzes_to_import = data
+    elif isinstance(data, dict) and isinstance(data.get("modules"), list):
+        course_info = data.get("course") or {}
+        course_code = str(course_info.get("code") or data.get("course_code") or "SD-2B").strip()
+        for mod in data.get("modules", []):
+            mod_label = str(mod.get("module") or mod.get("title") or "").strip()
+            for lesson in mod.get("lessons") or []:
+                l_title = str(lesson.get("title") or "Lesson Quiz").strip()
+                full_title = f"{mod_label} · {l_title}".strip(" ·") if mod_label else l_title
+                quizzes_to_import.append(
+                    {
+                        "id": lesson.get("id") or "",
+                        "course_code": course_code,
+                        "title": full_title,
+                        "questions": lesson.get("questions") or [],
+                    }
+                )
+    elif isinstance(data, dict) and isinstance(data.get("questions"), list):
+        quizzes_to_import = [data]
+    else:
+        return jsonify({"error": "Unrecognized quiz JSON format."}), 400
+
+    imported_q = 0
+    imported_qs = 0
+    ts = now_iso()
+    with get_db() as conn:
+        for q in quizzes_to_import:
+            if not isinstance(q, dict):
+                continue
+            title = str(q.get("title") or "").strip()[:140]
+            course_code = str(q.get("course_code") or q.get("course") or "SD-2B").strip()[:40]
+            questions = q.get("questions") or []
+            if not title or not isinstance(questions, list) or not questions:
+                continue
+            qid = str(q.get("id") or "").strip() or f"admin-{uuid.uuid4().hex[:10]}"
+            conn.execute(
+                """
+                INSERT INTO quizzes (id, title, course_code, source, created_by, updated_at)
+                VALUES (?, ?, ?, 'bot', 'Admin', ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    title = excluded.title,
+                    course_code = excluded.course_code,
+                    updated_at = excluded.updated_at
+                """,
+                (qid, title, course_code, ts),
+            )
+            conn.execute("DELETE FROM questions WHERE quiz_id = ?", (qid,))
+            for item in questions:
+                if not isinstance(item, dict):
+                    continue
+                prompt = str(item.get("prompt") or item.get("question") or "").strip()
+                opts = item.get("options") or []
+                if not prompt or not isinstance(opts, list) or len(opts) < 2:
+                    continue
+                try:
+                    cidx = int(item.get("correctIndex", item.get("correct_index", 0)))
+                except (TypeError, ValueError):
+                    cidx = 0
+                cidx = max(0, min(cidx, len(opts) - 1))
+                exp = str(item.get("explanation") or "").strip()
+                conn.execute(
+                    "INSERT INTO questions (id, quiz_id, prompt, options_json, correct_index, explanation) VALUES (?, ?, ?, ?, ?, ?)",
+                    (str(uuid.uuid4()), qid, prompt, json.dumps([str(o) for o in opts]), cidx, exp),
+                )
+                imported_qs += 1
+            imported_q += 1
+        _dedupe_tasks_and_quizzes(conn)
+
+    if imported_q == 0:
+        return jsonify({"error": "No valid quizzes found in JSON."}), 400
+    return jsonify(
+        {
+            "status": "ok",
+            "imported_quizzes": imported_q,
+            "imported_questions": imported_qs,
+        }
+    )
+
+
 @app.route("/api/admin/push/test", methods=["POST"])
 def admin_test_push():
     denied = require_admin()

@@ -3053,6 +3053,95 @@ body.modal-open {
   gap: 10px;
 }
 
+/* Offline / Pending Sync Banner */
+.offline-sync-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  margin: 0 16px 10px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-strong);
+}
+
+.offline-sync-banner.is-offline {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: #b91c1c;
+}
+
+.offline-sync-banner.is-pending {
+  background: rgba(234, 179, 8, 0.14);
+  border-color: rgba(234, 179, 8, 0.45);
+  color: #854d0e;
+}
+
+.banner-sync-btn {
+  padding: 4px 10px;
+  font-size: 11.5px;
+}
+
+/* Profile Stats Snapshot */
+.profile-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.profile-stat-tile {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-alt, var(--surface));
+  text-align: center;
+}
+
+.profile-stat-val {
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--fg-strong);
+  word-break: break-word;
+}
+
+.profile-stat-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Admin JSON Dropzone */
+.json-dropzone {
+  border: 2px dashed var(--border);
+  border-radius: 14px;
+  padding: 18px 14px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--surface-alt, var(--surface));
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.json-dropzone:hover,
+.json-dropzone.is-dragover {
+  border-color: var(--duo-blue, #1cb0f6);
+  background: rgba(28, 176, 246, 0.08);
+}
+
+.json-dropzone-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
