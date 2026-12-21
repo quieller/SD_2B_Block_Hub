@@ -44,6 +44,57 @@ ARENA_ROOMS = {}
 ARENA_QUESTION_SECONDS = 20
 ARENA_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
+PRESENCE_LOCK = threading.Lock()
+PRESENCE_USERS = {}
+PRESENCE_TTL_SECONDS = 75
+
+
+def _prune_presence(now: float | None = None):
+    ts = time.time() if now is None else now
+    stale = [uid for uid, info in PRESENCE_USERS.items() if ts - info["last_seen"] > PRESENCE_TTL_SECONDS]
+    for uid in stale:
+        PRESENCE_USERS.pop(uid, None)
+
+
+def _set_user_presence(user: dict, activity: str):
+    clean_activity = re.sub(r"\s+", " ", str(activity or "").strip())[:80] or "Browsing Hub"
+    now = time.time()
+    with PRESENCE_LOCK:
+        _prune_presence(now)
+        PRESENCE_USERS[user["id"]] = {
+            "id": user["id"],
+            "username": user["username"],
+            "display_name": user["display_name"],
+            "activity": clean_activity,
+            "last_seen": now,
+            "last_seen_iso": now_iso(),
+        }
+        return len(PRESENCE_USERS)
+
+
+def _clear_user_presence(user_id: str):
+    if not user_id:
+        return
+    with PRESENCE_LOCK:
+        PRESENCE_USERS.pop(user_id, None)
+
+
+def _get_online_snapshot():
+    now = time.time()
+    with PRESENCE_LOCK:
+        _prune_presence(now)
+        items = sorted(PRESENCE_USERS.values(), key=lambda x: x["last_seen"], reverse=True)
+        return [
+            {
+                "id": p["id"],
+                "username": p["username"],
+                "display_name": p["display_name"],
+                "activity": p["activity"],
+                "last_seen": p["last_seen_iso"],
+            }
+            for p in items
+        ]
+
 DAY_ORDER = {
     "MON": 0,
     "MONDAY": 0,
@@ -1217,19 +1268,46 @@ def admin_stats():
                 "SELECT id, display_name, created_at FROM members ORDER BY created_at DESC LIMIT 200"
             ).fetchall()
         ]
-        users = [
-            dict(r)
-            for r in conn.execute(
-                "SELECT id, username, display_name, is_banned, ban_reason, created_at FROM users ORDER BY created_at DESC LIMIT 200"
-            ).fetchall()
-        ]
+        online_list = _get_online_snapshot()
+        online_by_id = {p["id"]: p for p in online_list}
+        users = []
+        for r in conn.execute(
+            "SELECT id, username, display_name, is_banned, ban_reason, created_at FROM users ORDER BY created_at DESC LIMIT 200"
+        ).fetchall():
+            u = dict(r)
+            pres = online_by_id.get(u["id"])
+            u["is_online"] = bool(pres)
+            u["activity"] = pres["activity"] if pres else ""
+            u["last_seen"] = pres["last_seen"] if pres else ""
+            users.append(u)
+        counts["online"] = len(online_list)
         messages = [
             dict(r)
             for r in conn.execute(
                 "SELECT id, target_user_id, title, body, created_at FROM admin_messages ORDER BY created_at DESC LIMIT 30"
             ).fetchall()
         ]
-    return jsonify({"counts": counts, "members": members, "users": users, "messages": messages})
+    return jsonify({"counts": counts, "members": members, "users": users, "messages": messages, "online": online_list})
+
+
+@app.route("/api/presence", methods=["GET"])
+def get_presence():
+    user = _get_session_user()
+    if not user and not is_admin_session():
+        return jsonify({"error": "Authentication required."}), 401
+    online = _get_online_snapshot()
+    return jsonify({"online": online, "count": len(online)})
+
+
+@app.route("/api/presence", methods=["POST"])
+def update_presence():
+    user = _get_session_user()
+    if not user:
+        return jsonify({"error": "Authentication required."}), 401
+    data = get_json_body()
+    activity = str(data.get("activity") or "Browsing Hub")
+    online_count = _set_user_presence(user, activity)
+    return jsonify({"status": "ok", "online_count": online_count})
 
 
 @app.route("/api/admin/users/<user_id>/kick", methods=["POST"])
@@ -1244,6 +1322,7 @@ def admin_kick_user(user_id):
         )
     if cur.rowcount == 0:
         return jsonify({"error": "User not found."}), 404
+    _clear_user_presence(user_id)
     return jsonify({"status": "kicked"})
 
 
@@ -1261,6 +1340,7 @@ def admin_ban_user(user_id):
         )
     if cur.rowcount == 0:
         return jsonify({"error": "User not found."}), 404
+    _clear_user_presence(user_id)
     return jsonify({"status": "banned"})
 
 
@@ -1617,8 +1697,10 @@ def auth_login():
 
 @app.route("/api/auth/logout", methods=["POST"])
 def auth_logout():
-    session.pop("user_id", None)
+    uid = session.pop("user_id", None)
     session.pop("session_version", None)
+    if uid:
+        _clear_user_presence(uid)
     return jsonify({"status": "ok"})
 
 

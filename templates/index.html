@@ -129,6 +129,14 @@
       <main>
         <div id="admin-messages-bar" class="admin-messages-bar hidden" role="status" aria-live="polite"></div>
         <section id="tab-home" class="tab-panel">
+          <div id="online-now-card" class="card-surface online-now-card hidden">
+            <div class="online-now-head">
+              <span class="online-live-dot" aria-hidden="true"></span>
+              <strong id="online-now-title">Online Now</strong>
+              <span id="online-now-count" class="pill pill-ann">0</span>
+            </div>
+            <div id="online-now-list" class="online-now-list"></div>
+          </div>
           <div class="toolbar">
             <div class="chips" role="tablist" aria-label="Filter updates">
               <button type="button" class="chip active" data-filter="all">All</button>

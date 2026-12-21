@@ -87,6 +87,9 @@ let quizFolderModule = null;
 let arenaPickerCourse = "ALL";
 let arenaPickerQuery = "";
 let inboxMessages = [];
+let currentTab = "home";
+let onlineUsers = [];
+let presenceTimer = null;
 
 function setQuizFocusLocked(locked) {
   document.body.classList.toggle("quiz-focus-locked", locked);
@@ -379,6 +382,7 @@ async function syncNow(manual = false) {
 }
 
 function showTab(tab) {
+  currentTab = tab;
   ["home", "subjects", "schedule", "modules", "quizzes", "quiz-create", "profile"].forEach((t) => {
     const panel = document.getElementById(`tab-${t}`);
     if (!panel) return;
@@ -405,6 +409,7 @@ function showTab(tab) {
   }
 
   if (tab === "profile") updatePushStatus();
+  sendPresenceHeartbeat();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1570,6 +1575,95 @@ function dismissAdminMessage(msgId) {
   renderAdminMessagesBar();
 }
 
+function getCurrentActivity() {
+  if (arenaRoom) {
+    const code = arenaRoom.code ? ` (${arenaRoom.code})` : "";
+    if (arenaRoom.status === "lobby") return `In Arena Lobby${code}`;
+    if (arenaRoom.status === "finished") return `Viewing Battle Results${code}`;
+    return `In Live Battle${code}`;
+  }
+  if (activeQuiz && soloState) {
+    const title = String(activeQuiz.title || "Quiz").slice(0, 44);
+    return `Taking quiz: ${title}`;
+  }
+  const pickerModal = document.getElementById("arena-quiz-modal");
+  if (pickerModal && !pickerModal.classList.contains("hidden")) {
+    return "Choosing a battle quiz";
+  }
+  if (currentTab === "subjects" && selectedSubjectCode) {
+    return `Viewing ${selectedSubjectCode}`;
+  }
+  if (currentTab === "quizzes") {
+    return quizFolderCourse ? `Browsing ${quizFolderCourse} quizzes` : "In Quiz Arcade";
+  }
+  const map = {
+    home: "Checking Updates",
+    subjects: "Browsing Subjects",
+    schedule: "Viewing Schedule",
+    modules: "Viewing Modules",
+    "quiz-create": "Creating a quiz",
+    profile: "Viewing Profile",
+  };
+  return map[currentTab] || "Browsing Hub";
+}
+
+function renderOnlineNow() {
+  const card = document.getElementById("online-now-card");
+  const listEl = document.getElementById("online-now-list");
+  const countEl = document.getElementById("online-now-count");
+  if (!card || !listEl || !countEl) return;
+
+  const list = Array.isArray(onlineUsers) ? onlineUsers : [];
+  countEl.textContent = String(list.length);
+  if (!list.length) {
+    card.classList.add("hidden");
+    listEl.innerHTML = "";
+    return;
+  }
+  card.classList.remove("hidden");
+  listEl.innerHTML = list
+    .map(
+      (u) => `<div class="online-user-chip">
+        <span class="online-user-dot" aria-hidden="true"></span>
+        <span class="online-user-name">${escapeHtml(u.display_name || u.username)}</span>
+        <span class="online-user-activity">${escapeHtml(u.activity || "Online")}</span>
+      </div>`
+    )
+    .join("");
+}
+
+async function fetchPresence() {
+  if (!navigator.onLine) return;
+  try {
+    const res = await fetch("/api/presence");
+    if (!res.ok) return;
+    const data = await res.json();
+    onlineUsers = Array.isArray(data.online) ? data.online : [];
+    renderOnlineNow();
+  } catch (_) {}
+}
+
+async function sendPresenceHeartbeat() {
+  if (!navigator.onLine || !getCachedUser()) return;
+  try {
+    const res = await fetch("/api/presence", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ activity: getCurrentActivity() }),
+    });
+    if (res.ok) fetchPresence();
+  } catch (_) {}
+}
+
+function startPresenceLoop() {
+  if (presenceTimer) clearInterval(presenceTimer);
+  presenceTimer = setInterval(() => {
+    if (document.visibilityState === "visible" && navigator.onLine) {
+      sendPresenceHeartbeat();
+    }
+  }, 25000);
+}
+
 function renderAdminMessagesBar() {
   const bar = document.getElementById("admin-messages-bar");
   if (!bar) return;
@@ -1637,8 +1731,8 @@ function renderAdminUI() {
     const messages = (adminStats && adminStats.messages) || [];
 
     const items = [
+      ["Online Now", counts.online ?? 0],
       ["Accounts", users.length || counts.members || 0],
-      ["Push Devices", counts.push_subscriptions ?? "—"],
       ["Updates", counts.tasks ?? "—"],
       ["Quizzes", counts.quizzes ?? "—"],
     ];
@@ -1678,14 +1772,21 @@ function renderAdminUI() {
         const usersHtml = users
           .map((u) => {
             const banned = Boolean(u.is_banned);
+            const isOnline = Boolean(u.is_online) && !banned;
             const joined = formatShortTime(u.created_at);
             return `<div class="admin-member-row ${banned ? "is-banned" : ""}">
               <div class="admin-member-info">
                 <div class="admin-member-top">
                   <strong>${escapeHtml(u.display_name)}</strong>
-                  <span class="pill ${banned ? "pill-today" : "pill-ann"}">${banned ? "Banned" : "Active"}</span>
+                  ${
+                    banned
+                      ? `<span class="pill pill-today">Banned</span>`
+                      : isOnline
+                      ? `<span class="pill pill-online"><span class="online-user-dot" aria-hidden="true"></span> Online</span>`
+                      : `<span class="pill pill-task">Offline</span>`
+                  }
                 </div>
-                <div class="meta" style="margin:2px 0 0;">@${escapeHtml(u.username)}${joined ? ` · Joined ${escapeHtml(joined)}` : ""}${banned && u.ban_reason ? ` · ${escapeHtml(u.ban_reason)}` : ""}</div>
+                <div class="meta" style="margin:2px 0 0;">@${escapeHtml(u.username)}${isOnline && u.activity ? ` · <strong>${escapeHtml(u.activity)}</strong>` : ""}${!isOnline && joined ? ` · Joined ${escapeHtml(joined)}` : ""}${banned && u.ban_reason ? ` · ${escapeHtml(u.ban_reason)}` : ""}</div>
               </div>
               <div class="admin-member-actions">
                 <button type="button" class="secondary admin-mini-btn" data-user-action="msg" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Message</button>
@@ -2564,6 +2665,7 @@ async function handleAuthLogin(event) {
     setCachedUser(data.user);
     renderAll();
     hideAuthGate(`Welcome back, ${data.user.display_name}!`);
+    sendPresenceHeartbeat();
     fetchUserMessages();
     fetchLeaderboard(leaderboardQuizFilter);
   } catch (_) {
@@ -2639,6 +2741,7 @@ async function handleAuthRegister(event) {
     setCachedUser(data.user);
     renderAll();
     hideAuthGate(`Welcome, ${data.user.display_name}!`);
+    sendPresenceHeartbeat();
     fetchUserMessages();
     fetchLeaderboard(leaderboardQuizFilter);
   } catch (_) {
@@ -2947,6 +3050,8 @@ refreshCachedModuleSet().then(() => {
   renderAll();
   fetchAdminStatus();
   fetchUserMessages();
+  sendPresenceHeartbeat();
+  startPresenceLoop();
   fetchLanInfo();
   fetchLeaderboard();
   syncNow(false);

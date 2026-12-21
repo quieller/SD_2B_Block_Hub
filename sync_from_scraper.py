@@ -28,7 +28,7 @@ def load_env_file(path: Path):
 load_env_file(Path(__file__).parent / ".env")
 
 # Point this to your existing IlearnU_Web_Scraper folder (or override via .env / SCRAPER_DIR)
-SCRAPER_DIR = Path(os.environ.get("SCRAPER_DIR") or Path(__file__).parent.parent / "IlearnU_Web_Scraper")
+SCRAPER_DIR = Path(os.environ.get("SCRAPER_DIR") or r"C:\Users\Ezecquiel\OneDrive\Desktop\TEMPORARY\site_viewer")
 APP_INGEST_URL = os.environ.get("APP_INGEST_URL", "http://127.0.0.1:5000/api/ingest").strip()
 INGEST_TOKEN = os.environ.get("INGEST_TOKEN", "").strip()
 
