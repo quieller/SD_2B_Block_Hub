@@ -1,4 +1,4 @@
-const CACHE_NAME = "sd2b-shell-v20";
+const CACHE_NAME = "sd2b-shell-v21";
 const MODULE_CACHE = "sd2b-modules-v1";
 const SHELL_ASSETS = [
   "/",
@@ -83,7 +83,9 @@ self.addEventListener("push", (event) => {
       body: data.body,
       icon: "/static/icon-192.png",
       badge: "/static/icon-192.png",
-      vibrate: [200, 100, 200],
+      silent: false,
+      vibrate: [250, 100, 250, 100, 400],
+      requireInteraction: true,
       tag: data.tag || `sd2b-${Date.now()}`,
       renotify: true,
       data: { url: data.url || "/" },

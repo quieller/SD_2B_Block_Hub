@@ -242,6 +242,33 @@ function urlBase64ToUint8Array(base64String) {
   return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
 }
 
+function playNotifyAlert() {
+  try {
+    if ("vibrate" in navigator) navigator.vibrate([250, 100, 250]);
+  } catch (_) {}
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    const notes = [660, 880];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + i * 0.11);
+      gain.gain.setValueAtTime(0.001, now + i * 0.11);
+      gain.gain.exponentialRampToValueAtTime(0.16, now + i * 0.11 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.11);
+      osc.stop(now + i * 0.11 + 0.2);
+    });
+    setTimeout(() => ctx.close().catch(() => {}), 600);
+  } catch (_) {}
+}
+
 async function enablePush() {
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
     toast("Push notifications require HTTPS or localhost.", true);
@@ -262,16 +289,22 @@ async function enablePush() {
     if (!public_key) throw new Error("Server VAPID key is missing.");
 
     const reg = await navigator.serviceWorker.ready;
+    const existing = await reg.pushManager.getSubscription();
+    if (existing) {
+      await existing.unsubscribe().catch(() => {});
+    }
     const sub = await reg.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(public_key),
     });
+    const subJson = typeof sub.toJSON === "function" ? sub.toJSON() : sub;
     const res = await fetch("/api/push/subscribe", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ subscription: sub, member_name: localStorage.getItem(NAME_KEY) || "" }),
+      body: JSON.stringify({ subscription: subJson, member_name: localStorage.getItem(NAME_KEY) || "" }),
     });
     if (!res.ok) throw new Error("Failed to save subscription.");
+    playNotifyAlert();
     toast("Push alerts enabled.");
   } catch (err) {
     console.warn("Push setup failed:", err);
@@ -1704,13 +1737,23 @@ function renderAdminMessagesBar() {
     .join("");
 }
 
+let _seenMsgIds = new Set();
+let _msgsInitialized = false;
+
 async function fetchUserMessages() {
   if (!navigator.onLine) return;
   try {
     const res = await fetch("/api/messages");
     if (!res.ok) return;
     const data = await res.json();
-    inboxMessages = Array.isArray(data.messages) ? data.messages : [];
+    const next = Array.isArray(data.messages) ? data.messages : [];
+    if (_msgsInitialized) {
+      const hasNew = next.some((m) => m && m.id && !_seenMsgIds.has(m.id));
+      if (hasNew) playNotifyAlert();
+    }
+    _seenMsgIds = new Set(next.map((m) => m && m.id).filter(Boolean));
+    _msgsInitialized = true;
+    inboxMessages = next;
     renderAdminMessagesBar();
   } catch (_) {}
 }
@@ -1891,7 +1934,12 @@ async function handleAdminSendMessage(event) {
     }
     titleEl.value = "";
     bodyEl.value = "";
-    toast(target_user_id ? "Direct message sent." : "Broadcast message sent.");
+    const pushed = Number(data.push_sent || 0);
+    toast(
+      target_user_id
+        ? "Direct message sent."
+        : `Broadcast sent · pushed to ${pushed} device${pushed === 1 ? "" : "s"}.`
+    );
     await fetchAdminStats();
     await fetchUserMessages();
     renderAdminUI();

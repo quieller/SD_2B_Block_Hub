@@ -204,7 +204,16 @@ def extract_course_names(task_rows):
 
 def load_or_create_vapid():
     if VAPID_FILE.exists():
-        return json.loads(VAPID_FILE.read_text(encoding="utf-8"))
+        keys = json.loads(VAPID_FILE.read_text(encoding="utf-8"))
+        # Apple Push (iOS) and strict push services reject .local mailto subjects
+        subj = str(keys.get("subject") or "").strip()
+        if not subj or subj.endswith(".local"):
+            keys["subject"] = os.environ.get("VAPID_SUBJECT", "mailto:admin@sd2b.app")
+            try:
+                VAPID_FILE.write_text(json.dumps(keys), encoding="utf-8")
+            except Exception:
+                pass
+        return keys
 
     env_priv = os.environ.get("VAPID_PRIVATE_PEM", "").strip()
     env_pub = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
@@ -212,7 +221,7 @@ def load_or_create_vapid():
         keys = {
             "private_pem": env_priv,
             "public_key": env_pub,
-            "subject": os.environ.get("VAPID_SUBJECT", "mailto:admin@sd2b.local"),
+            "subject": os.environ.get("VAPID_SUBJECT", "mailto:admin@sd2b.app"),
         }
         VAPID_FILE.write_text(json.dumps(keys), encoding="utf-8")
         return keys
@@ -232,7 +241,7 @@ def load_or_create_vapid():
     keys = {
         "private_pem": priv_pem,
         "public_key": _b64url(pub_bytes),
-        "subject": os.environ.get("VAPID_SUBJECT", "mailto:admin@sd2b.local"),
+        "subject": os.environ.get("VAPID_SUBJECT", "mailto:admin@sd2b.app"),
     }
     VAPID_FILE.write_text(json.dumps(keys), encoding="utf-8")
     return keys
@@ -713,8 +722,9 @@ def send_push_to_all(title, body, url="/"):
                 data=payload,
                 vapid_private_key=VAPID_KEYS["private_pem"],
                 vapid_claims={"sub": VAPID_KEYS["subject"]},
-                ttl=3600,
-                timeout=5,
+                headers={"Urgency": "high"},
+                ttl=86400,
+                timeout=8,
             )
             sent += 1
         except WebPushException as exc:
@@ -754,6 +764,7 @@ def favicon():
 def service_worker():
     resp = send_from_directory("static", "sw.js", mimetype="application/javascript")
     resp.headers["Cache-Control"] = "no-cache"
+    resp.headers["Service-Worker-Allowed"] = "/"
     return resp
 
 
