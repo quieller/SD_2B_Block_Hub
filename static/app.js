@@ -1613,9 +1613,9 @@ function renderOnlineNow() {
   const countEl = document.getElementById("online-now-count");
   if (!card || !listEl || !countEl) return;
 
-  const list = Array.isArray(onlineUsers) ? onlineUsers : [];
+  const list = isAdmin && Array.isArray(onlineUsers) ? onlineUsers : [];
   countEl.textContent = String(list.length);
-  if (!list.length) {
+  if (!isAdmin || !list.length) {
     card.classList.add("hidden");
     listEl.innerHTML = "";
     return;
@@ -1633,6 +1633,11 @@ function renderOnlineNow() {
 }
 
 async function fetchPresence() {
+  if (!isAdmin) {
+    onlineUsers = [];
+    renderOnlineNow();
+    return;
+  }
   if (!navigator.onLine) return;
   try {
     const res = await fetch("/api/presence");
@@ -1651,7 +1656,7 @@ async function sendPresenceHeartbeat() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ activity: getCurrentActivity() }),
     });
-    if (res.ok) fetchPresence();
+    if (res.ok && isAdmin) fetchPresence();
   } catch (_) {}
 }
 
@@ -1974,7 +1979,12 @@ async function fetchAdminStatus() {
     const data = await res.json();
     adminConfigured = Boolean(data.configured);
     isAdmin = Boolean(data.is_admin);
-    if (isAdmin) await fetchAdminStats();
+    if (isAdmin) {
+      await fetchAdminStats();
+      fetchPresence();
+    } else {
+      onlineUsers = [];
+    }
     renderAll();
   } catch (_) {}
 }
@@ -2013,6 +2023,7 @@ async function handleAdminLogin(event) {
     isAdmin = true;
     adminConfigured = true;
     await fetchAdminStats();
+    fetchPresence();
     renderAll();
     toast("Admin mode unlocked.");
   } catch (_) {
@@ -2026,6 +2037,8 @@ async function handleAdminLogout() {
   } catch (_) {}
   isAdmin = false;
   adminStats = null;
+  onlineUsers = [];
+  renderOnlineNow();
   renderAll();
   toast("Admin mode locked.");
 }

@@ -1292,9 +1292,9 @@ def admin_stats():
 
 @app.route("/api/presence", methods=["GET"])
 def get_presence():
-    user = _get_session_user()
-    if not user and not is_admin_session():
-        return jsonify({"error": "Authentication required."}), 401
+    denied = require_admin()
+    if denied:
+        return denied
     online = _get_online_snapshot()
     return jsonify({"online": online, "count": len(online)})
 
@@ -1306,8 +1306,8 @@ def update_presence():
         return jsonify({"error": "Authentication required."}), 401
     data = get_json_body()
     activity = str(data.get("activity") or "Browsing Hub")
-    online_count = _set_user_presence(user, activity)
-    return jsonify({"status": "ok", "online_count": online_count})
+    _set_user_presence(user, activity)
+    return jsonify({"status": "ok"})
 
 
 @app.route("/api/admin/users/<user_id>/kick", methods=["POST"])
