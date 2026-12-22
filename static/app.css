@@ -6,20 +6,20 @@
   --fg: #2b2323;
   --fg-strong: #1c1515;
   --fg-secondary: #4e4242;
-  --muted: #7b6d6d;
+  --muted: #716262;
   --border: #e3dbd4;
   --border-strong: #cfc3b8;
   --input-border: #d8cec5;
 
   /* Calmer, cohesive semantic colors */
-  --duo-green: #2d8a64;
+  --duo-green: #21734f;
   --duo-green-dark: #216649;
   --duo-green-soft: #e6f4ee;
   --duo-blue: #3b6f8c;
   --duo-blue-dark: #2a5268;
   --duo-blue-soft: #eaf2f6;
   --duo-blue-border: #b7d0de;
-  --duo-orange: #c97d3d;
+  --duo-orange: #99551d;
   --duo-orange-dark: #9c5d29;
   --duo-orange-soft: #f9efe4;
   --duo-gold: #e0ad58;
@@ -69,19 +69,19 @@
   --border-strong: #4a3f3f;
   --input-border: #433939;
 
-  --duo-green: #389b72;
+  --duo-green: #21734f;
   --duo-green-dark: #256f51;
   --duo-green-soft: #1b3128;
-  --duo-blue: #4f8aa8;
+  --duo-blue: #356a88;
   --duo-blue-dark: #33627a;
   --duo-blue-soft: #1b2c35;
   --duo-blue-border: #315466;
-  --duo-orange: #c9864c;
+  --duo-orange: #99551d;
   --duo-orange-dark: #945d2d;
   --duo-orange-soft: #312419;
   --duo-gold: #d9ac5e;
   --duo-gold-dark: #9e7733;
-  --duo-red: #c95757;
+  --duo-red: #ac4040;
   --duo-red-dark: #8f3535;
   --duo-red-soft: #351d1d;
 
@@ -124,8 +124,10 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid var(--duo-blue-border);
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--blue-fg);
   outline-offset: 2px;
 }
 
@@ -441,7 +443,7 @@ main {
 
 .chip.active {
   background: var(--duo-blue-soft);
-  color: var(--duo-blue-dark);
+  color: var(--blue-fg);
   border-color: var(--duo-blue);
 }
 
@@ -559,7 +561,7 @@ main {
 
 .body-text a,
 .inline-link {
-  color: var(--duo-blue-dark);
+  color: var(--blue-fg);
   text-decoration: none;
   font-size: 13px;
   font-weight: 800;
@@ -576,7 +578,7 @@ main {
   padding: 2px 0;
   border: 0;
   background: transparent;
-  color: var(--duo-blue-dark);
+  color: var(--blue-fg);
   font-size: 13px;
   font-weight: 800;
   cursor: pointer;
@@ -611,7 +613,7 @@ main {
 
 .pill-ann {
   background: var(--duo-blue-soft);
-  color: var(--duo-blue-dark);
+  color: var(--blue-fg);
   border-color: var(--duo-blue-border);
 }
 
@@ -864,7 +866,6 @@ input, textarea, select {
 input:focus, textarea:focus, select:focus {
   border-color: var(--duo-blue);
   background: var(--surface);
-  outline: none;
 }
 
 input[type="file"] {
@@ -921,7 +922,7 @@ button.secondary {
   min-height: 38px;
   margin-top: 0;
   background: var(--surface);
-  color: var(--duo-blue-dark);
+  color: var(--blue-fg);
   border: 2px solid var(--border);
   border-bottom-width: 4px;
   padding: 7px 14px;
@@ -1076,7 +1077,7 @@ button.secondary.full-btn {
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--duo-blue-soft);
-  color: var(--duo-blue-dark);
+  color: var(--blue-fg);
   font-size: 11px;
   font-weight: 900;
   letter-spacing: 0.06em;
@@ -1086,7 +1087,7 @@ button.secondary.full-btn {
 
 .game-tag-peach {
   background: var(--duo-orange-soft);
-  color: var(--duo-orange-dark);
+  color: var(--amber-fg);
   border-color: #ffd27a;
 }
 
@@ -1146,7 +1147,7 @@ button.secondary.full-btn {
   padding: 5px 12px;
   border-radius: 999px;
   background: var(--duo-blue-soft);
-  color: var(--duo-blue-dark);
+  color: var(--blue-fg);
   border: 2px solid var(--duo-blue-border);
 }
 
@@ -1380,7 +1381,7 @@ button.secondary.full-btn {
 
 .streak-pill {
   background: var(--duo-orange-soft);
-  color: var(--duo-orange-dark);
+  color: var(--amber-fg);
   border: 2px solid #ffd27a;
 }
 
@@ -1403,7 +1404,7 @@ button.secondary.full-btn {
 .timer-pill.urgent {
   background: var(--duo-red-soft);
   border-color: var(--duo-red);
-  color: var(--duo-red-dark);
+  color: var(--red-fg);
   animation: pulseDot 0.6s ease-in-out infinite;
 }
 
@@ -1677,7 +1678,7 @@ button.secondary.full-btn {
 .lb-xp {
   font-weight: 900;
   font-size: 13.5px;
-  color: var(--duo-green-dark);
+  color: var(--green-fg);
   white-space: nowrap;
 }
 
@@ -1808,7 +1809,7 @@ button.secondary.full-btn {
 
 .bottom-nav button.active {
   background: var(--duo-blue-soft);
-  color: var(--duo-blue-dark);
+  color: var(--blue-fg);
   border-color: var(--duo-blue-border);
 }
 
@@ -2047,7 +2048,7 @@ body.gate-locked {
 
   .nav-btn.active {
     background: var(--duo-blue-soft);
-    color: var(--duo-blue-dark);
+    color: var(--blue-fg);
     border-color: var(--duo-blue-border);
   }
 
@@ -2153,7 +2154,7 @@ body.gate-locked {
   padding: 2px 6px;
   border: 0;
   background: transparent;
-  color: var(--duo-blue-dark);
+  color: var(--blue-fg);
   font-size: 13px;
   font-weight: 800;
   text-transform: none;
@@ -2228,7 +2229,7 @@ body.gate-locked {
 .folder-icon-sub {
   background: var(--duo-blue-soft);
   border-color: var(--duo-blue-border);
-  color: var(--duo-blue-dark);
+  color: var(--blue-fg);
 }
 
 .folder-icon svg {
@@ -2997,7 +2998,6 @@ body.modal-open {
   perspective: 1000px;
   cursor: pointer;
   margin: 10px 0 14px;
-  outline: none;
 }
 
 .flashcard-inner {
@@ -3150,3 +3150,37 @@ body.modal-open {
     scroll-behavior: auto !important;
   }
 }
+@media (max-width: 480px) {
+  .bottom-nav { gap: 0; padding-inline: 2px; }
+  .bottom-nav button { text-transform: none; font-size: clamp(9px, 2.65vw, 11px); }
+  #status-text { white-space: normal; line-height: 1.15; }
+}
+
+.today-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.today-strip ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--fg-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.arena-activity, .paste-questions {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.arena-activity strong, .paste-questions label { display: block; margin-top: 6px; }
+.arena-activity button { margin-right: 6px; }
+.paste-questions summary { cursor: pointer; font-weight: 800; }
+.module-group > h3 { margin: 14px 0 8px; font-size: 15px; }
+.module-group button.secondary { font-size: 13px; }
+.lb-col-player small, .lobby-player small { display: block; color: var(--fg-secondary); }
+#management-slot, .profile-grid > *, .module-group, .today-strip > * { min-width: 0; }

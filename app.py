@@ -15,9 +15,10 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import click
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-from flask import Flask, jsonify, render_template, request, send_from_directory, session
+from flask import Flask, g, jsonify, render_template, request, send_from_directory, session
 from py_vapid import Vapid
 from pywebpush import WebPushException, webpush
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -37,7 +38,7 @@ DB_PATH = DATA_DIR / "block.db"
 MODULES_DIR = DATA_DIR / "modules_store"
 VAPID_FILE = DATA_DIR / "vapid_keys.json"
 INGEST_TOKEN = os.environ.get("INGEST_TOKEN", "").strip()
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "").strip()
+BLOCK_INVITE_CODE = os.environ.get("BLOCK_INVITE_CODE", "").strip()
 MODULES_DIR.mkdir(parents=True, exist_ok=True)
 
 ARENA_LOCK = threading.Lock()
@@ -161,9 +162,9 @@ def _dedupe_tasks_and_quizzes(conn):
             pass
         conn.execute("DELETE FROM tasks WHERE external_id = ?", (old_id,))
 
-    # 2) Dedupe quizzes by normalized title (prefer IT 2210 over legacy HCI alias, then newest updated_at)
+    # Only merge duplicate seed titles within a course. Students can reuse quiz names.
     qrows = conn.execute(
-        "SELECT id, course_code, title, updated_at FROM quizzes ORDER BY "
+        "SELECT id, course_code, title, updated_at FROM quizzes WHERE source='bot' ORDER BY "
         "CASE WHEN UPPER(TRIM(course_code)) = 'IT 2210' THEN 0 ELSE 1 END, updated_at DESC"
     ).fetchall()
     seen_quizzes = {}
@@ -172,6 +173,7 @@ def _dedupe_tasks_and_quizzes(conn):
         norm_title = re.sub(r"\s+", " ", str(q["title"] or "").strip().lower())
         if not norm_title:
             continue
+        norm_title = (normalize_course_code(q["course_code"]), norm_title)
         if norm_title in seen_quizzes:
             dup_quiz_map.append((q["id"], seen_quizzes[norm_title]))
         else:
@@ -354,7 +356,7 @@ def load_or_create_vapid():
     return keys
 
 
-SECRET_FILE = DATA_DIR / ".session_secret"
+SECRET_FILE = DATA_DIR / ".session_secret_v2"
 
 
 def _load_or_create_secret_key() -> str:
@@ -428,20 +430,43 @@ def apply_security_headers(response):
         "frame-ancestors 'none'; "
         "base-uri 'self';",
     )
-    if request.path.startswith("/api/"):
+    if request.path.startswith(("/api/", "/modules/")):
         response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private"
         response.headers["Pragma"] = "no-cache"
     return response
 
 
-def is_admin_session() -> bool:
-    return bool(session.get("is_admin"))
+@app.before_request
+def check_access():
+    if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get("Sec-Fetch-Site") == "cross-site":
+        return jsonify(error="Cross-site request rejected."), 403
+    if not request.path.startswith(("/api/", "/modules/")):
+        return
+    if request.endpoint in {"health", "auth_register", "auth_login", "auth_logout",
+                            "auth_me", "complete_reset", "ingest_from_scraper"}:
+        return
+    g.user = _get_session_user()
+    if not g.user:
+        return jsonify(error="Sign in to continue."), 401
+    if request.path.startswith("/api/admin/") or request.endpoint == "get_presence":
+        if g.user["role"] != "admin":
+            return jsonify(error="Admin access required."), 403
 
 
-def require_admin():
-    if not is_admin_session():
-        return jsonify({"error": "Admin access required."}), 401
-    return None
+@app.cli.command("set-role")
+@click.argument("username")
+@click.argument("role", type=click.Choice(["student", "admin"]))
+def set_role(username, role):
+    """Change the role of an existing, verified account."""
+    with get_db() as conn:
+        result = conn.execute(
+            "UPDATE users SET role=?, session_version=session_version+1, "
+            "reset_token_hash=NULL, reset_expires_at=NULL WHERE username=?",
+            (role, username),
+        )
+        if not result.rowcount:
+            raise click.ClickException("No such account.")
+    click.echo(f"Updated @{username} to {role}. Sign in again.")
 
 
 def _file_sha256(path: Path) -> str:
@@ -590,6 +615,22 @@ def init_db():
             conn.execute("ALTER TABLE users ADD COLUMN ban_reason TEXT DEFAULT ''")
         if "session_version" not in user_cols:
             conn.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 1")
+
+        for column, definition in (
+            ("role", "TEXT NOT NULL DEFAULT 'student' CHECK(role IN ('student','admin'))"),
+            ("reset_token_hash", "TEXT"),
+            ("reset_expires_at", "TEXT"),
+        ):
+            if column not in user_cols:
+                conn.execute(f"ALTER TABLE users ADD COLUMN {column} {definition}")
+        if "user_id" not in {r["name"] for r in conn.execute("PRAGMA table_info(attempts)")}:
+            conn.execute("ALTER TABLE attempts ADD COLUMN user_id TEXT REFERENCES users(id)")
+        conn.execute("CREATE INDEX IF NOT EXISTS attempts_user ON attempts(user_id)")
+
+        if "kind" not in {r["name"] for r in conn.execute("PRAGMA table_info(questions)")}:
+            conn.execute("ALTER TABLE questions ADD COLUMN kind TEXT NOT NULL DEFAULT 'choice'")
+        if "term" not in {r["name"] for r in conn.execute("PRAGMA table_info(modules)")}:
+            conn.execute("ALTER TABLE modules ADD COLUMN term TEXT NOT NULL DEFAULT ''")
 
         cols = [r["name"] for r in conn.execute("PRAGMA table_info(tasks)").fetchall()]
         for col_name in ("content_hash", "source_url", "posted_at"):
@@ -933,7 +974,8 @@ def handle_file_too_large(_exc):
 
 @app.route("/")
 def index():
-    return render_template("index.html")
+    public_url = os.environ.get("PUBLIC_URL") or "https://sd2bblockhub-production.up.railway.app"
+    return render_template("index.html", public_url=public_url.rstrip("/"))
 
 
 @app.route("/favicon.ico")
@@ -989,32 +1031,15 @@ def lan_info():
 def get_leaderboard():
     quiz_id = (request.args.get("quiz_id") or "").strip()
     with get_db() as conn:
-        if quiz_id:
-            rows = conn.execute(
-                """
-                SELECT member_name,
-                       COUNT(*) AS attempts_count,
-                       SUM(score) AS total_score,
-                       SUM(total) AS total_questions,
-                       MAX(score) AS best_score,
-                       MAX(submitted_at) AS last_played
-                FROM attempts
-                WHERE quiz_id = ?
-                GROUP BY LOWER(TRIM(member_name))
-                """,
-                (quiz_id,),
-            ).fetchall()
-        else:
-            rows = conn.execute("""
-                SELECT member_name,
-                       COUNT(*) AS attempts_count,
-                       SUM(score) AS total_score,
-                       SUM(total) AS total_questions,
-                       MAX(score) AS best_score,
-                       MAX(submitted_at) AS last_played
-                FROM attempts
-                GROUP BY LOWER(TRIM(member_name))
-                """).fetchall()
+        rows = conn.execute(
+            """SELECT u.display_name AS member_name, u.username, u.id AS user_id,
+                      COUNT(*) AS attempts_count, SUM(score) AS total_score,
+                      SUM(total) AS total_questions, MAX(score) AS best_score,
+                      MAX(submitted_at) AS last_played
+               FROM attempts a JOIN users u ON u.id=a.user_id
+               WHERE (?='' OR a.quiz_id=?) GROUP BY u.id""",
+            (quiz_id, quiz_id),
+        ).fetchall()
 
     board = []
     for r in rows:
@@ -1027,6 +1052,7 @@ def get_leaderboard():
         board.append(
             {
                 "member_name": r["member_name"],
+                "username": r["username"], "user_id": r["user_id"],
                 "attempts_count": attempts_cnt,
                 "total_score": total_s,
                 "total_questions": total_q,
@@ -1064,6 +1090,47 @@ def _generate_room_code():
     return "".join(secrets.choice(ARENA_ALPHABET) for _ in range(5))
 
 
+def _matches_answer(value, expected):
+    def normalize(text):
+        return " ".join(str(text).split()).casefold()
+    return normalize(value) == normalize(expected)
+
+
+def _parse_question(item):
+    if not isinstance(item, dict):
+        return None
+    prompt = str(item.get("prompt") or item.get("question") or "").strip()
+    explanation = str(item.get("explanation") or "").strip()
+    kind = item.get("kind", "choice")
+    if not prompt or kind not in ("choice", "boolean", "identification"):
+        return None
+    if kind == "identification":
+        answer = str(item.get("answer") or "").strip()
+        if not answer or len(answer) > 500:
+            return None
+        # Store the short answer in slot zero, never included in unanswered questions.
+        return prompt, kind, json.dumps([answer]), 0, explanation
+    options = ["True", "False"] if kind == "boolean" else item.get("options")
+    if not isinstance(options, list) or len(options) < 2:
+        return None
+    options = [str(opt).strip() for opt in options]
+    try:
+        index = int(item.get("correct_index", item.get("correctIndex", 0)))
+    except (TypeError, ValueError):
+        return None
+    if not all(options) or not 0 <= index < len(options):
+        return None
+    return prompt, kind, json.dumps(options, ensure_ascii=False), index, explanation
+
+
+def _insert_questions(conn, qid, questions):
+    conn.executemany(
+        """INSERT INTO questions (id, quiz_id, prompt, kind, options_json, correct_index, explanation)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        [(str(uuid.uuid4()), qid, *q) for q in questions],
+    )
+
+
 def _load_quiz_for_arena(quiz_id):
     with get_db() as conn:
         q = conn.execute(
@@ -1072,13 +1139,13 @@ def _load_quiz_for_arena(quiz_id):
         if not q:
             return None
         qs = conn.execute(
-            "SELECT id, prompt, options_json, correct_index, explanation FROM questions WHERE quiz_id = ?",
+            "SELECT id, prompt, kind, options_json, correct_index, explanation FROM questions WHERE quiz_id = ?",
             (quiz_id,),
         ).fetchall()
     questions = [
         {
             "id": row["id"],
-            "prompt": row["prompt"],
+            "prompt": row["prompt"], "kind": row["kind"],
             "options": json.loads(row["options_json"]),
             "correct_index": int(row["correct_index"]),
             "explanation": row["explanation"] or "",
@@ -1105,17 +1172,17 @@ def _record_arena_attempts(room):
     ts = now_iso()
     with get_db() as conn:
         for p in room["players"].values():
-            att_id = f"arena-{room['code']}-{p['id']}"
+            att_id = f"arena-{uuid.uuid4()}"
             conn.execute(
                 """
                 INSERT OR IGNORE INTO attempts
-                (client_attempt_id, quiz_id, member_name, score, total, submitted_at)
-                VALUES (?, ?, ?, ?, ?, ?)
+                (client_attempt_id, quiz_id, user_id, member_name, score, total, submitted_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     att_id,
                     room["quiz_id"],
-                    p["name"],
+                    p["id"], p["name"],
                     int(p["correct_count"]),
                     total_q,
                     ts,
@@ -1155,9 +1222,12 @@ def _serialize_room(room, viewer_id=""):
             "index": q_idx,
             "total": total_q,
             "prompt": q["prompt"],
-            "options": q["options"],
+            "kind": q["kind"],
+            "options": [] if q["kind"] == "identification" else q["options"],
         }
         if room["status"] == "reveal":
+            if q["kind"] == "identification":
+                current_question["answer"] = q["options"][0]
             current_question["correct_index"] = q["correct_index"]
             current_question["explanation"] = q["explanation"]
         answered_count = sum(
@@ -1185,7 +1255,7 @@ def _serialize_room(room, viewer_id=""):
         "players": [
             {
                 "id": p["id"],
-                "name": p["name"],
+                "name": p["name"], "username": p["username"],
                 "points": p["points"],
                 "correct_count": p["correct_count"],
                 "streak": p["streak"],
@@ -1201,12 +1271,28 @@ def _serialize_room(room, viewer_id=""):
     }
 
 
+@app.get("/api/arena/activity")
+def arena_activity():
+    classmates = [{"username": u["username"], "display_name": u["display_name"]}
+                  for u in _get_online_snapshot() if u["id"] != g.user["id"]]
+    with ARENA_LOCK:
+        _cleanup_stale_rooms(time.time())
+        lobbies = [
+            {"code": r["code"], "title": r["quiz_title"], "count": len(r["players"]),
+             "host": r["players"][r["host_id"]]["username"]}
+            for r in ARENA_ROOMS.values()
+            if r["status"] == "lobby" and len(r["players"]) < 40
+            and time.time() - r["updated_at"] < 90
+        ]
+    return jsonify(classmates=classmates, lobbies=lobbies)
+
+
 @app.route("/api/arena/create", methods=["POST"])
 def arena_create():
     data = get_json_body()
     quiz_id = str(data.get("quiz_id") or "").strip()
-    host_name = str(data.get("player_name") or "").strip()[:80] or "Host"
-    host_id = str(data.get("player_id") or uuid.uuid4()).strip()
+    host_name = g.user["display_name"]
+    host_id = g.user["id"]
     quiz = _load_quiz_for_arena(quiz_id)
     if not quiz:
         return jsonify({"error": "Quiz not found or has no questions."}), 404
@@ -1232,7 +1318,7 @@ def arena_create():
             "players": {
                 host_id: {
                     "id": host_id,
-                    "name": host_name,
+                    "name": host_name, "username": g.user["username"],
                     "points": 0,
                     "correct_count": 0,
                     "streak": 0,
@@ -1249,8 +1335,8 @@ def arena_create():
 def arena_join():
     data = get_json_body()
     code = str(data.get("code") or "").strip().upper()
-    player_name = str(data.get("player_name") or "").strip()[:80] or "Player"
-    player_id = str(data.get("player_id") or uuid.uuid4()).strip()
+    player_name = g.user["display_name"]
+    player_id = g.user["id"]
 
     now_ts = time.time()
     with ARENA_LOCK:
@@ -1265,7 +1351,7 @@ def arena_join():
                 return jsonify({"error": "Room is full."}), 409
             room["players"][player_id] = {
                 "id": player_id,
-                "name": player_name,
+                "name": player_name, "username": g.user["username"],
                 "points": 0,
                 "correct_count": 0,
                 "streak": 0,
@@ -1283,19 +1369,22 @@ def arena_join():
 @app.route("/api/arena/<code>", methods=["GET"])
 def arena_state(code):
     code = code.strip().upper()
-    viewer_id = (request.args.get("player_id") or "").strip()
+    viewer_id = g.user["id"]
     with ARENA_LOCK:
         room = ARENA_ROOMS.get(code)
         if not room:
             return jsonify({"error": "Room expired or not found."}), 404
+        if viewer_id not in room["players"]:
+            return jsonify(error="Join this room first."), 403
+        if room["host_id"] == viewer_id and room["status"] == "lobby":
+            room["updated_at"] = time.time()
         return jsonify({"room": _serialize_room(room, viewer_id)})
 
 
 @app.route("/api/arena/<code>/start", methods=["POST"])
 def arena_start(code):
     code = code.strip().upper()
-    data = get_json_body()
-    player_id = str(data.get("player_id") or "").strip()
+    player_id = g.user["id"]
     now_ts = time.time()
     with ARENA_LOCK:
         room = ARENA_ROOMS.get(code)
@@ -1320,9 +1409,9 @@ def arena_start(code):
 def arena_answer(code):
     code = code.strip().upper()
     data = get_json_body()
-    player_id = str(data.get("player_id") or "").strip()
+    player_id = g.user["id"]
     try:
-        choice_idx = int(data.get("choice_index"))
+        choice_idx = int(data.get("choice_index", -1))
     except (TypeError, ValueError):
         return jsonify({"error": "Invalid choice."}), 400
 
@@ -1343,7 +1432,14 @@ def arena_answer(code):
 
         q = room["questions"][q_idx]
         elapsed = max(0.0, now_ts - (room["question_started_at"] or now_ts))
-        is_correct = choice_idx == q["correct_index"]
+        if elapsed >= room["question_seconds"]:
+            return jsonify(room=_serialize_room(room, player_id))
+        if q["kind"] == "identification":
+            is_correct = _matches_answer(data.get("answer", ""), q["options"][0])
+        else:
+            if not 0 <= choice_idx < len(q["options"]):
+                return jsonify(error="Invalid choice."), 400
+            is_correct = choice_idx == q["correct_index"]
         points_earned = 0
         if is_correct:
             speed_ratio = max(0.0, 1.0 - (elapsed / room["question_seconds"]))
@@ -1372,8 +1468,7 @@ def arena_answer(code):
 @app.route("/api/arena/<code>/next", methods=["POST"])
 def arena_next(code):
     code = code.strip().upper()
-    data = get_json_body()
-    player_id = str(data.get("player_id") or "").strip()
+    player_id = g.user["id"]
     now_ts = time.time()
     with ARENA_LOCK:
         room = ARENA_ROOMS.get(code)
@@ -1381,6 +1476,8 @@ def arena_next(code):
             return jsonify({"error": "Room not found."}), 404
         if room["host_id"] != player_id:
             return jsonify({"error": "Only the host can advance."}), 403
+        if room["status"] != "reveal":
+            return jsonify(error="Wait for the reveal."), 409
         next_idx = room["question_index"] + 1
         if next_idx >= len(room["questions"]):
             room["status"] = "finished"
@@ -1397,8 +1494,7 @@ def arena_next(code):
 @app.route("/api/arena/<code>/leave", methods=["POST"])
 def arena_leave(code):
     code = code.strip().upper()
-    data = get_json_body()
-    player_id = str(data.get("player_id") or "").strip()
+    player_id = g.user["id"]
     with ARENA_LOCK:
         room = ARENA_ROOMS.get(code)
         if room:
@@ -1410,40 +1506,58 @@ def arena_leave(code):
     return jsonify({"status": "left"})
 
 
-@app.route("/api/admin/status", methods=["GET"])
-def admin_status():
-    return jsonify({"configured": bool(ADMIN_PASSWORD), "is_admin": is_admin_session()})
+@app.get("/api/admin/panel")
+def admin_panel():
+    return render_template("admin.html")
 
 
-@app.route("/api/admin/login", methods=["POST"])
-def admin_login():
-    limited = _check_rate_limit("admin_login", max_hits=5, window_seconds=300)
+@app.get("/api/admin/panel.js")
+def admin_script():
+    return send_from_directory(BASE_DIR / "templates", "admin.js", mimetype="application/javascript")
+
+
+@app.post("/api/admin/users/<user_id>/reset")
+def issue_reset(user_id):
+    code = secrets.token_urlsafe(18)
+    expires = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
+    with get_db() as conn:
+        changed = conn.execute(
+            "UPDATE users SET reset_token_hash=?, reset_expires_at=? WHERE id=? AND role='student'",
+            (hashlib.sha256(code.encode()).hexdigest(), expires, user_id),
+        )
+        if not changed.rowcount:
+            return jsonify(error="Select a student account."), 400
+    return jsonify(code=code, expires_at=expires)
+
+
+@app.post("/api/auth/reset")
+def complete_reset():
+    limited = _check_rate_limit("reset", 8, 300)
     if limited:
         return limited
-    if not ADMIN_PASSWORD:
-        return (
-            jsonify({"error": "ADMIN_PASSWORD is not configured on the server."}),
-            503,
-        )
     data = get_json_body()
+    code = str(data.get("code") or "").strip()
     password = str(data.get("password") or "")
-    if not hmac.compare_digest(password, ADMIN_PASSWORD):
-        return jsonify({"error": "Incorrect admin password."}), 401
-    session["is_admin"] = True
-    return jsonify({"status": "ok", "is_admin": True})
-
-
-@app.route("/api/admin/logout", methods=["POST"])
-def admin_logout():
-    session.pop("is_admin", None)
-    return jsonify({"status": "ok", "is_admin": False})
+    if not code or len(code) > 64:
+        return jsonify(error="Invalid reset code."), 400
+    if not 6 <= len(password) <= 128:
+        return jsonify(error="Use 6–128 characters for your password."), 400
+    with get_db() as conn:
+        changed = conn.execute(
+            """UPDATE users SET password_hash=?, reset_token_hash=NULL, reset_expires_at=NULL,
+               session_version=session_version+1 WHERE username=? AND reset_token_hash=?
+               AND reset_expires_at>? AND role='student'""",
+            (generate_password_hash(password), str(data.get("username") or "").strip(),
+             hashlib.sha256(code.encode()).hexdigest(), now_iso()),
+        )
+        if not changed.rowcount:
+            return jsonify(error="Invalid or expired reset code."), 400
+    session.clear()
+    return jsonify(status="ok")
 
 
 @app.route("/api/admin/stats", methods=["GET"])
 def admin_stats():
-    denied = require_admin()
-    if denied:
-        return denied
     with get_db() as conn:
         counts = {
             table: conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
@@ -1467,7 +1581,7 @@ def admin_stats():
         online_by_id = {p["id"]: p for p in online_list}
         users = []
         for r in conn.execute(
-            "SELECT id, username, display_name, is_banned, ban_reason, created_at FROM users ORDER BY created_at DESC LIMIT 200"
+            "SELECT id, username, display_name, role, is_banned, ban_reason, created_at FROM users ORDER BY created_at DESC LIMIT 200"
         ).fetchall():
             u = dict(r)
             pres = online_by_id.get(u["id"])
@@ -1487,18 +1601,13 @@ def admin_stats():
 
 @app.route("/api/presence", methods=["GET"])
 def get_presence():
-    denied = require_admin()
-    if denied:
-        return denied
     online = _get_online_snapshot()
     return jsonify({"online": online, "count": len(online)})
 
 
 @app.route("/api/presence", methods=["POST"])
 def update_presence():
-    user = _get_session_user()
-    if not user:
-        return jsonify({"error": "Authentication required."}), 401
+    user = g.user
     data = get_json_body()
     activity = str(data.get("activity") or "Browsing Hub")
     _set_user_presence(user, activity)
@@ -1507,9 +1616,6 @@ def update_presence():
 
 @app.route("/api/admin/users/<user_id>/kick", methods=["POST"])
 def admin_kick_user(user_id):
-    denied = require_admin()
-    if denied:
-        return denied
     with get_db() as conn:
         cur = conn.execute(
             "UPDATE users SET session_version = session_version + 1 WHERE id = ?",
@@ -1523,9 +1629,6 @@ def admin_kick_user(user_id):
 
 @app.route("/api/admin/users/<user_id>/ban", methods=["POST"])
 def admin_ban_user(user_id):
-    denied = require_admin()
-    if denied:
-        return denied
     data = get_json_body()
     reason = str(data.get("reason") or "").strip()[:200]
     with get_db() as conn:
@@ -1541,9 +1644,6 @@ def admin_ban_user(user_id):
 
 @app.route("/api/admin/users/<user_id>/unban", methods=["POST"])
 def admin_unban_user(user_id):
-    denied = require_admin()
-    if denied:
-        return denied
     with get_db() as conn:
         cur = conn.execute(
             "UPDATE users SET is_banned = 0, ban_reason = '' WHERE id = ?",
@@ -1556,9 +1656,6 @@ def admin_unban_user(user_id):
 
 @app.route("/api/admin/messages", methods=["POST"])
 def admin_send_message():
-    denied = require_admin()
-    if denied:
-        return denied
     data = get_json_body()
     target_user_id = str(data.get("target_user_id") or "").strip()
     title = str(data.get("title") or "Message from Admin").strip()[:120]
@@ -1598,10 +1695,7 @@ def admin_send_message():
 
 @app.route("/api/admin/quizzes/import", methods=["POST"])
 def admin_import_quizzes():
-    denied = require_admin()
-    if denied:
-        return denied
-    data = get_json_body()
+    data = request.get_json(silent=True)
     if not data:
         return jsonify({"error": "Invalid JSON payload."}), 400
 
@@ -1609,11 +1703,18 @@ def admin_import_quizzes():
     if isinstance(data, list):
         quizzes_to_import = data
     elif isinstance(data, dict) and isinstance(data.get("modules"), list):
-        course_info = data.get("course") or {}
+        course_info = data.get("course") if isinstance(data.get("course"), dict) else {}
         course_code = str(course_info.get("code") or data.get("course_code") or "SD-2B").strip()
         for mod in data.get("modules", []):
+            if not isinstance(mod, dict):
+                continue
+            if mod.get("questions"):
+                quizzes_to_import.append({**mod, "course_code": course_code,
+                                          "title": mod.get("title") or f"Module {mod.get('module', '')}"})
             mod_label = str(mod.get("module") or mod.get("title") or "").strip()
             for lesson in mod.get("lessons") or []:
+                if not isinstance(lesson, dict):
+                    continue
                 l_title = str(lesson.get("title") or "Lesson Quiz").strip()
                 full_title = f"{mod_label} · {l_title}".strip(" ·") if mod_label else l_title
                 quizzes_to_import.append(
@@ -1641,6 +1742,13 @@ def admin_import_quizzes():
             questions = q.get("questions") or []
             if not title or not isinstance(questions, list) or not questions:
                 continue
+            parsed = []
+            for item in questions:
+                if isinstance(item, dict) and item.get("answer") and not item.get("options"):
+                    item = {**item, "kind": "identification"}
+                parsed.append(_parse_question(item))
+            if not all(parsed):
+                continue
             qid = str(q.get("id") or "").strip() or f"admin-{uuid.uuid4().hex[:10]}"
             conn.execute(
                 """
@@ -1654,24 +1762,8 @@ def admin_import_quizzes():
                 (qid, title, course_code, ts),
             )
             conn.execute("DELETE FROM questions WHERE quiz_id = ?", (qid,))
-            for item in questions:
-                if not isinstance(item, dict):
-                    continue
-                prompt = str(item.get("prompt") or item.get("question") or "").strip()
-                opts = item.get("options") or []
-                if not prompt or not isinstance(opts, list) or len(opts) < 2:
-                    continue
-                try:
-                    cidx = int(item.get("correctIndex", item.get("correct_index", 0)))
-                except (TypeError, ValueError):
-                    cidx = 0
-                cidx = max(0, min(cidx, len(opts) - 1))
-                exp = str(item.get("explanation") or "").strip()
-                conn.execute(
-                    "INSERT INTO questions (id, quiz_id, prompt, options_json, correct_index, explanation) VALUES (?, ?, ?, ?, ?, ?)",
-                    (str(uuid.uuid4()), qid, prompt, json.dumps([str(o) for o in opts]), cidx, exp),
-                )
-                imported_qs += 1
+            _insert_questions(conn, qid, parsed)
+            imported_qs += len(parsed)
             imported_q += 1
         _dedupe_tasks_and_quizzes(conn)
 
@@ -1688,9 +1780,6 @@ def admin_import_quizzes():
 
 @app.route("/api/admin/push/test", methods=["POST"])
 def admin_test_push():
-    denied = require_admin()
-    if denied:
-        return denied
     result = send_push_to_all_detailed(
         "2Byte Hub Test Alert",
         "Push notifications are working on this device!",
@@ -1701,9 +1790,6 @@ def admin_test_push():
 
 @app.route("/api/admin/messages/<msg_id>", methods=["DELETE"])
 def admin_delete_message(msg_id):
-    denied = require_admin()
-    if denied:
-        return denied
     with get_db() as conn:
         cur = conn.execute("DELETE FROM admin_messages WHERE id = ?", (msg_id,))
     if cur.rowcount == 0:
@@ -1713,10 +1799,7 @@ def admin_delete_message(msg_id):
 
 @app.route("/api/messages", methods=["GET"])
 def get_user_messages():
-    user = _get_session_user()
-    if not user:
-        return jsonify({"error": "Authentication required."}), 401
-    user_id = user["id"]
+    user_id = g.user["id"]
     with get_db() as conn:
         rows = conn.execute(
             """
@@ -1733,9 +1816,6 @@ def get_user_messages():
 
 @app.route("/api/admin/tasks/<path:external_id>", methods=["DELETE"])
 def admin_delete_task(external_id):
-    denied = require_admin()
-    if denied:
-        return denied
     with get_db() as conn:
         cur = conn.execute("DELETE FROM tasks WHERE external_id = ?", (external_id,))
     if cur.rowcount == 0:
@@ -1743,11 +1823,19 @@ def admin_delete_task(external_id):
     return jsonify({"status": "deleted"})
 
 
+@app.post("/api/admin/modules/<module_id>/term")
+def change_module_term(module_id):
+    term = get_json_body().get("term")
+    if term not in ("", "Prelim", "Midterm", "Finals"):
+        return jsonify(error="Invalid term."), 400
+    with get_db() as conn:
+        if not conn.execute("UPDATE modules SET term=? WHERE id=?", (term, module_id)).rowcount:
+            return jsonify(error="Module not found."), 404
+    return jsonify(status="ok")
+
+
 @app.route("/api/admin/modules/<module_id>", methods=["DELETE"])
 def admin_delete_module(module_id):
-    denied = require_admin()
-    if denied:
-        return denied
     with get_db() as conn:
         row = conn.execute(
             "SELECT file_name FROM modules WHERE id = ?", (module_id,)
@@ -1782,9 +1870,6 @@ def normalize_course_code(course_code):
 
 @app.route("/api/admin/quizzes/<quiz_id>", methods=["DELETE"])
 def admin_delete_quiz(quiz_id):
-    denied = require_admin()
-    if denied:
-        return denied
     with get_db() as conn:
         cur = conn.execute("DELETE FROM quizzes WHERE id = ?", (quiz_id,))
         conn.execute("DELETE FROM attempts WHERE quiz_id = ?", (quiz_id,))
@@ -1795,9 +1880,6 @@ def admin_delete_quiz(quiz_id):
 
 @app.route("/api/admin/quiz-folders", methods=["DELETE"])
 def admin_delete_quiz_folder():
-    denied = require_admin()
-    if denied:
-        return denied
     data = get_json_body()
     course_code = str(data.get("course_code") or "").strip()
     module_prefix = str(data.get("module_prefix") or "").strip().upper()
@@ -1833,8 +1915,8 @@ def push_subscribe():
     endpoint = sub.get("endpoint")
     if not endpoint:
         return jsonify({"error": "Missing endpoint"}), 400
-    user = _get_session_user()
-    user_id = user["id"] if user else ""
+    user = g.user
+    user_id = user["id"]
     member_name = (
         (user.get("display_name") if user else "")
         or (data.get("member_name") or "")
@@ -1870,7 +1952,7 @@ def _get_session_user():
     sess_ver = session.get("session_version")
     with get_db() as conn:
         row = conn.execute(
-            "SELECT id, username, display_name, is_banned, ban_reason, session_version, created_at FROM users WHERE id = ?",
+            "SELECT id, username, display_name, role, is_banned, ban_reason, session_version, created_at FROM users WHERE id = ?",
             (user_id,),
         ).fetchone()
     if not row:
@@ -1881,7 +1963,7 @@ def _get_session_user():
         session.pop("user_id", None)
         session.pop("session_version", None)
         return None
-    if sess_ver is not None and int(sess_ver) != int(row["session_version"]):
+    if sess_ver != row["session_version"]:
         session.pop("user_id", None)
         session.pop("session_version", None)
         return None
@@ -1889,6 +1971,7 @@ def _get_session_user():
         "id": row["id"],
         "username": row["username"],
         "display_name": row["display_name"],
+        "role": row["role"],
         "created_at": row["created_at"],
     }
 
@@ -1907,12 +1990,17 @@ def auth_register():
     if limited:
         return limited
     data = get_json_body()
+    if not BLOCK_INVITE_CODE:
+        return jsonify(error="Registration is closed. Contact a block officer."), 403
+    invite = str(data.get("invite_code") or "").strip()
+    if not hmac.compare_digest(invite.encode(), BLOCK_INVITE_CODE.encode()):
+        return jsonify(error="Invalid block invite code."), 403
     display_name = re.sub(r"\s+", " ", str(data.get("display_name") or "").strip())
     username = str(data.get("username") or "").strip().lower()
     password = str(data.get("password") or "")
 
     if len(display_name) < 2 or len(display_name) > 80:
-        return jsonify({"error": "Enter your real name (2–80 characters)."}), 400
+        return jsonify({"error": "Enter a display name (2–80 characters)."}), 400
     if not USERNAME_RE.match(username):
         return (
             jsonify(
@@ -1949,6 +2037,7 @@ def auth_register():
             (user_id, display_name, ts),
         )
 
+    session.clear()
     session["user_id"] = user_id
     session["session_version"] = 1
     return (
@@ -1992,6 +2081,7 @@ def auth_login():
             msg += f" Reason: {row['ban_reason']}"
         return jsonify({"error": msg}), 403
 
+    session.clear()
     session["user_id"] = row["id"]
     session["session_version"] = int(row["session_version"] or 1)
     return jsonify(
@@ -2008,9 +2098,13 @@ def auth_login():
 
 @app.route("/api/auth/logout", methods=["POST"])
 def auth_logout():
-    uid = session.pop("user_id", None)
-    session.pop("session_version", None)
+    uid = session.get("user_id")
+    session.clear()
     if uid:
+        endpoint = get_json_body().get("endpoint")
+        if endpoint:
+            with get_db() as conn:
+                conn.execute("DELETE FROM push_subscriptions WHERE endpoint=? AND user_id=?", (endpoint, uid))
         _clear_user_presence(uid)
     return jsonify({"status": "ok"})
 
@@ -2021,41 +2115,18 @@ def register_member():
     name = (data.get("display_name") or "").strip()
     if not name:
         return jsonify({"error": "Name is required"}), 400
-    if len(name) > 80:
-        return jsonify({"error": "Name is too long"}), 400
+    if not 2 <= len(name) <= 80:
+        return jsonify(error="Use 2–80 characters."), 400
 
-    requested_id = (session.get("user_id") or data.get("id") or "").strip()
+    uid = g.user["id"]
     with get_db() as conn:
-        if session.get("user_id"):
-            conn.execute(
-                "UPDATE users SET display_name = ? WHERE id = ?",
-                (name, session["user_id"]),
-            )
-        if requested_id:
-            conn.execute(
-                """
-                INSERT INTO members (id, display_name, created_at) VALUES (?, ?, ?)
-                ON CONFLICT(id) DO UPDATE SET display_name = excluded.display_name
-                """,
-                (requested_id, name, now_iso()),
-            )
-            return jsonify({"id": requested_id, "display_name": name})
-
-        existing = conn.execute(
-            "SELECT id, display_name FROM members WHERE LOWER(display_name) = LOWER(?) LIMIT 1",
-            (name,),
-        ).fetchone()
-        if existing:
-            return jsonify(
-                {"id": existing["id"], "display_name": existing["display_name"]}
-            )
-
-        member_id = str(uuid.uuid4())
+        conn.execute("UPDATE users SET display_name=? WHERE id=?", (name, uid))
         conn.execute(
-            "INSERT INTO members (id, display_name, created_at) VALUES (?, ?, ?)",
-            (member_id, name, now_iso()),
+            """INSERT INTO members (id, display_name, created_at) VALUES (?, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET display_name=excluded.display_name""",
+            (uid, name, now_iso()),
         )
-    return jsonify({"id": member_id, "display_name": name})
+    return jsonify(id=uid, display_name=name)
 
 
 @app.route("/api/quizzes/<quiz_id>/flashcards", methods=["GET"])
@@ -2068,7 +2139,7 @@ def get_quiz_flashcards(quiz_id):
         if not quiz:
             return jsonify({"error": "Quiz not found."}), 404
         rows = conn.execute(
-            "SELECT id, prompt, options_json, correct_index, explanation FROM questions WHERE quiz_id = ?",
+            "SELECT id, prompt, kind, options_json, correct_index, explanation FROM questions WHERE quiz_id = ?",
             (quiz_id,),
         ).fetchall()
     cards = []
@@ -2101,7 +2172,7 @@ def check_solo_answer(quiz_id):
     data = get_json_body()
     question_id = str(data.get("question_id") or "").strip()
     try:
-        choice_index = int(data.get("choice_index"))
+        choice_index = int(data.get("choice_index", -1))
     except (TypeError, ValueError):
         return jsonify({"error": "Invalid choice."}), 400
     if not question_id:
@@ -2109,12 +2180,16 @@ def check_solo_answer(quiz_id):
 
     with get_db() as conn:
         row = conn.execute(
-            "SELECT correct_index, explanation FROM questions WHERE quiz_id = ? AND id = ?",
+            "SELECT correct_index, explanation, kind, options_json FROM questions WHERE quiz_id = ? AND id = ?",
             (quiz_id, question_id),
         ).fetchone()
     if not row:
         return jsonify({"error": "Question not found."}), 404
 
+    if row["kind"] == "identification":
+        answer = json.loads(row["options_json"])[0]
+        return jsonify(is_correct=_matches_answer(data.get("answer", ""), answer),
+                       answer=answer, correct_index=0, explanation=row["explanation"])
     correct_index = int(row["correct_index"])
     return jsonify(
         {
@@ -2186,24 +2261,31 @@ def sync_pull():
         quizzes = []
         for q in quizzes_raw:
             qs = conn.execute(
-                "SELECT id, prompt, options_json FROM questions WHERE quiz_id = ?",
+                "SELECT id, prompt, kind, options_json FROM questions WHERE quiz_id = ?",
                 (q["id"],),
             ).fetchall()
             q["questions"] = [
                 {
                     "id": row["id"],
                     "prompt": row["prompt"],
-                    "options": json.loads(row["options_json"]),
+                    "kind": row["kind"],
+                    "options": [] if row["kind"] == "identification" else json.loads(row["options_json"]),
                 }
                 for row in qs
             ]
             quizzes.append(q)
 
+        study_days = [r[0] for r in conn.execute(
+            "SELECT DISTINCT date(submitted_at, '+8 hours') FROM attempts WHERE user_id=?",
+            (g.user["id"],),
+        ) if r[0]]
         attempts = [dict(r) for r in conn.execute("""
-                SELECT a.client_attempt_id, a.quiz_id, a.member_name, a.score, a.total, a.submitted_at,
+                SELECT a.client_attempt_id, a.quiz_id, a.user_id, u.username,
+                       COALESCE(u.display_name, a.member_name) AS member_name, a.score, a.total, a.submitted_at,
                        COALESCE(q.title, 'Quiz') AS quiz_title
                 FROM attempts a
                 LEFT JOIN quizzes q ON q.id = a.quiz_id
+                LEFT JOIN users u ON u.id=a.user_id
                 ORDER BY a.submitted_at DESC
                 LIMIT 100
                 """).fetchall()]
@@ -2216,6 +2298,7 @@ def sync_pull():
             "modules": modules,
             "quizzes": quizzes,
             "attempts": attempts,
+            "study_days": study_days,
         }
     )
 
@@ -2223,6 +2306,8 @@ def sync_pull():
 @app.route("/api/sync/push", methods=["POST"])
 def sync_push():
     payload = get_json_body()
+    if payload.get("owner_id") != g.user["id"]:
+        return jsonify(error="Sign in to the account that saved these items."), 409
     incoming_attempts = payload.get("attempts")
     incoming_quizzes = payload.get("quizzes")
     if not isinstance(incoming_attempts, list):
@@ -2253,14 +2338,13 @@ def sync_push():
             cur = conn.execute(
                 """
                 INSERT OR IGNORE INTO attempts
-                (client_attempt_id, quiz_id, member_name, score, total, submitted_at)
-                VALUES (?, ?, ?, ?, ?, ?)
+                (client_attempt_id, quiz_id, user_id, member_name, score, total, submitted_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     att_id,
                     quiz_id,
-                    (str(att.get("member_name") or "Anonymous")).strip()[:80]
-                    or "Anonymous",
+                    g.user["id"], g.user["display_name"],
                     score,
                     total,
                     str(att.get("submitted_at") or now_iso()),
@@ -2277,33 +2361,8 @@ def sync_push():
             if not title or not isinstance(raw_questions, list) or not raw_questions:
                 continue
 
-            valid_questions = []
-            for item in raw_questions:
-                if not isinstance(item, dict):
-                    continue
-                prompt = str(item.get("prompt") or "").strip()
-                options = item.get("options")
-                if not prompt or not isinstance(options, list):
-                    continue
-                clean_opts = [str(o).strip() for o in options if str(o).strip()]
-                if len(clean_opts) < 2:
-                    continue
-                try:
-                    correct_idx = int(item.get("correct_index", 0))
-                except (TypeError, ValueError):
-                    continue
-                if correct_idx < 0 or correct_idx >= len(clean_opts):
-                    continue
-                valid_questions.append(
-                    (
-                        prompt,
-                        clean_opts,
-                        correct_idx,
-                        str(item.get("explanation") or "").strip(),
-                    )
-                )
-
-            if not valid_questions:
+            valid_questions = [_parse_question(item) for item in raw_questions]
+            if not all(valid_questions):
                 continue
 
             qid = str(q.get("id") or uuid.uuid4()).strip()
@@ -2318,23 +2377,11 @@ def sync_push():
                     title[:140],
                     (str(q.get("course_code") or "SD-2B")).strip()[:40] or "SD-2B",
                     "student",
-                    (str(q.get("created_by") or "Classmate")).strip()[:80]
-                    or "Classmate",
+                    g.user["display_name"],
                     now_iso(),
                 ),
             )
-            for prompt, clean_opts, correct_idx, explanation in valid_questions:
-                conn.execute(
-                    "INSERT INTO questions (id, quiz_id, prompt, options_json, correct_index, explanation) VALUES (?, ?, ?, ?, ?, ?)",
-                    (
-                        str(uuid.uuid4()),
-                        qid,
-                        prompt,
-                        json.dumps(clean_opts),
-                        correct_idx,
-                        explanation,
-                    ),
-                )
+            _insert_questions(conn, qid, valid_questions)
             saved_quizzes += 1
             accepted_quiz_ids.append(qid)
 
@@ -2350,7 +2397,9 @@ def sync_push():
 
 @app.route("/api/ingest", methods=["POST"])
 def ingest_from_scraper():
-    if INGEST_TOKEN and request.headers.get("X-Ingest-Token", "") != INGEST_TOKEN:
+    if not INGEST_TOKEN or not hmac.compare_digest(
+        request.headers.get("X-Ingest-Token", "").encode(), INGEST_TOKEN.encode()
+    ):
         return jsonify({"error": "Unauthorized"}), 401
     payload = get_json_body()
     tasks = payload.get("tasks") if isinstance(payload.get("tasks"), list) else []
@@ -2446,9 +2495,7 @@ def ingest_from_scraper():
 
 @app.route("/api/tasks/completed", methods=["GET"])
 def get_completed_tasks():
-    user = _get_session_user()
-    if not user:
-        return jsonify({"completed_ids": []})
+    user = g.user
     with get_db() as conn:
         rows = conn.execute(
             "SELECT task_external_id FROM task_completions WHERE user_id = ?",
@@ -2459,9 +2506,7 @@ def get_completed_tasks():
 
 @app.route("/api/tasks/completed", methods=["POST"])
 def toggle_completed_task():
-    user = _get_session_user()
-    if not user:
-        return jsonify({"error": "Login required to sync completed tasks."}), 401
+    user = g.user
     data = get_json_body()
     ext_id = str(data.get("external_id") or "").strip()
     if not ext_id:

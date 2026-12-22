@@ -4,7 +4,18 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#791215" />
-  <title>SD - 2B · 2Byte</title>
+  <title>SD - 2B · 2Byte Block Hub</title>
+  <meta name="description" content="Check class schedules and deadlines, save modules offline, and challenge SD - 2B classmates to live quizzes." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="2Byte Block Hub" />
+  <meta property="og:title" content="SD - 2B · 2Byte Block Hub" />
+  <meta property="og:description" content="Check class schedules and deadlines, save modules offline, and challenge SD - 2B classmates to live quizzes." />
+  <meta property="og:url" content="{{ public_url }}/" />
+  <meta property="og:image" content="{{ public_url }}/static/logo.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="512" />
+  <meta property="og:image:height" content="512" />
+  <meta property="og:image:alt" content="SD - 2B class logo" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
@@ -37,13 +48,25 @@
         <input id="login-password" name="password" type="password" placeholder="Enter your password" maxlength="128" autocomplete="current-password" required />
         <div id="auth-login-error" class="field-error hidden" role="alert"></div>
         <button type="submit" id="auth-login-btn" class="full-btn">Log In</button>
+        <button type="button" data-auth-mode="reset" class="secondary full-btn">Forgot password?</button>
+      </form>
+      <form id="auth-reset-form" class="hidden">
+        <p class="gate-desc">Ask a block officer for a single-use reset code. It expires in 15 minutes.</p>
+        <label class="field-label" for="reset-user">Username</label>
+        <input id="reset-user" name="username" required autocomplete="username" maxlength="32" />
+        <label class="field-label" for="reset-code">Reset code</label>
+        <input id="reset-code" name="code" required autocomplete="one-time-code" />
+        <label class="field-label" for="reset-pass">New password</label>
+        <input id="reset-pass" type="password" name="password" autocomplete="new-password" required minlength="6" maxlength="128" />
+        <div id="reset-error" class="field-error" role="alert"></div>
+        <button type="submit" class="full-btn">Reset Password</button>
       </form>
 
       <form id="auth-register-form" class="hidden" novalidate>
         <div class="gate-notice" role="note">
-          <strong>It must be your real name.</strong>
+          Use a name classmates and officers will recognize in quizzes and live matches.
         </div>
-        <label class="field-label" for="reg-name">Full Name</label>
+        <label class="field-label" for="reg-name">Display Name</label>
         <input id="reg-name" name="display_name" type="text" placeholder="e.g., Juan Dela Cruz" maxlength="80" autocomplete="name" required />
         <label class="field-label" for="reg-username">Username</label>
         <input id="reg-username" name="username" type="text" placeholder="e.g., juan.dc (letters, numbers, ._ -)" maxlength="32" autocomplete="username" required />
@@ -51,6 +74,8 @@
         <input id="reg-password" name="password" type="password" placeholder="At least 6 characters" maxlength="128" autocomplete="new-password" required />
         <label class="field-label" for="reg-password-confirm">Confirm Password</label>
         <input id="reg-password-confirm" name="password_confirm" type="password" placeholder="Repeat your password" maxlength="128" autocomplete="new-password" required />
+        <label class="field-label" for="reg-invite">Block invite code</label>
+        <input type="password" id="reg-invite" autocomplete="off" required />
         <div id="auth-register-error" class="field-error hidden" role="alert"></div>
         <button type="submit" id="auth-register-btn" class="full-btn">Create Account</button>
       </form>
@@ -117,7 +142,7 @@
             <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
             <span>Install</span>
           </button>
-          <span id="status-badge" class="badge"><span class="status-dot" aria-hidden="true"></span><span id="status-text">Checking</span></span>
+          <span id="status-badge" class="badge"><span class="status-dot" aria-hidden="true"></span><span id="status-text" aria-live="polite">Connecting…</span></span>
           <button type="button" id="header-sync-btn" class="icon-btn" title="Sync now" aria-label="Sync now">
             <svg class="sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5"/></svg>
           </button>
@@ -131,6 +156,7 @@
         <div id="admin-messages-bar" class="admin-messages-bar hidden" role="status" aria-live="polite"></div>
         <section id="tab-home" class="tab-panel">
           <div id="next-class-banner" class="card-surface next-class-banner hidden" role="status" aria-live="polite"></div>
+          <section id="today-strip" class="card-surface today-strip" aria-label="Today"></section>
           <div id="online-now-card" class="card-surface online-now-card hidden">
             <div class="online-now-head">
               <span class="online-live-dot" aria-hidden="true"></span>
@@ -161,7 +187,7 @@
         <section id="tab-subjects" class="tab-panel hidden">
           <div id="subjects-index">
             <div class="section-header-row">
-              <h2 class="section-title">Your Subjects</h2>
+              <h2 class="section-title">Subjects</h2>
               <span id="subjects-count" class="meta count-label"></span>
             </div>
             <div id="subjects-grid" class="grid-subjects"></div>
@@ -177,10 +203,10 @@
           <div class="modules-layout">
             <div>
               <div class="section-header-row">
-                <h2 class="section-title">Library</h2>
+                <h2 class="section-title">Modules</h2>
                 <span id="modules-count" class="meta count-label"></span>
               </div>
-              <div id="modules-list" class="grid-modules"></div>
+              <div id="modules-list"></div>
             </div>
           </div>
         </section>
@@ -190,7 +216,7 @@
             <div class="hud-left">
               <div class="hud-lvl-badge" id="hud-level">LVL 1</div>
               <div>
-                <div class="hud-title">Quiz</div>
+                <div class="hud-title">Quizzes</div>
                 <div class="hud-sub" id="hud-xp-text">0 XP · Level up by beating quizzes!</div>
                 <div class="hud-streak-row">
                   <span id="hud-streak-pill" class="hud-mini-pill">🔥 0-day streak</span>
@@ -208,7 +234,6 @@
           <div class="arena-hub card-surface">
             <div class="arena-hub-head">
               <div>
-                <span class="game-tag">Compete with other classmates!</span>
                 <h2 class="arena-title">Live Quiz Arena</h2>
                 <p class="meta" style="margin:2px 0 0;">Compete live with classmates on the same Wi-Fi or online.</p>
               </div>
@@ -234,6 +259,7 @@
                 <button type="button" id="arena-join-btn" class="game-btn game-btn-peach full-btn">Join Room</button>
               </div>
             </div>
+            <div id="arena-activity" class="arena-activity"></div>
           </div>
 
           <div class="card-surface leaderboard-card">
@@ -253,7 +279,7 @@
           <div class="quiz-browser-section">
             <div class="section-header-row quiz-browser-head">
               <div>
-                <h2 class="section-title">Quiz Library</h2>
+                <h2 class="section-title">Quizzes</h2>
                 <span id="quizzes-count" class="meta count-label"></span>
               </div>
               <button type="button" id="open-create-quiz-btn" class="game-btn game-btn-maroon create-quiz-cta">+ Create Quiz</button>
@@ -279,9 +305,8 @@
             <button type="button" id="back-from-create-btn" class="secondary back-btn">← Back to Quizzes</button>
             <div class="card-surface game-builder">
               <div class="panel-heading">
-                <span class="game-tag">CREATE STAGE</span>
-                <h2 style="margin-top:6px;">New Quiz</h2>
-                <p class="meta">Draft questions offline; they sync automatically when online.</p>
+                <h2 style="margin-top:6px;">Create Quiz</h2>
+                <p class="meta">Your private draft stays on this device. Publishing shares it with classmates on the next sync.</p>
               </div>
               <div class="create-meta-grid">
                 <div>
@@ -294,23 +319,50 @@
                 </div>
               </div>
 
+              <details class="paste-questions">
+                <summary>Paste questions</summary>
+                <label class="meta" for="paste-text">One question per line. Separate fields with | and put the correct answer first. Use two fields for identification or True/False.</label>
+                <textarea rows="4" id="paste-text" placeholder="Capital of Japan | Tokyo&#10;2 + 2 = 4 | True&#10;3 × 3 | 9 | 6 | 12"></textarea>
+                <button type="button" class="secondary" id="paste-add">Add to Draft</button>
+              </details>
               <div class="builder-divider">
+                <label class="field-label" for="q-kind">Question type</label>
+                <select id="q-kind">
+                  <option value="choice">Multiple choice</option>
+                  <option value="boolean">True / False</option>
+                  <option value="identification">Identification</option>
+                </select>
                 <label class="field-label" for="q-prompt">Question Prompt</label>
                 <input id="q-prompt" placeholder="Enter question text" />
+                <div id="short-fields" class="hidden">
+                  <label class="field-label" for="q-answer">Correct answer</label>
+                  <input id="q-answer" maxlength="500" placeholder="Capitalization and extra spaces are ignored" />
+                </div>
+                <div id="boolean-fields" class="hidden">
+                  <label class="field-label" for="q-boolean">Correct answer</label>
+                  <select id="q-boolean"><option>True</option><option>False</option></select>
+                </div>
+                <div id="choice-fields">
                 <div class="options-label meta">Select the correct option:</div>
                 <div class="radio-row"><input type="radio" name="q-correct" value="0" checked aria-label="Mark option 1 as correct" /><input id="q-opt-0" placeholder="Option 1" /></div>
                 <div class="radio-row"><input type="radio" name="q-correct" value="1" aria-label="Mark option 2 as correct" /><input id="q-opt-1" placeholder="Option 2" /></div>
                 <div class="radio-row"><input type="radio" name="q-correct" value="2" aria-label="Mark option 3 as correct" /><input id="q-opt-2" placeholder="Option 3" /></div>
                 <div class="radio-row"><input type="radio" name="q-correct" value="3" aria-label="Mark option 4 as correct" /><input id="q-opt-3" placeholder="Option 4" /></div>
+                </div>
                 <label class="field-label" for="q-explanation">Explanation (optional)</label>
                 <input id="q-explanation" placeholder="Shown after submitting" />
               </div>
 
               <div id="draft-list"></div>
               <div id="draft-count" class="meta" style="margin-top:12px;">0 question(s) added</div>
+              <label class="field-label" for="quiz-visibility">Save as</label>
+              <select id="quiz-visibility">
+                <option value="draft">Draft · Only on this device</option>
+                <option value="published">Published · Share with classmates</option>
+              </select>
               <div class="create-actions-row">
                 <button type="button" id="add-question-btn" class="secondary">+ Add Question</button>
-                <button type="button" id="save-quiz-btn" class="game-btn game-btn-maroon" style="margin-top:0;">Save Quiz Stage</button>
+                <button type="button" id="save-quiz-btn" class="game-btn game-btn-maroon" style="margin-top:0;">Save Quiz</button>
               </div>
             </div>
           </div>
@@ -320,13 +372,14 @@
           <div class="profile-grid">
             <div class="card-surface">
               <div class="panel-heading">
-                <h2>Student Profile</h2>
+                <h2>Profile</h2>
                 <p id="greeting" class="meta"></p>
               </div>
               <label class="field-label" for="member-name-input">Display Name</label>
-              <input id="member-name-input" placeholder="Your real name" maxlength="80" />
-              <div class="meta" style="margin:6px 0 0;">It must be your real name.</div>
+              <input id="member-name-input" placeholder="Your display name" maxlength="80" />
+              <div class="meta" style="margin:6px 0 0;">Your username always appears beside your name on leaderboards and in matches.</div>
               <button type="button" id="save-name-btn" class="full-btn">Save Name</button>
+              <button type="button" id="recover-queue" class="secondary full-btn hidden">Recover older unsynced items</button>
               <button type="button" id="logout-btn" class="secondary full-btn">Log Out</button>
             </div>
 
@@ -362,67 +415,7 @@
               <button type="button" id="enable-push-btn" class="secondary full-btn">Enable Push Alerts</button>
             </div>
 
-            <div class="card-surface admin-card">
-              <div class="panel-heading">
-                <div class="card-top" style="margin-bottom:4px;">
-                  <h2 style="margin:0;">Admin Mode</h2>
-                  <span id="admin-badge" class="pill pill-task">Locked</span>
-                </div>
-                <p id="admin-status-text" class="meta">Unlock to manage updates, modules, quizzes, and members.</p>
-              </div>
-
-              <form id="admin-login-form">
-                <label class="field-label" for="admin-password-input">Admin Password</label>
-                <input id="admin-password-input" type="password" placeholder="Enter ADMIN_PASSWORD" autocomplete="current-password" />
-                <button type="submit" id="admin-login-btn" class="full-btn">Unlock Admin</button>
-              </form>
-
-              <div id="admin-panel" class="hidden">
-                <div id="admin-stats-grid" class="admin-stats-grid"></div>
-
-                <div class="admin-section">
-                  <h3 class="admin-section-title">Import Quizzes (JSON)</h3>
-                  <div id="admin-json-dropzone" class="json-dropzone" role="button" tabindex="0" aria-label="Drop JSON file to import quizzes">
-                    <div class="json-dropzone-text">
-                      <strong>Drop a quiz .json file here</strong>
-                      <span class="meta" style="margin:2px 0 0;">or click to browse · supports single quiz, array, or seed format</span>
-                    </div>
-                    <input id="admin-json-file" type="file" accept=".json,application/json" class="hidden" />
-                  </div>
-                </div>
-
-                <div class="admin-section">
-                  <h3 class="admin-section-title">Send Message</h3>
-                  <form id="admin-message-form" class="admin-msg-form">
-                    <label class="field-label" for="admin-msg-target" style="margin-top:0;">Recipient</label>
-                    <select id="admin-msg-target">
-                      <option value="">All Members (Broadcast)</option>
-                    </select>
-                    <label class="field-label" for="admin-msg-title">Title</label>
-                    <input id="admin-msg-title" type="text" placeholder="e.g., Reminder from Admin" maxlength="120" />
-                    <label class="field-label" for="admin-msg-body">Message</label>
-                    <textarea id="admin-msg-body" rows="3" placeholder="Type your message to members..." maxlength="1000" required></textarea>
-                    <button type="submit" id="admin-send-msg-btn" class="full-btn">Send Message</button>
-                    <button type="button" id="admin-test-push-btn" class="secondary full-btn" style="margin-top:8px;">Send Test Push Alert</button>
-                  </form>
-                </div>
-
-                <div class="admin-section">
-                  <div class="section-header-row" style="margin-bottom:8px;">
-                    <h3 class="admin-section-title" style="margin:0;">Members</h3>
-                    <span id="admin-members-count" class="meta count-label"></span>
-                  </div>
-                  <div id="admin-members-list" class="admin-members-list"></div>
-                </div>
-
-                <div class="admin-section">
-                  <h3 class="admin-section-title">Sent Messages</h3>
-                  <div id="admin-sent-messages" class="admin-sent-messages"></div>
-                </div>
-
-                <button type="button" id="admin-logout-btn" class="secondary full-btn">Lock Admin Mode</button>
-              </div>
-            </div>
+            <div id="management-slot" class="hidden"></div>
           </div>
         </section>
       </main>
@@ -432,27 +425,27 @@
   <nav class="bottom-nav" aria-label="Mobile navigation">
     <button type="button" id="nav-home" class="active" data-tab="home">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
-      <span>Home</span>
+      <span>Updates</span>
     </button>
     <button type="button" id="nav-subjects" data-tab="subjects">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg>
-      <span>Subj</span>
+      <span>Subjects</span>
     </button>
     <button type="button" id="nav-schedule" data-tab="schedule">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/></svg>
-      <span>Sched</span>
+      <span>Schedule</span>
     </button>
     <button type="button" id="nav-modules" data-tab="modules">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h4.2l2 2H18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6Z"/></svg>
-      <span>Files</span>
+      <span>Modules</span>
     </button>
     <button type="button" id="nav-quizzes" data-tab="quizzes">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg>
-      <span>Quiz</span>
+      <span>Quizzes</span>
     </button>
     <button type="button" id="nav-profile" data-tab="profile">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
-      <span>Me</span>
+      <span>Profile</span>
     </button>
   </nav>
 
@@ -461,7 +454,7 @@
     <div class="quiz-picker-sheet card-surface">
       <div class="quiz-picker-sheet-head">
         <div>
-          <span class="game-tag">HOST MATCH</span>
+          <span class="game-tag">Step 1 of 2 · Select a quiz</span>
           <h2 id="arena-quiz-modal-title" class="arena-title" style="margin-top:4px;">Choose a Quiz</h2>
         </div>
         <button type="button" id="arena-quiz-modal-close" class="icon-btn quiz-picker-close" aria-label="Close quiz picker">✕</button>

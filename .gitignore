@@ -18,3 +18,4 @@ vapid_keys.json
 Thumbs.db
 .vscode/
 .idea/
+.session_secret*

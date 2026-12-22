@@ -1,4 +1,4 @@
-const CACHE_NAME = "sd2b-shell-v22";
+const CACHE_NAME = "sd2b-shell-v23";
 const MODULE_CACHE = "sd2b-modules-v1";
 const SHELL_ASSETS = [
   "/",
@@ -38,6 +38,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/api/")) return;
 
   if (url.pathname.startsWith("/modules/")) {
+    if (url.searchParams.has("online")) return;
     event.respondWith(
       caches.open(MODULE_CACHE).then((cache) =>
         cache.match(event.request).then(

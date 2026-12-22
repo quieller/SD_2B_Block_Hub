@@ -1,0 +1,175 @@
+"""Optional browser checks. Requires Playwright and Chromium, uses a temporary database."""
+import logging
+import os
+import tempfile
+import threading
+from unittest.mock import patch
+
+from playwright.sync_api import sync_playwright
+from werkzeug.serving import make_server
+
+
+def check(browser, url, app):
+    errors = []
+    context = browser.new_context(viewport=dict(width=390, height=844))
+    page = context.new_page()
+    page.set_default_timeout(6500)
+    page.on("pageerror", lambda e: (errors.append(e), print(e)))
+    page.on("response", lambda res: errors.append((res.status, res.url)) if res.status >= 500 else None)
+    page.route("https://**", lambda route: route.abort())
+    page.goto(url)
+    page.click("#auth-tab-register")
+    for key, value in (("name", "Sample Student"), ("username", "sample"),
+                       ("password", "test-password"), ("password-confirm", "test-password"),
+                       ("invite", "test-invite")):
+        page.fill("#reg-" + key, value)
+    page.click("#auth-register-btn")
+    page.wait_for_function("() => typeof cache !== 'undefined' && cache.quizzes.length > 0")
+    page.evaluate("navigator.serviceWorker.ready")
+    assert not page.locator("#admin-panel").count()
+    page.wait_for_function("() => !!document.querySelector('#today-strip li')")
+    assert page.locator('meta[property="og:image"]').get_attribute("content").startswith("https://")
+    page.evaluate("""() => {
+      const dates = [4, 1, 5, 3, 2].map(n => ({external_id: String(n), title: 'Day ' + n,
+        due_at: new Date(Date.now() + n * 86400000).toISOString()}));
+      cache.tasks = dates;
+      completedTaskIds.add("1");
+      renderToday();
+    }""")
+    titles = page.locator("#today-strip div:last-child li").all_text_contents()
+    assert [s[-1] for s in titles] == ["2", "3", "4"], titles
+    assert page.evaluate("""() => computeDailyStreak([0,2,3].map(d =>
+        ({ submitted_at: new Date(Date.now() - d*86400000).toISOString() }))).streak""") == 3
+    print("Registered, synced, checked deadlines and streak forgiveness")
+    for width in [320, 390, 1280]:
+        page.set_viewport_size(dict(width=width, height=840))
+        for tab in ["home", "modules", "quizzes", "profile"]:
+            page.click(f'[data-tab="{tab}"]:visible')
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (tab, width)
+        print("Layout checked", width)
+    page.click('[data-tab="modules"]:visible')
+    page.wait_for_selector('[data-cache-file][aria-pressed=true]')
+    page.click("[data-cache-file]")
+    page.wait_for_selector('[data-cache-file][aria-pressed=false]')
+    page.evaluate("syncNow()")
+    assert page.locator("[data-cache-file]").get_attribute("aria-pressed") == "false"
+    page.click("[data-cache-file]")
+    page.wait_for_selector('[data-cache-file][aria-pressed=true]')
+    print("Offline module toggle passed")
+    page.click('[data-tab="quizzes"]:visible')
+    page.click("#open-create-quiz-btn")
+    page.fill("#quiz-title", "Browser Quiz")
+    page.click(".paste-questions summary")
+    page.fill("#paste-text", "A statement | True\nCapital | Tokyo")
+    page.click("#paste-add")
+    page.click("#save-quiz-btn")
+    assert page.evaluate("outbox.quizzes.length") == 0
+    context.set_offline(True)
+    page.reload()
+    page.click('[data-tab="quizzes"]:visible')
+    page.click("#open-create-quiz-btn")
+    assert page.input_value("#quiz-title") == "Browser Quiz"
+    assert page.locator(".draft-item").count() == 2
+    page.select_option("#quiz-visibility", "published")
+    page.click("#save-quiz-btn")
+    assert page.evaluate("outbox.quizzes.length") == 1
+    context.set_offline(False)
+    page.wait_for_function("() => !isSyncing && outbox.quizzes.length === 0")
+    page.fill("#quiz-library-search", "Browser Quiz")
+    page.click(".start-quiz-btn:visible")
+    page.keyboard.press("1")
+    page.wait_for_selector("#solo-next-btn")
+    page.keyboard.press("Enter")
+    page.fill("#solo-answer", "tokyo")
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#solo-next-btn")
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#score-num")
+    assert page.evaluate("cache.attempts[0].score") == 2
+    page.click("#cancel-quiz-btn")
+    print("Offline draft, reconnect and keyboard quiz passed")
+    page.click('[data-tab="profile"]:visible')
+    page.click("#logout-btn")
+    page.wait_for_selector("#auth-login-form")
+    assert app.test_cli_runner().invoke(args=["set-role", "sample", "admin"]).exit_code == 0
+    page.fill("#login-username", "sample")
+    page.fill("#login-password", "test-password")
+    page.click("#auth-login-btn")
+    page.wait_for_selector("#admin-panel", state="attached")
+    page.click('[data-tab="profile"]:visible')
+    page.wait_for_selector("#admin-members-list .admin-member-row")
+    for theme in ["light", "dark"]:
+        if theme == "dark":
+            page.click("#profile-theme-btn")
+        assert page.evaluate("document.documentElement.dataset.theme") == theme
+        page.evaluate("Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished))")
+        page.focus("#member-name-input")
+        page.keyboard.press("Tab")
+        page.keyboard.press("Shift+Tab")
+        ratios = page.evaluate("""() => {
+            function light(rgb) {
+                return rgb.match(/[0-9]+/g).slice(0, 3).reduce((v, n, i) => {
+                    const x = Number(n) / 255;
+                    return v + [0.2126, 0.7152, 0.0722][i] * (x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+                }, 0);
+            }
+            function compare(a, b) {
+                return (Math.max(light(a), light(b)) + .05) / (Math.min(light(a), light(b)) + .05);
+            }
+            const input = document.querySelector("#member-name-input");
+            const focus = getComputedStyle(input);
+            if (!input.matches(":focus-visible") || focus.outlineStyle !== "solid") throw Error("Focus hidden");
+            const bg = getComputedStyle(input.closest(".card-surface")).backgroundColor;
+            return [compare(focus.outlineColor, bg), ...["#save-name-btn", "#logout-btn", "#arena-join-btn", "#arena-create-btn"].map(id => {
+                const style = getComputedStyle(document.querySelector(id));
+                return compare(style.color, style.backgroundColor);
+            })];
+        }""")
+        print(theme, "focus and button ratios", [round(r, 2) for r in ratios])
+        assert ratios[0] >= 3 and min(ratios[1:]) >= 4.5
+    page.click('[data-tab="quizzes"]:visible')
+    page.fill("#quiz-library-search", "Browser Quiz")
+    page.click(".host-stage-btn:visible")
+    page.click("#arena-start-btn")
+    page.wait_for_selector("[data-arena-choice]")
+    page.keyboard.press("1")
+    page.wait_for_selector("#arena-next-btn")
+    page.keyboard.press("Enter")
+    page.fill("#arena-answer", "Tokyo")
+    page.wait_for_timeout(1450)
+    assert page.input_value("#arena-answer") == "Tokyo"
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#arena-next-btn")
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#arena-start-btn")
+    page.click(".arena-leave-btn")
+    page.click('[data-tab="profile"]:visible')
+    print("Live keyboard and polling passed")
+    page.click("#logout-btn")
+    page.wait_for_selector("#auth-login-form")
+    assert not page.locator("#admin-panel").count()
+    assert not errors, errors
+    print("Admin panel, theme and logout passed")
+    context.close()
+
+
+if __name__ == "__main__":
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)
+    with tempfile.TemporaryDirectory() as folder:
+        os.environ.update(DATA_DIR=folder, BLOCK_INVITE_CODE="test-invite", SECRET_KEY="smoke")
+        with patch("threading.Thread.start"):
+            import app
+        app.app.config["SESSION_COOKIE_SECURE"] = False
+        (app.MODULES_DIR / "example.txt").write_bytes(b"Example file")
+        with app.get_db() as conn:
+            conn.execute("INSERT INTO modules (id,title,file_name,updated_at) VALUES ('m','Example','example.txt','now')")
+        server = make_server("127.0.0.1", 0, app.app, threaded=True)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch()
+                check(browser, f"http://127.0.0.1:{server.server_port}/", app.app)
+                browser.close()
+        finally:
+            server.shutdown()
+            server.server_close()

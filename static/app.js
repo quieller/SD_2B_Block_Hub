@@ -13,7 +13,7 @@ const TAB_TITLES = {
   schedule: "Schedule",
   modules: "Modules",
   quizzes: "Quizzes",
-  "quiz-create": "New Quiz",
+  "quiz-create": "Create Quiz",
   profile: "Profile",
 };
 
@@ -47,7 +47,9 @@ function readJson(key, fallback) {
   }
 }
 
-let cache = readJson(STATE_KEY, {
+const ownerId = getCachedUser()?.id || "";
+const accountKey = (key) => key + "_" + ownerId;
+let cache = readJson(accountKey(STATE_KEY), {
   synced_at: null,
   tasks: [],
   schedule: [],
@@ -55,8 +57,10 @@ let cache = readJson(STATE_KEY, {
   quizzes: [],
   attempts: [],
 });
-let outbox = readJson(OUTBOX_KEY, { attempts: [], quizzes: [] });
-let draftQuestions = [];
+let outbox = readJson(accountKey(OUTBOX_KEY), { attempts: [], quizzes: [] });
+const draftKey = accountKey("sd2b_draft");
+const savedDraft = readJson(draftKey, {});
+let draftQuestions = savedDraft.questions || [];
 let activeQuiz = null;
 let currentFilter = "all";
 let hideDoneTasks = false;
@@ -122,6 +126,7 @@ function parseDueDate(dueStr) {
   if (!dueStr) return null;
   const s = String(dueStr).trim();
   if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return new Date(s + "T23:59:59");
   const direct = Date.parse(s.replace(/\s+at\s+/i, " "));
   if (!Number.isNaN(direct)) return new Date(direct);
   const now = new Date();
@@ -163,7 +168,27 @@ function _parseTimeToMinutes(str) {
   return h * 60 + Number(m[2]);
 }
 
+function renderToday() {
+  const day = DAY_NAMES[new Date().getDay()];
+  const classes = (cache.schedule || []).filter(s => s.day_of_week.toUpperCase().startsWith(day))
+    .sort((a, b) => _parseTimeToMinutes(a.start_time) - _parseTimeToMinutes(b.start_time));
+  const deadlines = (cache.tasks || [])
+    .filter(t => t.kind !== "announcement" && !completedTaskIds.has(t.external_id))
+    .map(t => ({ ...t, due: parseDueDate(t.due_at) }))
+    .filter(t => t.due && t.due.getTime() >= Date.now())
+    .sort((a, b) => a.due - b.due).slice(0, 3);
+  const rows = classes.map(s => `<li><b>${escapeHtml(s.course_code)}</b> · ${escapeHtml(s.start_time)}–${escapeHtml(s.end_time)} · ${escapeHtml(s.room || "TBA")}</li>`);
+  const tasks = deadlines.map(t => {
+    const date = t.due.toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    return `<li><b>${escapeHtml(date)}</b> · ${escapeHtml(t.title)}</li>`;
+  });
+  document.getElementById("today-strip").innerHTML = `
+    <div><strong>Today’s classes</strong><ul>${rows.join("") || "<li>No classes scheduled today.</li>"}</ul></div>
+    <div><strong>Next deadlines</strong><ul>${tasks.join("") || "<li>No upcoming deadlines.</li>"}</ul></div>`;
+}
+
 function renderNextClassBanner() {
+  renderToday();
   const banner = document.getElementById("next-class-banner");
   if (!banner) return;
   const list = (cache.schedule || []).filter((s) => !isHiddenCourse(s.course_code));
@@ -240,22 +265,74 @@ function renderNextClassBanner() {
 let selectedSubjectCode = null;
 let subjectSubTab = "all";
 let isSyncing = false;
+let syncFailed = false;
 let toastTimer = null;
 let toastHideTimer = null;
 let cachedModuleUrls = new Set();
+const excludedFiles = new Set(readJson("sd2b_online_only", []));
+
+async function toggleModule(url) {
+  try {
+    const store = await caches.open(MODULE_CACHE);
+    if (cachedModuleUrls.has(url)) {
+      excludedFiles.add(url);
+      await store.delete(url);
+    } else {
+      const response = await fetch(url + "?online=1", {cache: "no-store"});
+      if (!response.ok) throw new Error();
+      await store.put(url, response);
+      excludedFiles.delete(url);
+    }
+    localStorage.setItem("sd2b_online_only", JSON.stringify([...excludedFiles]));
+    await refreshCachedModuleSet();
+    renderModules();
+    renderSubjects();
+  } catch (_) {
+    toast("Could not change offline storage. Check connectivity and free space.", true);
+  }
+}
+
+function moduleLink(url) {
+  return escapeHtml(excludedFiles.has(url) ? url + "?online=1" : url);
+}
 let isAdmin = false;
-let adminConfigured = false;
+async function loadManagement() {
+  const slot = document.getElementById("management-slot");
+  const panel = await fetch("/api/admin/panel");
+  if (!panel.ok) return;
+  const html = await panel.text();
+  if (typeof bindManagement === "undefined") await new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "/api/admin/panel.js";
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.append(script);
+  });
+  if (!navigator.onLine || getCachedUser()?.id !== ownerId) return;
+  isAdmin = true;
+  slot.innerHTML = html;
+  slot.classList.remove("hidden");
+  bindManagement();
+  await fetchAdminStats();
+  renderAll();
+  fetchPresence();
+}
+
+function clearManagement() {
+  isAdmin = false;
+  adminStats = null;
+  onlineUsers = [];
+  const slot = document.getElementById("management-slot");
+  slot.replaceChildren();
+  slot.classList.add("hidden");
+  renderOnlineNow();
+}
 let adminStats = null;
 let deferredInstallPrompt = null;
 let leaderboardData = [];
 let leaderboardQuizFilter = "";
 let lanJoinUrl = "";
 let arenaCode = null;
-let arenaPlayerId = localStorage.getItem("sd2b_arena_pid") || "";
-if (!arenaPlayerId) {
-  arenaPlayerId = makeId();
-  localStorage.setItem("sd2b_arena_pid", arenaPlayerId);
-}
 let arenaRoom = null;
 let arenaPollTimer = null;
 let arenaTickTimer = null;
@@ -352,10 +429,12 @@ function toast(msg, isError = false) {
 
 function saveLocal() {
   try {
-    localStorage.setItem(STATE_KEY, JSON.stringify(cache));
-    localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox));
+    localStorage.setItem(accountKey(STATE_KEY), JSON.stringify(cache));
+    localStorage.setItem(accountKey(OUTBOX_KEY), JSON.stringify(outbox));
+    return true;
   } catch (err) {
-    console.warn("Local storage save failed:", err);
+    toast("Could not save offline. Check your device storage.", true);
+    return false;
   }
 }
 
@@ -375,14 +454,14 @@ function updateStatus() {
 
   let label = "Online";
   let stateClass = "online";
-  if (!navigator.onLine) {
-    label = pending ? `Offline (${pending})` : "Offline";
+  if (!navigator.onLine || syncFailed) {
+    label = pending ? `Offline · ${pending} queued` : "Offline";
     stateClass = "offline";
   } else if (isSyncing) {
     label = "Syncing";
     stateClass = "syncing";
   } else if (pending) {
-    label = `Pending (${pending})`;
+    label = `Online · ${pending} queued`;
     stateClass = "syncing";
   }
 
@@ -398,7 +477,7 @@ function updateStatus() {
 
   const banner = document.getElementById("offline-sync-banner");
   if (banner) {
-    if (!navigator.onLine) {
+    if (!navigator.onLine || syncFailed) {
       banner.classList.remove("hidden", "is-pending");
       banner.classList.add("is-offline");
       banner.innerHTML = pending
@@ -417,9 +496,8 @@ function updateStatus() {
 function renderProfileStats() {
   const grid = document.getElementById("profile-stats-grid");
   if (!grid) return;
-  const myName = (localStorage.getItem(NAME_KEY) || "").trim().toLowerCase();
   const mine = (cache.attempts || []).filter(
-    (a) => myName && String(a.member_name || "").trim().toLowerCase() === myName
+    (a) => ownerId && a.user_id === ownerId
   );
   const completed = mine.length;
   const totalScore = mine.reduce((s, a) => s + (Number(a.score) || 0), 0);
@@ -460,30 +538,6 @@ function renderProfileStats() {
       </div>`
     )
     .join("");
-}
-
-async function importQuizJsonFile(file) {
-  if (!file || !isAdmin) return;
-  try {
-    const text = await file.text();
-    const parsed = JSON.parse(text);
-    const res = await fetch("/api/admin/quizzes/import", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(parsed),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      toast(data.error || "Quiz import failed.", true);
-      return;
-    }
-    toast(`Imported ${data.imported_quizzes} quiz(zes) · ${data.imported_questions} questions!`);
-    await syncNow(false);
-    await fetchAdminStats();
-    renderAdminUI();
-  } catch (_) {
-    toast("Invalid JSON file.", true);
-  }
 }
 
 function updatePushStatus() {
@@ -595,11 +649,12 @@ async function autoCacheModules() {
     let updated = false;
     for (const m of cache.modules || []) {
       const url = `/modules/${encodeURIComponent(m.file_name)}`;
+      if (excludedFiles.has(url)) continue;
       const existing = await modCache.match(url);
       if (!existing) {
         try {
-          const res = await fetch(url);
-          if (res.ok) {
+          const res = await fetch(url + "?online=1");
+          if (res.ok && !excludedFiles.has(url)) {
             await modCache.put(url, res);
             cachedModuleUrls.add(url);
             updated = true;
@@ -614,7 +669,7 @@ async function autoCacheModules() {
 }
 
 async function syncNow(manual = false) {
-  if (isSyncing) return;
+  if (!ownerId || ownerId !== getCachedUser()?.id || isSyncing) return;
   if (!navigator.onLine) {
     updateStatus();
     if (manual) toast("Offline — displaying cached data.");
@@ -622,6 +677,7 @@ async function syncNow(manual = false) {
   }
 
   isSyncing = true;
+  syncFailed = false;
   setSyncingUI(true);
   updateStatus();
 
@@ -635,7 +691,7 @@ async function syncNow(manual = false) {
       const pushRes = await fetch("/api/sync/push", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ attempts: batchAttempts, quizzes: batchQuizzes }),
+        body: JSON.stringify({ owner_id: ownerId, attempts: batchAttempts, quizzes: batchQuizzes }),
       });
 
       if (pushRes.ok) {
@@ -651,6 +707,8 @@ async function syncNow(manual = false) {
     }
 
     const pullRes = await fetch("/api/sync");
+    if (pullRes.status === 401) return checkNameGate();
+    syncFailed = !pullRes.ok;
     if (pullRes.ok) {
       const serverData = await pullRes.json();
       const serverQuizIds = new Set((serverData.quizzes || []).map((q) => q.id));
@@ -672,6 +730,7 @@ async function syncNow(manual = false) {
       toast("Sync failed. Server returned an error.", true);
     }
   } catch (err) {
+    syncFailed = true;
     console.warn("Sync skipped:", err);
     if (manual) toast("Unable to reach server. Using cached data.", true);
   } finally {
@@ -683,6 +742,7 @@ async function syncNow(manual = false) {
 
 function showTab(tab) {
   currentTab = tab;
+  if (tab === "quizzes") refreshArenaActivity();
   ["home", "subjects", "schedule", "modules", "quizzes", "quiz-create", "profile"].forEach((t) => {
     const panel = document.getElementById(`tab-${t}`);
     if (!panel) return;
@@ -947,7 +1007,7 @@ function renderSubjects() {
               <span class="pill ${isCached ? "pill-ann" : "pill-task"}">${isCached ? "Offline Ready" : "Online"}</span>
             </div>
             <h3>${escapeHtml(m.title)}</h3>
-            <a class="link-btn" href="${escapeHtml(href)}" download>Download / Open</a>
+            <a class="link-btn" href="${moduleLink(href)}" download>Download / Open</a>
           </article>`;
         })
         .join("")}</div>`
@@ -966,12 +1026,12 @@ function renderSubjects() {
         <button type="button" class="chip ${subjectSubTab === "all" ? "active" : ""}" data-subj-tab="all">All</button>
         <button type="button" class="chip ${subjectSubTab === "updates" ? "active" : ""}" data-subj-tab="updates">Tasks & Ann (${subj.tasks.length})</button>
         <button type="button" class="chip ${subjectSubTab === "quizzes" ? "active" : ""}" data-subj-tab="quizzes">Quizzes (${subj.quizzes.length})</button>
-        <button type="button" class="chip ${subjectSubTab === "modules" ? "active" : ""}" data-subj-tab="modules">Files (${subj.modules.length})</button>
+        <button type="button" class="chip ${subjectSubTab === "modules" ? "active" : ""}" data-subj-tab="modules">Modules (${subj.modules.length})</button>
       </div>
     </div>
     ${showTasks ? `<div class="subj-section"><h3 class="section-title">Tasks & Announcements</h3>${tasksHtml}</div>` : ""}
     ${showQuizzes ? `<div class="subj-section"><h3 class="section-title">Quizzes</h3>${quizzesHtml}</div>` : ""}
-    ${showModules ? `<div class="subj-section"><h3 class="section-title">Modules & Files</h3>${modulesHtml}</div>` : ""}
+    ${showModules ? `<div class="subj-section"><h3 class="section-title">Modules</h3>${modulesHtml}</div>` : ""}
   `;
 }
 
@@ -1035,8 +1095,13 @@ function renderModules() {
     return;
   }
 
-  el.innerHTML = modules
-    .map((m, idx) => {
+  const terms = ["Prelim", "Midterm", "Finals", ""];
+  const subjects = [...new Set(modules.map(m => m.course_code || "General"))].sort();
+  el.innerHTML = subjects.map(subject => terms.map(term => {
+    const group = modules.filter(m => (m.course_code || "General") === subject && (m.term || "") === term);
+    if (!group.length) return "";
+    return `<section class="module-group"><h3>${escapeHtml(subject)} · ${term || "Unassigned"}</h3>
+      <div class="grid-modules">${group.map((m, idx) => {
       const href = `/modules/${encodeURIComponent(m.file_name)}`;
       const isCached = cachedModuleUrls.has(href);
       const metaBits = [m.course_code || "SD-2B"];
@@ -1049,10 +1114,16 @@ function renderModules() {
         </div>
         <h3>${escapeHtml(m.title)}</h3>
         <div class="meta">${escapeHtml(metaBits.join(" · "))}</div>
-        <a class="link-btn" href="${escapeHtml(href)}" download>Download / Open</a>
+        ${isAdmin ? `<select aria-label="Term for ${escapeHtml(m.title)}" data-term="${escapeHtml(m.id)}">
+          ${terms.map(t => `<option value="${t}" ${term === t ? "selected" : ""}>${t || "Unassigned"}</option>`).join("")}
+        </select>` : ""}
+        <button type="button" class="secondary" aria-pressed="${isCached}" data-cache-file="${escapeHtml(href)}">
+          ${isCached ? "Remove offline copy" : "Save offline"}
+        </button>
+        <a class="link-btn" href="${moduleLink(href)}" download>Download / Open</a>
       </article>`;
-    })
-    .join("");
+      }).join("")}</div></section>`;
+  }).join("")).join("");
 }
 
 function parseQuizModule(title) {
@@ -1061,7 +1132,7 @@ function parseQuizModule(title) {
   return { modKey: "", modLabel: "", shortTitle: String(title || "") };
 }
 
-const MISSED_QS_KEY = "sd2b_missed_qs_v1";
+const MISSED_QS_KEY = accountKey("sd2b_missed_qs_v1");
 const FLASHCARD_CACHE_KEY = "sd2b_flashcards_v1";
 let quizSearchQuery = "";
 let quizCourseFilter = "";
@@ -1096,25 +1167,22 @@ function getMissedQuestions(quizId) {
 }
 
 function computeDailyStreak(attempts) {
-  const daySet = new Set();
-  for (const a of attempts || []) {
-    if (!a.submitted_at) continue;
-    const d = new Date(a.submitted_at);
-    if (Number.isNaN(d.getTime())) continue;
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    daySet.add(key);
-  }
-  const today = new Date();
-  const toKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  const todayDone = daySet.has(toKey(today));
+  const dayMs = 86400000;
+  const dayNumber = ms => Math.floor((ms + 8 * 3600000) / dayMs);
+  const days = new Set((cache.study_days || []).map(day => Date.parse(day) / dayMs));
+  for (const a of attempts) days.add(dayNumber(Date.parse(a.submitted_at)));
+  const today = dayNumber(Date.now());
+  const todayDone = days.has(today);
+  let cursor = todayDone ? today : today - 1;
   let streak = 0;
-  const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  if (!todayDone) cursor.setDate(cursor.getDate() - 1);
-  while (daySet.has(toKey(cursor))) {
-    streak += 1;
-    cursor.setDate(cursor.getDate() - 1);
+  let frozen = false;
+  // Bridge one missed day per streak without awarding a study day for it.
+  while (days.has(cursor) || (!frozen && days.has(cursor - 1))) {
+    if (days.has(cursor)) streak++;
+    else frozen = true;
+    cursor--;
   }
-  return { streak, todayDone };
+  return { streak, todayDone, frozen };
 }
 
 function startRetryMissedQuiz(quizId, customQuestions = null) {
@@ -1229,7 +1297,7 @@ function renderQuizStageCard(q, idx, showCourse = true) {
     .filter(
       (a) =>
         a.quiz_id === q.id &&
-        String(a.member_name || "").toLowerCase() === String(localStorage.getItem(NAME_KEY) || "").toLowerCase()
+        a.user_id === ownerId
     )
     .reduce((best, a) => Math.max(best, Number(a.score) || 0), -1);
   const badgeBest = myBest >= 0 ? `<span class="best-pill">BEST ${myBest}/${count}</span>` : "";
@@ -1247,7 +1315,7 @@ function renderQuizStageCard(q, idx, showCourse = true) {
     ${showCourse ? `<div class="meta">${escapeHtml(q.course_code || "SD-2B")}</div>` : ""}
     <div class="stage-actions">
       <button type="button" class="game-btn game-btn-maroon start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}">▶ Play Solo</button>
-      <button type="button" class="game-btn game-btn-mint host-stage-btn" data-host-quiz-id="${escapeHtml(q.id)}">⚡ Battle</button>
+      <button type="button" class="game-btn game-btn-mint host-stage-btn" data-host-quiz-id="${escapeHtml(q.id)}">⚡ Host Now</button>
       <button type="button" class="secondary flashcard-open-btn" data-flashcards-id="${escapeHtml(q.id)}" title="Quick-flip Flashcard Mode">🗂 Cards</button>
     </div>
   </article>`;
@@ -1257,7 +1325,7 @@ function getAvailableQuizzes() {
   const seen = new Set();
   return (cache.quizzes || []).filter((q) => {
     if (isHiddenCourse(q.course_code)) return false;
-    const key = String(q.title || "").trim().replace(/\s+/g, " ").toLowerCase();
+    const key = q.id;
     if (key && seen.has(key)) return false;
     if (key) seen.add(key);
     return true;
@@ -1546,7 +1614,7 @@ function renderQuizzes() {
   draftListEl.innerHTML = draftQuestions
     .map(
       (dq, i) => `<div class="draft-item">
-        <span><strong>${i + 1}.</strong> ${escapeHtml(dq.prompt)} <span class="meta">(${dq.options.length} opts)</span></span>
+        <span><strong>${i + 1}.</strong> ${escapeHtml(dq.prompt)} <span class="meta">(${dq.kind === "identification" ? "Identification" : dq.kind === "boolean" ? "True / False" : dq.options.length + " choices"})</span></span>
         <button type="button" class="secondary remove-draft-btn" data-idx="${i}">Remove</button>
       </div>`
     )
@@ -1564,7 +1632,7 @@ function renderQuizzes() {
           const missedCount = getMissedQuestions(a.quiz_id).length;
           return `<div class="score-row">
             <div>
-              <strong>${escapeHtml(a.member_name)}</strong>
+              <strong>${playerLabel(a)}</strong>
               <div class="meta" style="margin:0;">${escapeHtml(qTitle)}${when ? ` · ${escapeHtml(when)}` : ""}</div>
             </div>
             <div class="card-actions-inline">
@@ -1574,7 +1642,7 @@ function renderQuizzes() {
           </div>`;
         })
         .join("")
-    : `<div class="meta" style="margin:0;">No attempts recorded yet.</div>`;
+    : `<div class="meta" style="margin:0;">Play a solo quiz or join a live room to see recent scores here.</div>`;
 
   updateArcadeHud();
   renderProfileStats();
@@ -1587,8 +1655,7 @@ function updateArcadeHud() {
   const barEl = document.getElementById("hud-xp-bar");
   if (!lvlEl || !txtEl || !barEl) return;
 
-  const myName = (localStorage.getItem(NAME_KEY) || "").trim().toLowerCase();
-  const mine = (cache.attempts || []).filter((a) => myName && String(a.member_name || "").trim().toLowerCase() === myName);
+  const mine = (cache.attempts || []).filter((a) => ownerId && a.user_id === ownerId);
   const totalCorrect = mine.reduce((acc, a) => acc + (Number(a.score) || 0), 0);
   const xp = totalCorrect * 100 + mine.length * 20;
   const level = Math.max(1, Math.floor(xp / 500) + 1);
@@ -1599,7 +1666,7 @@ function updateArcadeHud() {
   txtEl.textContent = `${xp} XP · ${500 - intoLevel} XP to Level ${level + 1} · ${mine.length} run${mine.length === 1 ? "" : "s"}`;
   barEl.style.width = `${pct}%`;
 
-  const { streak, todayDone } = computeDailyStreak(mine);
+  const { streak, todayDone, frozen } = computeDailyStreak(mine);
   const streakEl = document.getElementById("hud-streak-pill");
   const goalEl = document.getElementById("hud-goal-pill");
   if (streakEl) {
@@ -1607,9 +1674,14 @@ function updateArcadeHud() {
     streakEl.classList.toggle("is-active", streak > 0);
   }
   if (goalEl) {
-    goalEl.textContent = todayDone ? "Today: 1/1 goal ✓" : "Today: 0/1 quiz";
+    goalEl.textContent = todayDone ? "Studied today ✓" : frozen ? "Freeze used · Play today" : "One missed day covered";
     goalEl.classList.toggle("is-done", todayDone);
   }
+}
+
+function playerLabel(p) {
+  const handle = p.username ? "@" + p.username : "legacy score";
+  return "<bdi>" + escapeHtml(p.member_name || p.name) + "</bdi> <small dir=\"ltr\">" + escapeHtml(handle) + "</small>";
 }
 
 function computeLocalLeaderboard(quizId = "") {
@@ -1617,10 +1689,11 @@ function computeLocalLeaderboard(quizId = "") {
   for (const a of cache.attempts || []) {
     if (quizId && a.quiz_id !== quizId) continue;
     const rawName = String(a.member_name || "Anonymous").trim();
-    const key = rawName.toLowerCase();
+    const key = a.user_id;
+    if (!key || !a.username) continue;
     if (!map.has(key)) {
       map.set(key, {
-        member_name: rawName,
+        member_name: rawName, username: a.username,
         attempts_count: 0,
         total_score: 0,
         total_questions: 0,
@@ -1671,7 +1744,7 @@ function renderLeaderboard() {
   podiumEl.innerHTML = "";
   podiumEl.classList.add("hidden");
   if (!board.length) {
-    listEl.innerHTML = `<div class="meta" style="text-align:center;padding:12px 0;">No champions yet. Play a quiz to claim #1!</div>`;
+    listEl.innerHTML = `<div class="meta" style="text-align:center;padding:12px 0;">Finish a quiz to claim the first spot on this leaderboard.</div>`;
     return;
   }
 
@@ -1695,7 +1768,7 @@ function renderLeaderboard() {
             const rankLabel = medals[i] || `#${rank}`;
             return `<tr class="lb-tr rank-${rank}">
               <td class="lb-col-rank"><span class="lb-rank-badge">${rankLabel}</span></td>
-              <td class="lb-col-player"><strong>${escapeHtml(p.member_name)}</strong></td>
+              <td class="lb-col-player"><strong>${playerLabel(p)}</strong></td>
               <td class="lb-col-num">${escapeHtml(p.level)}</td>
               <td class="lb-col-num">${escapeHtml(p.accuracy)}%</td>
               <td class="lb-col-num">${escapeHtml(p.attempts_count)}</td>
@@ -1735,7 +1808,7 @@ function startArenaPolling() {
   arenaPollTimer = setInterval(async () => {
     if (!arenaCode || !navigator.onLine) return;
     try {
-      const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}?player_id=${encodeURIComponent(arenaPlayerId)}`);
+      const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}`);
       if (!res.ok) {
         if (res.status === 404) {
           toast("Arena room ended or expired.", true);
@@ -1750,6 +1823,16 @@ function startArenaPolling() {
       const prevStatus = arenaRoom && arenaRoom.status;
       const prevQ = arenaRoom && arenaRoom.question_index;
       arenaRoom = data.room;
+      // Preserve input, selection and the mobile keyboard across live polling.
+      if (arenaRoom.status === "playing" && prevQ === arenaRoom.question_index &&
+          !arenaRoom.viewer_answer && document.getElementById("arena-answer")) {
+        const timer = document.querySelector("#arena-stage .timer-pill");
+        timer.textContent = "⏱ " + arenaRoom.remaining_seconds + "s";
+        timer.classList.toggle("urgent", arenaRoom.remaining_seconds <= 5);
+        document.querySelector("#arena-stage .battery-fill").style.width =
+          (100 * arenaRoom.remaining_seconds / arenaRoom.question_seconds) + "%";
+        return;
+      }
       renderArenaStage();
       if (arenaRoom.status === "finished" && prevStatus !== "finished") {
         fetchLeaderboard();
@@ -1769,15 +1852,14 @@ async function createArenaRoom(quizIdOverride = "") {
   const select = document.getElementById("arena-quiz-select");
   const quizId = quizIdOverride || (select && select.value);
   if (!quizId) {
-    toast("Pick a quiz stage first.", true);
+    toast("Pick a quiz first.", true);
     return;
   }
-  const name = (localStorage.getItem(NAME_KEY) || "Host").trim();
   try {
     const res = await fetch("/api/arena/create", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quiz_id: quizId, player_name: name, player_id: arenaPlayerId }),
+      body: JSON.stringify({ quiz_id: quizId }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -1786,7 +1868,6 @@ async function createArenaRoom(quizIdOverride = "") {
     }
     arenaRoom = data.room;
     arenaCode = arenaRoom.code;
-    arenaPlayerId = data.player_id;
     closeQuizRunner();
     showTab("quizzes");
     renderArenaStage();
@@ -1810,12 +1891,11 @@ async function joinArenaRoom() {
     codeInput.focus();
     return;
   }
-  const name = (localStorage.getItem(NAME_KEY) || "Player").trim();
   try {
     const res = await fetch("/api/arena/join", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code, player_name: name, player_id: arenaPlayerId }),
+      body: JSON.stringify({ code }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -1824,7 +1904,6 @@ async function joinArenaRoom() {
     }
     arenaRoom = data.room;
     arenaCode = arenaRoom.code;
-    arenaPlayerId = data.player_id;
     codeInput.value = "";
     closeQuizRunner();
     renderArenaStage();
@@ -1841,7 +1920,7 @@ async function arenaStartMatch() {
   const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}/start`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ player_id: arenaPlayerId }),
+    body: JSON.stringify({  }),
   });
   if (res.ok) {
     arenaRoom = (await res.json()).room;
@@ -1854,7 +1933,7 @@ async function arenaSubmitAnswer(choiceIdx) {
   const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}/answer`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ player_id: arenaPlayerId, choice_index: choiceIdx }),
+    body: JSON.stringify(typeof choiceIdx === "string" ? { answer: choiceIdx } : { choice_index: choiceIdx }),
   });
   if (res.ok) {
     arenaRoom = (await res.json()).room;
@@ -1867,7 +1946,7 @@ async function arenaNextQuestion() {
   const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}/next`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ player_id: arenaPlayerId }),
+    body: JSON.stringify({  }),
   });
   if (res.ok) {
     arenaRoom = (await res.json()).room;
@@ -1884,13 +1963,21 @@ async function arenaLeaveRoom() {
     fetch(`/api/arena/${encodeURIComponent(arenaCode)}/leave`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ player_id: arenaPlayerId }),
+      body: JSON.stringify({  }),
     }).catch(() => {});
   }
   stopArenaPolling();
   arenaCode = null;
   arenaRoom = null;
   renderArenaStage();
+}
+
+function shortAnswerForm(mode) {
+  return `<form class="short-answer" data-mode="${mode}">
+    <label class="field-label" for="${mode}-answer">Your answer</label>
+    <input id="${mode}-answer" name="answer" required maxlength="500" autocomplete="off" />
+    <button type="submit" class="full-btn">Submit Answer</button>
+  </form>`;
 }
 
 function renderArenaStage() {
@@ -1905,13 +1992,13 @@ function renderArenaStage() {
   stage.classList.remove("hidden");
   setQuizFocusLocked(true);
   const r = arenaRoom;
-  const letters = ["A", "B", "C", "D", "E", "F"];
+  const letters = ["1", "2", "3", "4", "5", "6"];
 
   if (r.status === "lobby") {
     const playersHtml = r.players
       .map(
         (p) => `<div class="lobby-player">
-          <span>${p.is_host ? "👑 " : "⚡ "}${escapeHtml(p.name)}</span>
+          <span>${p.is_host ? "👑 " : "⚡ "}${playerLabel(p)}</span>
           <span class="pill ${p.is_host ? "pill-today" : "pill-ann"}">${p.is_host ? "HOST" : "READY"}</span>
         </div>`
       )
@@ -1926,7 +2013,7 @@ function renderArenaStage() {
         <div class="arena-code">${escapeHtml(r.code)}</div>
         ${lanJoinUrl ? `<div class="arena-join-hint">Join at: <strong>${escapeHtml(lanJoinUrl)}</strong></div>` : ""}
       </div>
-      <div class="meta" style="margin:8px 0;">Stage: <strong>${escapeHtml(r.quiz_title)}</strong> · ${r.total_questions} Qs · ${r.player_count} player${r.player_count === 1 ? "" : "s"}</div>
+      <div class="meta" style="margin:8px 0;">Quiz · <strong>${escapeHtml(r.quiz_title)}</strong> · ${r.total_questions} Qs · ${r.player_count} player${r.player_count === 1 ? "" : "s"}</div>
       <div class="lobby-list">${playersHtml}</div>
       ${
         r.is_host
@@ -1964,7 +2051,7 @@ function renderArenaStage() {
     const miniBoard = r.players
       .slice(0, 6)
       .map(
-        (p) => `<span class="mini-chip ${p.answered_current ? "locked" : ""}">${escapeHtml(p.name)}: <strong>${p.points}</strong></span>`
+        (p) => `<span class="mini-chip ${p.answered_current ? "locked" : ""}">${playerLabel(p)}: <strong>${p.points}</strong></span>`
       )
       .join("");
 
@@ -1980,7 +2067,9 @@ function renderArenaStage() {
         <div class="battery-fill ${r.remaining_seconds <= 5 && !isReveal ? "bar-urgent" : ""}" style="width:${isReveal ? 0 : pct}%"></div>
       </div>
       <h3 class="arcade-prompt">${escapeHtml(q.prompt)}</h3>
-      <div class="arcade-opts-grid">${optsHtml}</div>
+      ${q.kind === "identification"
+        ? (isReveal ? `<p>Answer · ${escapeHtml(q.answer)}</p>` : va ? "" : shortAnswerForm("arena"))
+        : `<div class="arcade-opts-grid">${optsHtml}</div>`}
       ${
         va
           ? `<div class="feedback-banner ${va.is_correct ? "fb-correct" : "fb-wrong"}">
@@ -2013,7 +2102,7 @@ function renderArenaStage() {
       (p, i) => `<div class="lb-row ${i === 0 ? "lb-row-top" : ""}">
         <span class="lb-rank">${medals[i] || `#${i + 1}`}</span>
         <div class="lb-player">
-          <strong>${escapeHtml(p.name)}</strong>
+          <strong>${playerLabel(p)}</strong>
           <span class="meta" style="margin:0;">${p.correct_count}/${r.total_questions} correct</span>
         </div>
         <span class="lb-xp">${p.points} pts</span>
@@ -2097,13 +2186,13 @@ function renderAll() {
     : "Sign in or register so classmates recognize your quiz scores.";
   updatePushStatus();
   updateInstallUI();
-  renderAdminUI();
+  if (isAdmin) renderAdminUI();
   updateStatus();
 }
 
 function getDismissedMsgIds() {
   try {
-    const arr = JSON.parse(localStorage.getItem(DISMISSED_MSGS_KEY) || "[]");
+    const arr = JSON.parse(localStorage.getItem(accountKey(DISMISSED_MSGS_KEY)) || "[]");
     return Array.isArray(arr) ? arr : [];
   } catch (_) {
     return [];
@@ -2115,7 +2204,7 @@ function dismissAdminMessage(msgId) {
   if (!ids.includes(msgId)) {
     ids.push(msgId);
     try {
-      localStorage.setItem(DISMISSED_MSGS_KEY, JSON.stringify(ids.slice(-100)));
+      localStorage.setItem(accountKey(DISMISSED_MSGS_KEY), JSON.stringify(ids.slice(-100)));
     } catch (_) {}
   }
   renderAdminMessagesBar();
@@ -2187,6 +2276,7 @@ async function fetchPresence() {
   if (!navigator.onLine) return;
   try {
     const res = await fetch("/api/presence");
+    if (res.status === 403) { clearManagement(); renderAll(); return; }
     if (!res.ok) return;
     const data = await res.json();
     onlineUsers = Array.isArray(data.online) ? data.online : [];
@@ -2202,11 +2292,32 @@ async function sendPresenceHeartbeat() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ activity: getCurrentActivity() }),
     });
+    if (res.status === 401) return checkNameGate();
     if (res.ok && isAdmin) fetchPresence();
   } catch (_) {}
 }
 
+async function refreshArenaActivity() {
+  if (currentTab !== "quizzes" || !ownerId || document.hidden) return;
+  const el = document.getElementById("arena-activity");
+  try {
+    if (!navigator.onLine) throw new Error();
+    const res = await fetch("/api/arena/activity");
+    if (!res.ok) throw new Error();
+    const { classmates, lobbies } = await res.json();
+    const names = classmates.map(p => playerLabel({ ...p, name: p.display_name })).join(" · ");
+    el.innerHTML = `<strong>Online classmates · ${classmates.length}</strong>
+      <div class="meta">${names || "No other classmates online yet."}</div>
+      <strong>Open rooms</strong>
+      ${lobbies.map(r => `<button type="button" class="secondary" data-lobby="${escapeHtml(r.code)}">Join ${escapeHtml(r.title)} · @${escapeHtml(r.host)} · ${r.count}/40</button>`).join("") ||
+        '<div class="meta">No open rooms. Host a match above.</div>'}`;
+  } catch (_) {
+    el.textContent = "Connect to see classmates and open rooms.";
+  }
+}
+
 function startPresenceLoop() {
+  setInterval(refreshArenaActivity, 12000);
   if (presenceTimer) clearInterval(presenceTimer);
   presenceTimer = setInterval(() => {
     if (document.visibilityState === "visible" && navigator.onLine) {
@@ -2267,238 +2378,6 @@ async function fetchUserMessages() {
   } catch (_) {}
 }
 
-function renderAdminUI() {
-  const badge = document.getElementById("admin-badge");
-  const textEl = document.getElementById("admin-status-text");
-  const form = document.getElementById("admin-login-form");
-  const panel = document.getElementById("admin-panel");
-  const statsGrid = document.getElementById("admin-stats-grid");
-  const targetSelect = document.getElementById("admin-msg-target");
-  const membersList = document.getElementById("admin-members-list");
-  const membersCount = document.getElementById("admin-members-count");
-  const sentList = document.getElementById("admin-sent-messages");
-  if (!badge || !form || !panel) return;
-
-  badge.textContent = isAdmin ? "Active" : "Locked";
-  badge.className = `pill ${isAdmin ? "pill-ann" : "pill-task"}`;
-  form.classList.toggle("hidden", isAdmin);
-  panel.classList.toggle("hidden", !isAdmin);
-
-  if (isAdmin) {
-    textEl.textContent = "Admin mode is unlocked. Manage members, messages, updates, and quizzes.";
-    const counts = (adminStats && adminStats.counts) || {};
-    const users = (adminStats && adminStats.users) || [];
-    const members = (adminStats && adminStats.members) || [];
-    const messages = (adminStats && adminStats.messages) || [];
-
-    const items = [
-      ["Online Now", counts.online ?? 0],
-      ["Accounts", users.length || counts.members || 0],
-      ["Updates", counts.tasks ?? "—"],
-      ["Quizzes", counts.quizzes ?? "—"],
-    ];
-    statsGrid.innerHTML = items
-      .map(
-        ([label, val]) => `<div class="admin-stat"><div class="admin-stat-val">${escapeHtml(val)}</div><div class="admin-stat-label">${escapeHtml(label)}</div></div>`
-      )
-      .join("");
-
-    // Populate message recipient dropdown
-    if (targetSelect) {
-      const prev = targetSelect.value;
-      targetSelect.innerHTML =
-        `<option value="">All Members (Broadcast)</option>` +
-        users
-          .map(
-            (u) =>
-              `<option value="${escapeHtml(u.id)}">${escapeHtml(u.display_name)} (@${escapeHtml(u.username)})${u.is_banned ? " [Banned]" : ""}</option>`
-          )
-          .join("");
-      if (prev && users.some((u) => u.id === prev)) targetSelect.value = prev;
-    }
-
-    // Merge users + any legacy name-only members
-    const userIds = new Set(users.map((u) => u.id));
-    const userNames = new Set(users.map((u) => String(u.display_name || "").trim().toLowerCase()));
-    const legacyMembers = members.filter(
-      (m) => !userIds.has(m.id) && !userNames.has(String(m.display_name || "").trim().toLowerCase())
-    );
-    const totalCount = users.length + legacyMembers.length;
-    if (membersCount) membersCount.textContent = `${totalCount} total`;
-
-    if (membersList) {
-      if (!totalCount) {
-        membersList.innerHTML = `<div class="meta" style="margin:0;">No members yet.</div>`;
-      } else {
-        const usersHtml = users
-          .map((u) => {
-            const banned = Boolean(u.is_banned);
-            const isOnline = Boolean(u.is_online) && !banned;
-            const joined = formatShortTime(u.created_at);
-            return `<div class="admin-member-row ${banned ? "is-banned" : ""}">
-              <div class="admin-member-info">
-                <div class="admin-member-top">
-                  <strong>${escapeHtml(u.display_name)}</strong>
-                  ${
-                    banned
-                      ? `<span class="pill pill-today">Banned</span>`
-                      : isOnline
-                      ? `<span class="pill pill-online"><span class="online-user-dot" aria-hidden="true"></span> Online</span>`
-                      : `<span class="pill pill-task">Offline</span>`
-                  }
-                </div>
-                <div class="meta" style="margin:2px 0 0;">@${escapeHtml(u.username)}${isOnline && u.activity ? ` · <strong>${escapeHtml(u.activity)}</strong>` : ""}${!isOnline && joined ? ` · Joined ${escapeHtml(joined)}` : ""}${banned && u.ban_reason ? ` · ${escapeHtml(u.ban_reason)}` : ""}</div>
-              </div>
-              <div class="admin-member-actions">
-                <button type="button" class="secondary admin-mini-btn" data-user-action="msg" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Message</button>
-                <button type="button" class="secondary admin-mini-btn" data-user-action="kick" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Kick</button>
-                ${
-                  banned
-                    ? `<button type="button" class="admin-mini-btn admin-unban-btn" data-user-action="unban" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Unban</button>`
-                    : `<button type="button" class="admin-delete-btn admin-mini-btn" data-user-action="ban" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Ban</button>`
-                }
-              </div>
-            </div>`;
-          })
-          .join("");
-        const legacyHtml = legacyMembers
-          .map(
-            (m) => `<div class="admin-member-row">
-              <div class="admin-member-info">
-                <div class="admin-member-top">
-                  <strong>${escapeHtml(m.display_name)}</strong>
-                  <span class="pill pill-task">Guest</span>
-                </div>
-                <div class="meta" style="margin:2px 0 0;">Legacy name entry</div>
-              </div>
-            </div>`
-          )
-          .join("");
-        membersList.innerHTML = usersHtml + legacyHtml;
-      }
-    }
-
-    if (sentList) {
-      if (!messages.length) {
-        sentList.innerHTML = `<div class="meta" style="margin:0;">No messages sent yet.</div>`;
-      } else {
-        const userMap = new Map(users.map((u) => [u.id, u]));
-        sentList.innerHTML = messages
-          .map((m) => {
-            const target = m.target_user_id ? userMap.get(m.target_user_id) : null;
-            const targetLabel = m.target_user_id
-              ? target
-                ? `To: ${target.display_name}`
-                : "To: Member"
-              : "Broadcast (All)";
-            const when = formatShortTime(m.created_at);
-            return `<div class="admin-sent-row">
-              <div class="admin-sent-info">
-                <div class="admin-member-top">
-                  <strong>${escapeHtml(m.title)}</strong>
-                  <span class="pill ${m.target_user_id ? "pill-task" : "pill-ann"}">${escapeHtml(targetLabel)}</span>
-                </div>
-                <div class="meta" style="margin:3px 0 0;">${escapeHtml(m.body)}</div>
-                ${when ? `<div class="meta" style="margin:2px 0 0;font-size:11px;">${escapeHtml(when)}</div>` : ""}
-              </div>
-              <button type="button" class="admin-delete-btn admin-mini-btn" data-delete-msg-id="${escapeHtml(m.id)}">Delete</button>
-            </div>`;
-          })
-          .join("");
-      }
-    }
-  } else {
-    textEl.textContent = adminConfigured
-      ? "Enter the admin password to manage members, messages, updates, and quizzes."
-      : "Set ADMIN_PASSWORD in .env or Railway Variables to enable admin login.";
-  }
-}
-
-async function handleAdminSendMessage(event) {
-  event.preventDefault();
-  if (!isAdmin) return;
-  const targetEl = document.getElementById("admin-msg-target");
-  const titleEl = document.getElementById("admin-msg-title");
-  const bodyEl = document.getElementById("admin-msg-body");
-  const btn = document.getElementById("admin-send-msg-btn");
-  const target_user_id = (targetEl.value || "").trim();
-  const title = (titleEl.value || "").trim() || "Message from Admin";
-  const body = (bodyEl.value || "").trim();
-  if (!body) {
-    toast("Type a message first.", true);
-    return;
-  }
-  btn.disabled = true;
-  btn.textContent = "Sending...";
-  try {
-    const res = await fetch("/api/admin/messages", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ target_user_id, title, body }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      toast(data.error || "Failed to send message.", true);
-      return;
-    }
-    titleEl.value = "";
-    bodyEl.value = "";
-    const pushed = Number(data.push_sent || 0);
-    const total = Number(data.push_total || 0);
-    const errs = Array.isArray(data.push_errors) ? data.push_errors : [];
-    const label = target_user_id ? "Direct message sent" : "Broadcast sent";
-    if (errs.length && pushed === 0) {
-      toast(`${label} · push failed (${pushed}/${total}): ${errs[0]}`, true);
-    } else if (target_user_id && total === 0) {
-      toast(`${label} · no subscribed device for this user yet.`);
-    } else {
-      toast(`${label} · pushed to ${pushed}/${total} device${total === 1 ? "" : "s"}.`);
-    }
-    await fetchAdminStats();
-    await fetchUserMessages();
-    renderAdminUI();
-  } catch (_) {
-    toast("Unable to reach server.", true);
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Send Message";
-  }
-}
-
-async function handleAdminTestPush() {
-  if (!isAdmin) return;
-  const btn = document.getElementById("admin-test-push-btn");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "Sending Test...";
-  }
-  try {
-    const res = await fetch("/api/admin/push/test", { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      toast(data.error || "Test push failed.", true);
-      return;
-    }
-    const sent = Number(data.sent || 0);
-    const total = Number(data.total || 0);
-    const errs = Array.isArray(data.errors) ? data.errors : [];
-    if (total === 0) {
-      toast("No subscribed devices found. Tap Enable Push Alerts on your phone first.", true);
-    } else if (errs.length && sent === 0) {
-      toast(`Test push failed (${sent}/${total}): ${errs[0]}`, true);
-    } else {
-      toast(`Test push sent to ${sent}/${total} device${total === 1 ? "" : "s"}.`);
-    }
-  } catch (_) {
-    toast("Unable to reach server.", true);
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "Send Test Push Alert";
-    }
-  }
-}
-
 async function syncPushSubscriptionIfGranted() {
   if (
     !navigator.onLine ||
@@ -2522,205 +2401,71 @@ async function syncPushSubscriptionIfGranted() {
   } catch (_) {}
 }
 
-async function handleAdminDeleteMessage(msgId) {
-  if (!isAdmin || !msgId) return;
-  if (!confirm("Delete this sent message?")) return;
+const draftFields = ["quiz-title", "quiz-course", "q-kind", "q-prompt", "q-answer", "q-boolean",
+  "q-opt-0", "q-opt-1", "q-opt-2", "q-opt-3", "q-explanation", "paste-text"];
+
+function restoreLegacyQueue() {
+  const old = readJson(OUTBOX_KEY, null);
+  if (!ownerId || !old || !(old.attempts?.length || old.quizzes?.length)) return;
+  const button = document.getElementById("recover-queue");
+  button.classList.remove("hidden");
+  button.onclick = () => {
+    const count = old.attempts.length + old.quizzes.length;
+    if (!confirm(`This device has ${count} unsynced items from before account separation. Only continue if all of them belong to @${getCachedUser().username}. Sync them now?`)) return;
+    outbox.attempts.push(...old.attempts);
+    outbox.quizzes.push(...old.quizzes);
+    if (!saveLocal()) return;
+    localStorage.removeItem(OUTBOX_KEY);
+    button.classList.add("hidden");
+    syncNow(true);
+  };
+}
+
+function showQuestionFields() {
+  const kind = document.getElementById("q-kind").value;
+  document.getElementById("choice-fields").classList.toggle("hidden", kind !== "choice");
+  document.getElementById("short-fields").classList.toggle("hidden", kind !== "identification");
+  document.getElementById("boolean-fields").classList.toggle("hidden", kind !== "boolean");
+}
+
+function saveDraft() {
+  if (!ownerId) return false;
+  const fields = Object.fromEntries(draftFields.map(id => [id, document.getElementById(id).value]));
+  const correct = document.querySelector('input[name="q-correct"]:checked')?.value;
   try {
-    const res = await fetch(`/api/admin/messages/${encodeURIComponent(msgId)}`, { method: "DELETE" });
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      toast(data.error || "Delete failed.", true);
-      return;
-    }
-    toast("Message deleted.");
-    await fetchAdminStats();
-    await fetchUserMessages();
-    renderAdminUI();
+    localStorage.setItem(draftKey, JSON.stringify({ fields, correct, questions: draftQuestions }));
+    document.getElementById("open-create-quiz-btn").textContent = "Resume Draft";
+    return true;
   } catch (_) {
-    toast("Delete failed.", true);
+    toast("Draft could not be saved. Check device storage.", true);
+    return false;
   }
 }
 
-async function handleAdminUserAction(action, userId, name) {
-  if (!isAdmin || !userId) return;
-  if (action === "msg") {
-    const targetEl = document.getElementById("admin-msg-target");
-    const bodyEl = document.getElementById("admin-msg-body");
-    if (targetEl) targetEl.value = userId;
-    if (bodyEl) {
-      bodyEl.scrollIntoView({ behavior: "smooth", block: "center" });
-      bodyEl.focus();
+function pasteQuestions() {
+  const field = document.getElementById("paste-text");
+  const items = [];
+  for (const line of field.value.split("\n")) {
+    if (!line.trim()) continue;
+    const [prompt, answer, ...others] = line.split("|").map(v => v.trim());
+    if (!prompt || !answer || answer.length > 500 || others.some(v => !v) || others.length > 3) {
+      return toast("Use a prompt, answer and up to three alternatives on each line.", true);
     }
-    return;
-  }
-
-  let endpoint = "";
-  let payload = {};
-  let successMsg = "";
-  if (action === "kick") {
-    if (!confirm(`Kick ${name}? They will be logged out immediately and can log back in later.`)) return;
-    endpoint = `/api/admin/users/${encodeURIComponent(userId)}/kick`;
-    successMsg = `${name} was kicked.`;
-  } else if (action === "ban") {
-    const reason = prompt(`Ban ${name}? Optional reason (leave blank for none):`);
-    if (reason === null) return;
-    endpoint = `/api/admin/users/${encodeURIComponent(userId)}/ban`;
-    payload = { reason: reason.trim() };
-    successMsg = `${name} was banned.`;
-  } else if (action === "unban") {
-    if (!confirm(`Unban ${name}?`)) return;
-    endpoint = `/api/admin/users/${encodeURIComponent(userId)}/unban`;
-    successMsg = `${name} was unbanned.`;
-  } else {
-    return;
-  }
-
-  try {
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      toast(data.error || "Action failed.", true);
-      return;
-    }
-    toast(successMsg);
-    await fetchAdminStats();
-    renderAdminUI();
-  } catch (_) {
-    toast("Unable to reach server.", true);
-  }
-}
-
-async function fetchAdminStatus() {
-  if (!navigator.onLine) return;
-  try {
-    const res = await fetch("/api/admin/status");
-    if (!res.ok) return;
-    const data = await res.json();
-    adminConfigured = Boolean(data.configured);
-    isAdmin = Boolean(data.is_admin);
-    if (isAdmin) {
-      await fetchAdminStats();
-      fetchPresence();
+    if (others.length) {
+      const index = Math.floor(Math.random() * (others.length + 1));
+      others.splice(index, 0, answer);
+      items.push({ prompt, kind: "choice", options: others, correct_index: index });
+    } else if (/^(true|false)$/i.test(answer)) {
+      items.push({ prompt, kind: "boolean", options: ["True", "False"], correct_index: Number(/^false$/i.test(answer)) });
     } else {
-      onlineUsers = [];
+      items.push({ prompt, kind: "identification", answer, options: [] });
     }
-    renderAll();
-  } catch (_) {}
-}
-
-async function fetchAdminStats() {
-  try {
-    const res = await fetch("/api/admin/stats");
-    if (res.ok) adminStats = await res.json();
-  } catch (_) {}
-}
-
-async function handleAdminLogin(event) {
-  event.preventDefault();
-  if (!navigator.onLine) {
-    toast("You must be online to unlock admin mode.", true);
-    return;
   }
-  const input = document.getElementById("admin-password-input");
-  const password = (input.value || "").trim();
-  if (!password) {
-    toast("Enter the admin password.", true);
-    return;
-  }
-  try {
-    const res = await fetch("/api/admin/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      toast(data.error || "Admin login failed.", true);
-      return;
-    }
-    input.value = "";
-    isAdmin = true;
-    adminConfigured = true;
-    await fetchAdminStats();
-    fetchPresence();
-    renderAll();
-    toast("Admin mode unlocked.");
-  } catch (_) {
-    toast("Unable to reach server.", true);
-  }
-}
-
-async function handleAdminLogout() {
-  try {
-    await fetch("/api/admin/logout", { method: "POST" });
-  } catch (_) {}
-  isAdmin = false;
-  adminStats = null;
-  onlineUsers = [];
-  renderOnlineNow();
-  renderAll();
-  toast("Admin mode locked.");
-}
-
-async function handleAdminDelete(kind, id, extra = {}) {
-  if (!isAdmin || !id) return;
-  let endpoint = "";
-  let fetchOpts = { method: "DELETE" };
-  let confirmMsg = `Delete this ${kind}? This cannot be undone.`;
-  let successMsg = `${kind[0].toUpperCase()}${kind.slice(1)} deleted.`;
-
-  if (kind === "quiz-folder") {
-    confirmMsg = `Delete the entire "${id}" quiz folder and all its quizzes? This cannot be undone.`;
-    endpoint = "/api/admin/quiz-folders";
-    fetchOpts = {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ course_code: id }),
-    };
-    successMsg = `Folder "${id}" deleted.`;
-  } else if (kind === "quiz-module") {
-    const label = extra.label || extra.module || "module";
-    confirmMsg = `Delete "${label}" inside "${id}" and all its quizzes? This cannot be undone.`;
-    endpoint = "/api/admin/quiz-folders";
-    fetchOpts = {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ course_code: id, module_prefix: extra.module }),
-    };
-    successMsg = `${label} deleted.`;
-  } else {
-    endpoint =
-      kind === "task"
-        ? `/api/admin/tasks/${encodeURIComponent(id)}`
-        : kind === "module"
-        ? `/api/admin/modules/${encodeURIComponent(id)}`
-        : `/api/admin/quizzes/${encodeURIComponent(id)}`;
-  }
-
-  if (!confirm(confirmMsg)) return;
-  try {
-    const res = await fetch(endpoint, fetchOpts);
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      toast(data.error || "Delete failed.", true);
-      return;
-    }
-    if (kind === "quiz-folder" && quizFolderCourse === id) {
-      quizFolderCourse = null;
-      quizFolderModule = null;
-    } else if (kind === "quiz-module" && quizFolderModule === extra.module) {
-      quizFolderModule = null;
-    }
-    toast(successMsg);
-    await fetchAdminStats();
-    await syncNow(false);
-  } catch (_) {
-    toast("Delete failed. Check your connection.", true);
-  }
+  if (!items.length) return toast("Paste at least one question.", true);
+  draftQuestions.push(...items);
+  field.value = "";
+  saveDraft();
+  renderQuizzes();
 }
 
 function addDraftQuestion() {
@@ -2744,26 +2489,42 @@ function addDraftQuestion() {
     }
   });
 
-  if (compact.length < 2) {
+  const kind = document.getElementById("q-kind").value;
+  const answer = document.getElementById("q-answer").value.trim();
+  if (kind === "identification") {
+    if (!answer) return toast("Enter the correct answer.", true);
+    draftQuestions.push({ prompt, kind, answer, options: [], explanation });
+  } else if (kind === "boolean") {
+    draftQuestions.push({ prompt, kind, options: ["True", "False"],
+      correct_index: document.getElementById("q-boolean").selectedIndex, explanation });
+  } else if (compact.length < 2) {
     toast("Enter at least 2 answer options.", true);
     return;
-  }
-  if (correctIndex === -1) {
+  } else if (correctIndex === -1) {
     toast("The selected correct option is blank.", true);
     return;
+  } else {
+    draftQuestions.push({ prompt, kind, options: compact, correct_index: correctIndex, explanation });
   }
-
-  draftQuestions.push({ prompt, options: compact, correct_index: correctIndex, explanation });
+  document.getElementById("q-answer").value = "";
   ["q-prompt", "q-opt-0", "q-opt-1", "q-opt-2", "q-opt-3", "q-explanation"].forEach(
     (id) => (document.getElementById(id).value = "")
   );
   const firstRadio = document.querySelector('input[name="q-correct"][value="0"]');
   if (firstRadio) firstRadio.checked = true;
+  saveDraft();
   renderQuizzes();
   toast("Question added to draft.");
 }
 
 function saveQuizBuilder() {
+  if (document.getElementById("quiz-visibility").value === "draft") {
+    if (saveDraft()) { showTab("quizzes"); toast("Private draft saved on this device."); }
+    return;
+  }
+  if (document.getElementById("q-prompt").value.trim() || document.getElementById("paste-text").value.trim()) {
+    return toast("Add or clear the unfinished question before publishing.", true);
+  }
   const title = document.getElementById("quiz-title").value.trim();
   const course = document.getElementById("quiz-course").value.trim() || "SD-2B";
   if (!title) {
@@ -2785,15 +2546,22 @@ function saveQuizBuilder() {
   };
   cache.quizzes = [newQuiz, ...(cache.quizzes || [])];
   outbox.quizzes = [...(outbox.quizzes || []), newQuiz];
+  if (!saveLocal()) {
+    cache.quizzes.shift();
+    outbox.quizzes.pop();
+    return;
+  }
   draftQuestions = [];
+  localStorage.removeItem(draftKey);
+  document.getElementById("quiz-visibility").value = "draft";
+  document.getElementById("open-create-quiz-btn").textContent = "+ Create Quiz";
   document.getElementById("quiz-title").value = "";
   quizFolderCourse = course;
   quizFolderModule = null;
-  saveLocal();
   renderQuizzes();
   updateStatus();
   showTab("quizzes");
-  toast("Quiz saved to " + course + "!");
+  toast("Quiz queued for publication.");
   syncNow();
 }
 
@@ -2812,6 +2580,7 @@ function updateQuizProgress() {
 }
 
 function startQuiz(quizId) {
+  if (outbox.quizzes.some(q => q.id === quizId)) return toast("Sync this quiz before playing.", true);
   activeQuiz = (cache.quizzes || []).find((q) => q.id === quizId);
   if (!activeQuiz || !(activeQuiz.questions || []).length) return;
   soloState = {
@@ -2837,7 +2606,7 @@ function renderSoloQuestion() {
 
   const total = activeQuiz.questions.length;
   const q = activeQuiz.questions[soloState.index];
-  const letters = ["A", "B", "C", "D", "E", "F"];
+  const letters = ["1", "2", "3", "4", "5", "6"];
   const pct = Math.round(((soloState.index + (soloState.answered ? 1 : 0)) / total) * 100);
 
   const optsHtml = (q.options || [])
@@ -2858,7 +2627,7 @@ function renderSoloQuestion() {
   runner.innerHTML = `<div class="card-surface runner-card arcade-runner">
     <div class="card-top">
       <div class="card-actions-inline">
-        <span class="game-tag">STAGE ${soloState.index + 1}/${total}</span>
+        <span class="game-tag">QUESTION ${soloState.index + 1}/${total}</span>
         ${soloState.streak >= 2 ? `<span class="streak-pill">🔥 ${soloState.streak} STREAK</span>` : ""}
       </div>
       <button type="button" id="cancel-quiz-btn" class="secondary">Exit</button>
@@ -2868,7 +2637,9 @@ function renderSoloQuestion() {
       <div class="battery-fill" style="width:${pct}%"></div>
     </div>
     <h3 class="arcade-prompt">${escapeHtml(q.prompt)}</h3>
-    <div class="arcade-opts-grid">${optsHtml}</div>
+    ${q.kind === "identification"
+      ? (soloState.answered ? "" : shortAnswerForm("solo"))
+      : `<div class="arcade-opts-grid">${optsHtml}</div>`}
     ${
       soloState.answered
         ? `<div class="feedback-banner ${soloState.lastCorrect ? "fb-correct" : "fb-wrong"}">
@@ -2880,11 +2651,12 @@ function renderSoloQuestion() {
           </div>
           ${q.explanation ? `<div class="exp-box">${escapeHtml(q.explanation)}</div>` : ""}
           <button type="button" id="solo-next-btn" class="game-btn game-btn-peach full-btn" style="margin-top:12px;">
-            ${soloState.index + 1 >= total ? "🏆 Finish Stage" : "Next Question →"}
+            ${soloState.index + 1 >= total ? "🏆 Finish Quiz" : "Next Question →"}
           </button>`
         : ""
     }
   </div>`;
+  runner.querySelector("#solo-answer, #solo-next-btn, [data-solo-choice]:not(:disabled)")?.focus({ preventScroll: true });
 }
 
 async function answerSoloChoice(choiceIdx) {
@@ -2900,7 +2672,7 @@ async function answerSoloChoice(choiceIdx) {
     const res = await fetch(`/api/quizzes/${encodeURIComponent(activeQuiz.id)}/answer`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question_id: q.id, choice_index: choiceIdx }),
+      body: JSON.stringify({ question_id: q.id, ...(typeof choiceIdx === "string" ? { answer: choiceIdx } : { choice_index: choiceIdx }) }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -2909,6 +2681,7 @@ async function answerSoloChoice(choiceIdx) {
       return;
     }
     isCorrect = Boolean(data.is_correct);
+    if (q.kind === "identification") q.options = [data.answer];
     q.correct_index = data.correct_index;
     q.explanation = data.explanation || "";
   } catch (_) {
@@ -2959,6 +2732,7 @@ function finishSoloQuiz() {
     client_attempt_id: makeId(),
     quiz_id: activeQuiz.id,
     quiz_title: activeQuiz.title,
+    user_id: ownerId, username: getCachedUser()?.username,
     member_name: localStorage.getItem(NAME_KEY) || "Anonymous",
     score,
     total,
@@ -2996,7 +2770,7 @@ function finishSoloQuiz() {
     }
     ${review
       .map(({ q, chosenIdx, isCorrect }, i) => {
-        const chosenText = chosenIdx === null ? "No answer" : q.options[chosenIdx];
+        const chosenText = typeof chosenIdx === "string" ? chosenIdx : chosenIdx === null ? "No answer" : q.options[chosenIdx];
         const correctText = q.options[q.correct_index];
         return `<div class="review-item ${isCorrect ? "correct" : "wrong"}" style="--i:${i}">
           <div><strong>${i + 1}. ${escapeHtml(q.prompt)}</strong></div>
@@ -3077,6 +2851,7 @@ function submitQuiz() {
     client_attempt_id: makeId(),
     quiz_id: activeQuiz.id,
     quiz_title: activeQuiz.title,
+    user_id: ownerId, username: getCachedUser()?.username,
     member_name: localStorage.getItem(NAME_KEY) || "Anonymous",
     score,
     total,
@@ -3101,7 +2876,7 @@ function submitQuiz() {
     </div>
     ${review
       .map(({ q, chosenIdx, isCorrect }, i) => {
-        const chosenText = chosenIdx === null ? "No answer" : q.options[chosenIdx];
+        const chosenText = typeof chosenIdx === "string" ? chosenIdx : chosenIdx === null ? "No answer" : q.options[chosenIdx];
         const correctText = q.options[q.correct_index];
         return `<div class="review-item ${isCorrect ? "correct" : "wrong"}" style="--i:${i}">
           <div><strong>${i + 1}. ${escapeHtml(q.prompt)}</strong></div>
@@ -3154,7 +2929,7 @@ async function persistMemberName(name) {
 async function saveName() {
   const name = document.getElementById("member-name-input").value.trim();
   if (name.length < 2) {
-    toast("Please enter your real name (at least 2 characters).", true);
+    toast("Please enter a display name (at least 2 characters).", true);
     return;
   }
   await persistMemberName(name);
@@ -3190,13 +2965,15 @@ function setCachedUser(user) {
     localStorage.removeItem(USER_KEY);
     return;
   }
-  localStorage.setItem(USER_KEY, JSON.stringify(user));
+  const { id, username, display_name } = user;
+  localStorage.setItem(USER_KEY, JSON.stringify({ id, username, display_name }));
   localStorage.setItem(NAME_KEY, user.display_name);
   localStorage.setItem(MEMBER_ID_KEY, user.id);
 }
 
 function setAuthMode(mode) {
   const isRegister = mode === "register";
+  document.getElementById("auth-reset-form").classList.toggle("hidden", mode !== "reset");
   const loginTab = document.getElementById("auth-tab-login");
   const regTab = document.getElementById("auth-tab-register");
   const loginForm = document.getElementById("auth-login-form");
@@ -3209,7 +2986,7 @@ function setAuthMode(mode) {
   loginTab.setAttribute("aria-selected", String(!isRegister));
   regTab.classList.toggle("active", isRegister);
   regTab.setAttribute("aria-selected", String(isRegister));
-  loginForm.classList.toggle("hidden", isRegister);
+  loginForm.classList.toggle("hidden", mode !== "login");
   regForm.classList.toggle("hidden", !isRegister);
   if (loginErr) loginErr.classList.add("hidden");
   if (regErr) regErr.classList.add("hidden");
@@ -3226,18 +3003,6 @@ function showAuthGate(mode = "login") {
   if (input) setTimeout(() => input.focus(), 80);
 }
 
-function hideAuthGate(welcomeMsg = "") {
-  const gate = document.getElementById("name-gate");
-  if (!gate) return;
-  gate.classList.add("leaving");
-  setTimeout(() => {
-    gate.classList.add("hidden");
-    gate.classList.remove("leaving");
-    setAppLocked(false);
-    if (welcomeMsg) toast(welcomeMsg);
-  }, 190);
-}
-
 async function checkNameGate() {
   const cachedUser = getCachedUser();
   if (cachedUser) {
@@ -3250,11 +3015,20 @@ async function checkNameGate() {
 
   if (!navigator.onLine) return;
   try {
+    const pending = localStorage.getItem("sd2b_logout_pending");
+    if (pending) {
+      const res = await logoutRequest(pending);
+      if (!res.ok) return;
+      localStorage.removeItem("sd2b_logout_pending");
+    }
     const res = await fetch("/api/auth/me");
     if (!res.ok) return;
     const data = await res.json();
     if (data.authenticated && data.user) {
       setCachedUser(data.user);
+      if (ownerId !== data.user.id) return location.reload();
+      if (data.user.role === "admin" && !isAdmin) loadManagement().catch(() => clearManagement());
+      if (data.user.role !== "admin" && isAdmin) clearManagement();
       const gate = document.getElementById("name-gate");
       if (gate) gate.classList.add("hidden");
       setAppLocked(false);
@@ -3263,11 +3037,11 @@ async function checkNameGate() {
       showAuthGate("login");
     } else {
       // Session expired on server; clear cached user so user can sign back in
+      clearManagement();
       setCachedUser(null);
       localStorage.removeItem(NAME_KEY);
       localStorage.removeItem(MEMBER_ID_KEY);
-      renderAll();
-      showAuthGate("login");
+      location.reload();
     }
   } catch (_) {}
 }
@@ -3309,13 +3083,9 @@ async function handleAuthLogin(event) {
       return;
     }
     passInput.value = "";
+    localStorage.removeItem("sd2b_logout_pending");
     setCachedUser(data.user);
-    renderAll();
-    hideAuthGate(`Welcome back, ${data.user.display_name}!`);
-    sendPresenceHeartbeat();
-    fetchUserMessages();
-    syncPushSubscriptionIfGranted();
-    fetchLeaderboard(leaderboardQuizFilter);
+    location.reload();
   } catch (_) {
     errorEl.textContent = "Unable to reach server.";
     errorEl.classList.remove("hidden");
@@ -3340,7 +3110,7 @@ async function handleAuthRegister(event) {
   const confirm = confirmInput.value || "";
 
   if (display_name.length < 2) {
-    errorEl.textContent = "Please enter your real name (at least 2 characters).";
+    errorEl.textContent = "Please enter a display name (at least 2 characters).";
     errorEl.classList.remove("hidden");
     nameInput.focus();
     return;
@@ -3376,7 +3146,7 @@ async function handleAuthRegister(event) {
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ display_name, username, password }),
+      body: JSON.stringify({ display_name, username, password, invite_code: document.getElementById("reg-invite").value }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.user) {
@@ -3386,13 +3156,9 @@ async function handleAuthRegister(event) {
     }
     passInput.value = "";
     confirmInput.value = "";
+    localStorage.removeItem("sd2b_logout_pending");
     setCachedUser(data.user);
-    renderAll();
-    hideAuthGate(`Welcome, ${data.user.display_name}!`);
-    sendPresenceHeartbeat();
-    fetchUserMessages();
-    syncPushSubscriptionIfGranted();
-    fetchLeaderboard(leaderboardQuizFilter);
+    location.reload();
   } catch (_) {
     errorEl.textContent = "Unable to reach server.";
     errorEl.classList.remove("hidden");
@@ -3402,16 +3168,31 @@ async function handleAuthRegister(event) {
   }
 }
 
+function logoutRequest(endpoint) {
+  return fetch("/api/auth/logout", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ endpoint }),
+  });
+}
+
 async function handleAuthLogout() {
+  clearManagement();
+  let endpoint = "";
   try {
-    await fetch("/api/auth/logout", { method: "POST" });
+    const reg = await navigator.serviceWorker?.getRegistration();
+    const sub = await reg?.pushManager?.getSubscription();
+    endpoint = sub?.endpoint || "";
   } catch (_) {}
+  try {
+    const res = await logoutRequest(endpoint);
+    if (!res.ok) throw new Error();
+  } catch (_) {
+    localStorage.setItem("sd2b_logout_pending", endpoint || "1");
+  }
   setCachedUser(null);
   localStorage.removeItem(NAME_KEY);
   localStorage.removeItem(MEMBER_ID_KEY);
-  renderAll();
-  showAuthGate("login");
-  toast("Logged out.");
+  location.reload();
 }
 
 function applyTheme(theme) {
@@ -3437,7 +3218,71 @@ function toggleTheme() {
   applyTheme(current === "dark" ? "light" : "dark");
 }
 
+function quizShortcut(e) {
+  if (e.repeat || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
+      e.target.closest("input, select, textarea, [contenteditable=true]")) return;
+  if (e.target.closest("#fc-flip-area") && ["Enter", " "].includes(e.key)) {
+    e.preventDefault();
+    e.target.closest("#fc-flip-area").click();
+    document.getElementById("fc-flip-area")?.focus();
+    return;
+  }
+  if ((!soloState && !arenaRoom) || flashcardState || document.body.classList.contains("gate-locked")) return;
+  const mode = arenaRoom ? "arena" : "solo";
+  let button;
+  if (/^[1-4]$/.test(e.key)) {
+    button = document.querySelector(`[data-${mode}-choice="${Number(e.key) - 1}"]:not(:disabled)`);
+  } else if (e.key === "Enter") {
+    if (e.target.closest("button")) return;
+    button = document.getElementById(mode + "-next-btn");
+  }
+  if (button) {
+    e.preventDefault();
+    button.click();
+  }
+}
+
 function bindEvents() {
+  document.addEventListener("keydown", quizShortcut);
+  document.getElementById("modules-list").addEventListener("click", e => {
+    const button = e.target.closest("[data-cache-file]");
+    if (button) toggleModule(button.dataset.cacheFile);
+  });
+  document.addEventListener("submit", e => {
+    if (!e.target.matches(".short-answer")) return;
+    e.preventDefault();
+    const answer = e.target.elements.answer.value.trim();
+    if (!answer) return;
+    if (e.target.dataset.mode === "arena") arenaSubmitAnswer(answer);
+    else answerSoloChoice(answer);
+  });
+  restoreLegacyQueue();
+  if (savedDraft.fields) {
+    draftFields.forEach(id => { document.getElementById(id).value = savedDraft.fields[id] || ""; });
+    const radio = document.querySelectorAll('input[name="q-correct"]')[Number(savedDraft.correct)];
+    if (radio) radio.checked = true;
+    document.getElementById("open-create-quiz-btn").textContent = "Resume Draft";
+  }
+  showQuestionFields();
+  document.getElementById("q-kind").addEventListener("change", showQuestionFields);
+  document.getElementById("tab-quiz-create").addEventListener("input", saveDraft);
+  document.getElementById("paste-add").addEventListener("click", pasteQuestions);
+  document.getElementById("auth-reset-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const error = document.getElementById("reset-error");
+    try {
+      const res = await fetch("/api/auth/reset", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      if (!res.ok) { error.textContent = (await res.json()).error; return; }
+      form.reset();
+      error.textContent = "";
+      showAuthGate();
+      toast("Password updated. Sign in with your new password.");
+    } catch (_) { error.textContent = "Connect to reset your password."; }
+  });
   document.querySelectorAll("[data-auth-mode]").forEach((btn) => {
     btn.addEventListener("click", () => setAuthMode(btn.dataset.authMode));
   });
@@ -3551,43 +3396,14 @@ function bindEvents() {
   document.getElementById("enable-push-btn").addEventListener("click", enablePush);
   document.getElementById("install-app-btn").addEventListener("click", triggerInstall);
   document.getElementById("profile-install-btn").addEventListener("click", triggerInstall);
-  document.getElementById("admin-login-form").addEventListener("submit", handleAdminLogin);
-  document.getElementById("admin-logout-btn").addEventListener("click", handleAdminLogout);
-  document.getElementById("admin-message-form").addEventListener("submit", handleAdminSendMessage);
-  const testPushBtn = document.getElementById("admin-test-push-btn");
-  if (testPushBtn) testPushBtn.addEventListener("click", handleAdminTestPush);
-
-  const dropzone = document.getElementById("admin-json-dropzone");
-  const jsonFileInput = document.getElementById("admin-json-file");
-  if (dropzone && jsonFileInput) {
-    dropzone.addEventListener("click", () => jsonFileInput.click());
-    dropzone.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        jsonFileInput.click();
-      }
-    });
-    jsonFileInput.addEventListener("change", () => {
-      if (jsonFileInput.files && jsonFileInput.files[0]) {
-        importQuizJsonFile(jsonFileInput.files[0]);
-        jsonFileInput.value = "";
-      }
-    });
-    dropzone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      dropzone.classList.add("is-dragover");
-    });
-    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("is-dragover"));
-    dropzone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dropzone.classList.remove("is-dragover");
-      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (file) importQuizJsonFile(file);
-    });
-  }
-
   document.addEventListener("click", (e) => {
     if (e.target.closest("#banner-sync-now-btn")) syncNow(true);
+  });
+  document.getElementById("arena-activity").addEventListener("click", (e) => {
+    const room = e.target.closest("[data-lobby]");
+    if (!room) return;
+    document.getElementById("arena-join-code").value = room.dataset.lobby;
+    joinArenaRoom();
   });
   document.getElementById("arena-create-btn").addEventListener("click", () => createArenaRoom());
   document.getElementById("arena-join-btn").addEventListener("click", joinArenaRoom);
@@ -3625,34 +3441,6 @@ function bindEvents() {
   });
 
   document.addEventListener("click", (e) => {
-    const delBtn = e.target.closest(".admin-delete-btn");
-    if (delBtn && delBtn.dataset.adminDelete) {
-      e.stopPropagation();
-      handleAdminDelete(delBtn.dataset.adminDelete, delBtn.dataset.id, {
-        module: delBtn.dataset.module,
-        label: delBtn.dataset.label,
-      });
-      return;
-    }
-
-    const userActionBtn = e.target.closest("[data-user-action]");
-    if (userActionBtn) {
-      e.stopPropagation();
-      handleAdminUserAction(
-        userActionBtn.dataset.userAction,
-        userActionBtn.dataset.userId,
-        userActionBtn.dataset.userName
-      );
-      return;
-    }
-
-    const delMsgBtn = e.target.closest("[data-delete-msg-id]");
-    if (delMsgBtn) {
-      e.stopPropagation();
-      handleAdminDeleteMessage(delMsgBtn.dataset.deleteMsgId);
-      return;
-    }
-
     const dismissMsgBtn = e.target.closest("[data-dismiss-msg]");
     if (dismissMsgBtn) {
       dismissAdminMessage(dismissMsgBtn.dataset.dismissMsg);
@@ -3776,6 +3564,7 @@ function bindEvents() {
     const btn = e.target.closest(".remove-draft-btn");
     if (btn) {
       draftQuestions.splice(Number(btn.dataset.idx), 1);
+      saveDraft();
       renderQuizzes();
     }
   });
@@ -3794,8 +3583,11 @@ function bindEvents() {
     if (choiceBtn) answerSoloChoice(Number(choiceBtn.dataset.soloChoice));
   });
 
-  window.addEventListener("online", () => syncNow(false));
-  window.addEventListener("offline", updateStatus);
+  window.addEventListener("online", async () => { await checkNameGate(); syncNow(false); });
+  window.addEventListener("storage", (e) => {
+    if (e.key === USER_KEY && ownerId !== (getCachedUser()?.id || "")) location.reload();
+  });
+  window.addEventListener("offline", () => { clearManagement(); renderAll(); });
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
@@ -3817,7 +3609,7 @@ bindEvents();
 checkNameGate();
 refreshCachedModuleSet().then(() => {
   renderAll();
-  fetchAdminStatus();
+  if (!ownerId) return;
   fetchUserMessages();
   fetchCompletedTasks();
   syncPushSubscriptionIfGranted();
