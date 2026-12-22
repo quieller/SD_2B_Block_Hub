@@ -87,6 +87,7 @@ const lectureBuilder = (() => {
 
   async function recognize(file) {
     if (!file || scan) return;
+    closePhoto();
     const job = {};
     scan = job;
     message.textContent = "Reading photo on this device…";
@@ -117,20 +118,106 @@ const lectureBuilder = (() => {
       });
       if (scan !== job) return worker.terminate();
       job.worker = worker;
-      const { data } = await worker.recognize(canvas);
+      const { data } = await worker.recognize(canvas, {}, { text: true, tsv: true });
       if (scan !== job) return;
       const text = data.text.trim().replace(/(\p{L})-\n(?=\p{Ll})/gu, "$1")
         .replace(/([^\n.!?:;])\n(?=\p{Ll})/gu, "$1 ");
       if (!text) return endScan("No text found. Try a closer photo in good light or type your notes.");
-      updateNotes([notes.value.trimEnd(), text].filter(Boolean).join("\n"));
-      notes.scrollTop = notes.scrollHeight;
-      endScan("Text added. Review the last scan below.");
+      showSelection(canvas, data.tsv || "", text);
+      canvas = null; // The preview now owns the image.
     } catch (_) {
       if (scan === job) endScan(!canvas ? "Choose a photo your browser can open, such as JPEG or PNG."
         : "Scan unavailable. Reconnect to prepare the scanner or paste text below.");
     } finally {
       if (canvas) canvas.width = canvas.height = 0;
     }
+  }
+
+  const photo = el("scan-image");
+  const result = el("scan-result");
+  function closePhoto() {
+    photo.replaceChildren();
+    photo.classList.remove("zoom");
+    photo.onpointerdown = photo.onpointermove = photo.onclick = null;
+    el("scan-all").onclick = el("scan-none").onclick = null;
+    result.value = "";
+    el("scan-selection").classList.add("hidden");
+    message.textContent = "";
+  }
+
+  function showSelection(canvas, tsv, text) {
+    closePhoto();
+    photo.append(canvas);
+    const words = [];
+    // Tesseract level 5 rows contain word rectangles in the original canvas coordinates.
+    for (const row of tsv.split(/\r?\n/)) {
+      const fields = row.split("\t");
+      if (fields[0] !== "5" || !fields[11]?.trim()) continue;
+      const [x, y, w, h] = fields.slice(6, 10).map(Number);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.index = words.length;
+      button.setAttribute("aria-label", fields[11]);
+      button.style.left = x / canvas.width * 100 + "%";
+      button.style.top = Math.max(0, y - h * 0.12) / canvas.height * 100 + "%";
+      button.style.width = w / canvas.width * 100 + "%";
+      button.style.height = h * 1.24 / canvas.height * 100 + "%";
+      photo.append(button);
+      words.push({ button, line: fields.slice(1, 5).join("-"), text: fields[11], selected: false });
+    }
+    function refresh() {
+      let value = "", previous;
+      for (const word of words) {
+        word.button.setAttribute("aria-pressed", String(word.selected));
+        if (!word.selected) continue;
+        if (value) value += previous === word.line ? " " : "\n";
+        value += word.text;
+        previous = word.line;
+      }
+      result.value = value;
+    }
+    function selectAll(selected) {
+      words.forEach(word => { word.selected = selected; });
+      refresh();
+      if (selected) result.value = text;
+    }
+    el("scan-all").onclick = () => selectAll(true);
+    el("scan-none").onclick = () => selectAll(false);
+    let drag;
+    photo.onpointerdown = event => {
+      if (!event.isPrimary || event.button !== 0 || !event.target.matches("button")) return;
+      const start = Number(event.target.dataset.index);
+      photo.setPointerCapture(event.pointerId);
+      drag = { start, end: start, before: words.map(w => w.selected) };
+      words[start].selected = !words[start].selected;
+      refresh();
+    };
+    photo.onpointermove = event => {
+      if (!drag || !photo.hasPointerCapture(event.pointerId)) return;
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      if (!target || !photo.contains(target) || !target.matches("button")) return;
+      const end = Number(target.dataset.index);
+      if (end === drag.end) return;
+      drag.end = end;
+      const { start, before } = drag;
+      words.forEach((word, i) => {
+        word.selected = i >= Math.min(start, end) && i <= Math.max(start, end)
+          ? !before[start] : before[i];
+      });
+      refresh();
+    };
+    photo.onclick = event => {
+      if (event.detail || !event.target.matches("button")) return;
+      const word = words[Number(event.target.dataset.index)];
+      word.selected = !word.selected;
+      refresh();
+    };
+    el("scan-zoom").textContent = "Zoom in";
+    el("scan-selection").classList.remove("hidden");
+    selectAll(!words.length);
+    endScan(words.length ? "Tap words or drag across a passage. Tap again to deselect. Scroll from the margins."
+      : "Word positions unavailable. Edit the recognized text below.");
+    el("scan-view").scrollTo(0, 0);
   }
 
   function resetReview() {
@@ -304,6 +391,28 @@ const lectureBuilder = (() => {
   }
 
   function init() {
+    el("scan-close").onclick = closePhoto;
+    el("scan-zoom").onclick = event => {
+      event.currentTarget.textContent = photo.classList.toggle("zoom") ? "Fit photo" : "Zoom in";
+    };
+    el("scan-copy").onclick = async () => {
+      if (!result.value.trim()) return toast("Select text first.");
+      try {
+        await navigator.clipboard.writeText(result.value);
+        toast("Selected text copied.");
+      } catch (_) {
+        result.focus();
+        result.select();
+        toast("Use your device’s Copy command.");
+      }
+    };
+    el("scan-add").onclick = () => {
+      if (!result.value.trim()) return toast("Select text first.");
+      updateNotes([notes.value.trimEnd(), result.value.trim()].filter(Boolean).join("\n"));
+      closePhoto();
+      notes.scrollTop = notes.scrollHeight;
+      message.textContent = "Selected text added to your notes.";
+    };
     el("share-lecture").ontoggle = event => {
       if (!event.target.open) return;
       el("note-title").value ||= el("quiz-title").value;
@@ -341,6 +450,7 @@ const lectureBuilder = (() => {
   }
 
   function clear() {
+    closePhoto();
     el("share-lecture").open = false;
     for (const id of ["note-title", "note-course", "note-term"]) el(id).value = "";
     resetReview();

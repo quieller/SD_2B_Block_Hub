@@ -3379,3 +3379,25 @@ body.modal-open {
     height: 18px;
   }
 }
+#scan-view { overflow: auto; max-height: 50vh; border-radius: 10px; margin: 10px 0; }
+#scan-image { position: relative; user-select: none; -webkit-user-select: none; }
+#scan-image.zoom { width: 240%; }
+#scan-image canvas { display: block; width: 100%; }
+#scan-image button {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  min-width: 0;
+  border: 0;
+  border-radius: 2px;
+  background: rgb(22 116 238 / 10%);
+  box-shadow: inset 0 -1px #3683cc;
+  touch-action: none;
+  transform: none;
+}
+#scan-image button[aria-pressed="true"] {
+  background: rgb(29 121 255 / 36%);
+  box-shadow: 0 0 0 1px #196dcc;
+}
+#scan-result { margin-bottom: 10px; }

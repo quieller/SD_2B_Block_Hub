@@ -342,7 +342,7 @@
                   <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
                   <span>Scan lecture notes<small id="scanner-status">Camera, photo or text</small></span>
                 </summary>
-                <p class="meta">Use a clear photo of printed English text or a slide. Photos stay on this device. Each scan adds to your notes.</p>
+                <p class="meta">Use a clear photo of printed English text or a slide. Choose what to keep after scanning. Photos stay on this device.</p>
                 <div class="lecture-actions">
                   <button type="button" id="take-photo">
                     <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -357,6 +357,23 @@
                 </div>
                 <div id="scan-message" role="status" class="meta"></div>
                 <button type="button" class="secondary hidden" id="cancel-scan">Cancel scan</button>
+                <section id="scan-selection" class="hidden" aria-label="Select scanned text">
+                  <div class="lecture-actions">
+                    <button type="button" class="secondary" id="scan-all">Select all</button>
+                    <button type="button" class="secondary" id="scan-none">Clear selection</button>
+                  </div>
+                  <div id="scan-view"><div id="scan-image"></div></div>
+                  <div class="card-actions-inline">
+                    <button type="button" class="secondary" id="scan-zoom">Zoom in</button>
+                    <button type="button" class="secondary" id="scan-close">Close photo</button>
+                  </div>
+                  <label for="scan-result" class="field-label">Selected text</label>
+                  <textarea id="scan-result" rows="3" placeholder="Select words on the photo"></textarea>
+                  <div class="lecture-actions">
+                    <button type="button" class="secondary" id="scan-copy">Copy text</button>
+                    <button type="button" id="scan-add">Add to notes</button>
+                  </div>
+                </section>
                 <label for="lecture-text" class="field-label">Lecture text</label>
                 <textarea id="lecture-text" rows="6" placeholder="Scan a photo or paste notes here. Use one line per question."></textarea>
                 <details id="share-lecture">

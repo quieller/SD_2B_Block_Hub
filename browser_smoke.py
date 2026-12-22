@@ -31,6 +31,17 @@ def check_offline_lecture(page, context):
     page.set_input_files("#lecture-camera", dict(name="slide.png", mimeType="image/png",
                                                 buffer=base64.b64decode(slide)))
     page.wait_for_selector("#take-photo:enabled", timeout=35000)
+    page.click('#scan-image button[aria-label="database"]')
+    assert page.input_value("#scan-result") == "database"
+    page.evaluate("navigator.clipboard.writeText = async value => { window.copiedText = value; }")
+    page.click("#scan-copy")
+    assert page.evaluate("window.copiedText") == "database"
+    assert page.input_value("#lecture-text") == ""
+    page.click("#scan-none")
+    page.drag_and_drop('#scan-image button[aria-label="primary"]', '#scan-image button[aria-label="key"]')
+    assert page.input_value("#scan-result") == "primary key"
+    page.click("#scan-all")
+    page.click("#scan-add")
     notes = page.input_value("#lecture-text")
     assert "database" in notes and "primary key" in notes, (notes, page.inner_text("#scan-message"))
     page.fill("#lecture-text", " ".join(notes.splitlines()))

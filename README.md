@@ -16,7 +16,7 @@ Offline-first Progressive Web App (PWA) for SD - 2B class updates, weekly schedu
 ## Make a quiz from a lecture offline
 
 1. Sign in online on the device you plan to use. Open **Quizzes** and tap the camera beside **Create Quiz**. Wait for **Ready offline**. The app saves about 7 MB of English text recognition files over HTTPS or localhost. If the browser clears site storage, reconnect to download them again.
-2. Choose **Camera** for a new photo or **Photo** for a saved image. You can also paste text. Use clear, upright printed text or slides. Handwriting, glare and angled shots can produce errors. Each scan appends text.
+2. Choose **Camera** for a new photo or **Photo** for a saved image. Use clear, upright printed text or slides. Tap words, drag across a passage or choose **Select all**. Check the selected text, then use **Copy text** for the clipboard or **Add to notes** to append it to the draft. Closing the photo discards unadded selections.
 3. Correct the text and put one question on each line. **Split sentences** helps with long paragraphs. **Choose blanks** suggests terms locally. Tap another word to change an answer or tap a highlighted word to skip the line. To select a phrase, pick its first word, enable **Extend selection into a phrase**, then tap its last word.
 4. Add the questions to your draft and select **Practice draft offline**. You can return through **Resume Draft**. Practice has no leaderboard score or synced attempt.
 
