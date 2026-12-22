@@ -348,6 +348,7 @@ let presenceTimer = null;
 
 const arcadeAudio = (() => {
   const key = "sd2b_arcade_sounds";
+  const masterGain = 1.3;
   let enabled = readJson(key, true);
   let context = null;
   const cues = {
@@ -387,7 +388,7 @@ const arcadeAudio = (() => {
         tone.type = wave;
         tone.frequency.value = frequency;
         volume.gain.setValueAtTime(0, start);
-        volume.gain.linearRampToValueAtTime(peak, start + 0.008);
+        volume.gain.linearRampToValueAtTime(peak * masterGain, start + 0.008);
         volume.gain.exponentialRampToValueAtTime(0.0001, start + duration);
         tone.connect(volume);
         volume.connect(ctx.destination);
