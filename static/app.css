@@ -3195,14 +3195,14 @@ body.modal-open {
 }
 .arena-activity strong, .paste-questions label { display: block; margin-top: 6px; }
 .arena-activity button { margin-right: 6px; }
-.paste-questions {
+.paste-questions, .lecture-builder {
   margin-top: 16px;
   padding: 12px 14px;
   background: var(--surface-subtle);
   border: 2px solid var(--border);
   border-radius: 14px;
 }
-.paste-questions summary {
+.paste-questions summary, .lecture-builder summary {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -3211,8 +3211,8 @@ body.modal-open {
   font-weight: 800;
   color: var(--blue-fg);
 }
-.paste-questions summary::-webkit-details-marker { display: none; }
-.paste-questions summary::after {
+.paste-questions summary::-webkit-details-marker, .lecture-builder summary::-webkit-details-marker { display: none; }
+.paste-questions summary::after, .lecture-builder summary::after {
   content: "";
   width: 7px;
   height: 7px;
@@ -3221,7 +3221,53 @@ body.modal-open {
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
-.paste-questions[open] summary::after { transform: rotate(225deg); }
+.paste-questions[open] summary::after, .lecture-builder[open] summary::after { transform: rotate(225deg); }
+.lecture-builder { background: var(--blue-bg); border-color: var(--blue-border); scroll-margin-top: 95px; }
+.lecture-builder summary { gap: 10px; }
+.lecture-builder summary span { flex: 1; }
+.lecture-builder small { display: block; margin-top: 3px; font-weight: 600; font-size: 12px; }
+.lecture-builder .meta { line-height: 1.55; color: var(--fg-secondary); margin: 10px 0; }
+.lecture-builder textarea { background: var(--surface); font-size: 16px; line-height: 1.55; }
+.lecture-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 105px), 1fr)); gap: 8px; }
+.lecture-actions button, #add-blanks {
+  min-height: 44px;
+  margin-top: 0;
+  padding-inline: 6px;
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: normal;
+}
+#blank-review { margin-top: 18px; scroll-margin-top: 90px; }
+#blank-review h3 { font-size: 16px; margin: 0; }
+.phrase-mode { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
+.phrase-mode input { width: 18px; height: 18px; flex-shrink: 0; }
+#blank-lines { max-height: 50vh; overflow-y: auto; margin: 12px 0; border-radius: 12px; }
+.blank-line { background: var(--surface); border-radius: 12px; padding: 10px; overflow-wrap: anywhere; }
+.blank-line + .blank-line { margin-top: 8px; }
+.blank-line button {
+  display: inline;
+  padding: 6px 3px;
+  max-width: 100%;
+  min-height: 0;
+  margin: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  background: transparent;
+  color: var(--fg);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 2.3;
+  border-radius: 6px;
+  border: none;
+}
+.blank-line button[aria-pressed="true"] {
+  color: var(--green-fg);
+  background: var(--green-bg);
+  box-shadow: inset 0 -2px var(--green-fg);
+}
+.blank-line .meta { color: var(--blue-fg); margin: 5px 0 0; }
+.draft-item > span { min-width: 0; overflow-wrap: anywhere; }
+#draft-list { scroll-margin-top: 95px; }
 .paste-questions label { line-height: 1.55; }
 .paste-questions textarea { margin-block: 10px; background: var(--surface); }
 .module-group > h3 { margin: 14px 0 8px; font-size: 15px; }

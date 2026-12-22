@@ -1,4 +1,5 @@
 """Optional browser checks. Requires Playwright and Chromium, uses a temporary database."""
+import base64
 import logging
 import os
 import tempfile
@@ -7,6 +8,67 @@ from unittest.mock import patch
 
 from playwright.sync_api import sync_playwright
 from werkzeug.serving import make_server
+
+
+def check_offline_lecture(page, context):
+    page.locator("#scanner-status", has_text="Ready offline").wait_for(state="attached", timeout=30000)
+    context.set_offline(True)
+    page.reload()
+    page.click('[data-tab="quizzes"]:visible')
+    page.click("#open-lecture-btn")
+    assert page.get_attribute("#lecture-camera", "capture") == "environment"
+    # Exercise the real, cold OCR worker on a reproducible slide with the network off.
+    slide = page.evaluate("""() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1250; canvas.height = 250;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "white"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "black"; ctx.font = "44px Arial";
+        ctx.fillText("A database stores information.", 50, 90);
+        ctx.fillText("A primary key identifies a record.", 50, 170);
+        return canvas.toDataURL().split(",")[1];
+    }""")
+    page.set_input_files("#lecture-camera", dict(name="slide.png", mimeType="image/png",
+                                                buffer=base64.b64decode(slide)))
+    page.wait_for_selector("#take-photo:enabled", timeout=35000)
+    notes = page.input_value("#lecture-text")
+    assert "database" in notes and "primary key" in notes, (notes, page.inner_text("#scan-message"))
+    page.fill("#lecture-text", " ".join(notes.splitlines()))
+    page.click("#split-notes")
+    page.click("#choose-blanks")
+    assert page.locator(".blank-line").count() == 2
+    assert page.locator('.blank-line [aria-pressed=true]').all_text_contents() == ["database", "primary", "key"]
+    for width in [320, 390, 1280]:
+        page.set_viewport_size(dict(width=width, height=840))
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+    page.get_by_role("button", name="information", exact=True).click()
+    page.get_by_role("button", name="database", exact=True).click()
+    page.get_by_role("button", name="key", exact=True).click()
+    page.get_by_role("button", name="primary", exact=True).click()
+    page.check("#phrase-mode")
+    page.get_by_role("button", name="key", exact=True).click()
+    page.click("#add-blanks")
+    assert page.evaluate("draftQuestions.map(q => q.answer)") == ["database", "primary key"]
+    page.reload()
+    page.click('[data-tab="quizzes"]:visible')
+    page.click("#open-create-quiz-btn")
+    assert "database" in page.input_value("#lecture-text")
+    before = page.evaluate("[cache.attempts.length, outbox.attempts.length, outbox.quizzes.length]")
+    page.click("#practice-draft")
+    for answer in ["DATABASE", "primary   key"]:
+        page.fill("#solo-answer", answer)
+        page.keyboard.press("Enter")
+        page.wait_for_selector(".fb-correct")
+        page.click("#solo-next-btn")
+    page.wait_for_selector("#practice-again")
+    assert page.evaluate("[cache.attempts.length, outbox.attempts.length, outbox.quizzes.length]") == before
+    page.click("#cancel-quiz-btn")
+    page.fill("#lecture-text", "")
+    for _ in range(2):
+        page.locator(".remove-draft-btn").first.click()
+    page.click("#back-from-create-btn")
+    context.set_offline(False)
+    print("Offline lecture scan, blank selection, draft recovery and private practice passed")
 
 
 def check(browser, url, app):
@@ -56,6 +118,7 @@ def check(browser, url, app):
     page.click("[data-cache-file]")
     page.wait_for_selector('[data-cache-file][aria-pressed=true]')
     print("Offline module toggle passed")
+    check_offline_lecture(page, context)
     page.click('[data-tab="quizzes"]:visible')
     page.click("#open-create-quiz-btn")
     page.fill("#quiz-title", "Browser Quiz")

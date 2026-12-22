@@ -295,7 +295,12 @@
                 <h2 class="section-title">Quizzes</h2>
                 <span id="quizzes-count" class="meta count-label"></span>
               </div>
-              <button type="button" id="open-create-quiz-btn" class="game-btn game-btn-maroon create-quiz-cta">+ Create Quiz</button>
+              <div class="card-actions-inline">
+                <button type="button" id="open-lecture-btn" class="icon-btn" aria-label="Scan lecture notes" title="Scan lecture notes">
+                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+                </button>
+                <button type="button" id="open-create-quiz-btn" class="game-btn game-btn-maroon create-quiz-cta">+ Create Quiz</button>
+              </div>
             </div>
             <div class="quiz-search-wrap">
               <input id="quiz-library-search" class="quiz-search-input" type="search" placeholder="Search quizzes, courses, or lessons..." aria-label="Search quizzes" />
@@ -332,6 +337,41 @@
                 </div>
               </div>
 
+              <details id="lecture-builder" class="lecture-builder">
+                <summary>
+                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+                  <span>Scan lecture notes<small id="scanner-status">Camera, photo or text</small></span>
+                </summary>
+                <p class="meta">Use a clear photo of printed English text or a slide. Photos stay on this device. Each scan adds to your notes.</p>
+                <div class="lecture-actions">
+                  <button type="button" id="take-photo">
+                    <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+                    Camera
+                  </button>
+                  <button type="button" class="secondary" id="choose-photo">
+                    <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+                    Photo
+                  </button>
+                  <input type="file" id="lecture-camera" accept="image/*" capture="environment" hidden />
+                  <input type="file" id="lecture-photo" accept="image/*" hidden />
+                </div>
+                <div id="scan-message" role="status" class="meta"></div>
+                <button type="button" class="secondary hidden" id="cancel-scan">Cancel scan</button>
+                <label for="lecture-text" class="field-label">Lecture text</label>
+                <textarea id="lecture-text" rows="6" placeholder="Scan a photo or paste notes here. Use one line per question."></textarea>
+                <p class="meta">Check the text, then split it into sentences or use Enter. Each line becomes one question.</p>
+                <div class="lecture-actions">
+                  <button type="button" class="secondary" id="split-notes">Split sentences</button>
+                  <button type="button" id="choose-blanks">Choose blanks</button>
+                </div>
+                <div id="blank-review" class="hidden">
+                  <h3>Choose the missing words</h3>
+                  <p class="meta">Tap a word to change the suggested answer. Tap a highlighted word to skip that line.</p>
+                  <label class="phrase-mode"><input id="phrase-mode" type="checkbox" /> Extend selection into a phrase</label>
+                  <div id="blank-lines"></div>
+                  <button type="button" class="full-btn" id="add-blanks"></button>
+                </div>
+              </details>
               <details class="paste-questions">
                 <summary>Paste questions</summary>
                 <label class="meta" for="paste-text">One question per line, separated by | — Question | Correct Answer | Wrong 1 | Wrong 2 (use 2 fields for Identification or True/False).</label>
@@ -368,6 +408,7 @@
 
               <div id="draft-list"></div>
               <div id="draft-count" class="meta" style="margin-top:12px;">0 question(s) added</div>
+              <button type="button" id="practice-draft" class="secondary full-btn hidden">Practice draft offline</button>
               <label class="field-label" for="quiz-visibility">Save as</label>
               <select id="quiz-visibility">
                 <option value="draft">Draft · Only on this device</option>
@@ -483,6 +524,7 @@
   <div id="arena-stage" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Live Quiz Arena"></div>
   <div id="quiz-runner" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Quiz Runner"></div>
 
+  <script src="/static/lecture.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

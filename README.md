@@ -13,6 +13,15 @@ Offline-first Progressive Web App (PWA) for SD - 2B class updates, weekly schedu
 - **Responsive & Formal UI:** Desktop sidebar layout, tablet grids, and mobile bottom navigation with subtle animations and reduced-motion support.
 - **Web Push Alerts:** VAPID push notifications for new updates and uploaded modules (requires HTTPS or `localhost`).
 
+## Make a quiz from a lecture offline
+
+1. Sign in online on the device you plan to use. Open **Quizzes** and tap the camera beside **Create Quiz**. Wait for **Ready offline**. The app saves about 7 MB of English text recognition files over HTTPS or localhost. If the browser clears site storage, reconnect to download them again.
+2. Choose **Camera** for a new photo or **Photo** for a saved image. You can also paste text. Use clear, upright printed text or slides. Handwriting, glare and angled shots can produce errors. Each scan appends text.
+3. Correct the text and put one question on each line. **Split sentences** helps with long paragraphs. **Choose blanks** suggests terms locally. Tap another word to change an answer or tap a highlighted word to skip the line. To select a phrase, pick its first word, enable **Extend selection into a phrase**, then tap its last word.
+4. Add the questions to your draft and select **Practice draft offline**. You can return through **Resume Draft**. Practice has no leaderboard score or synced attempt.
+
+Photos stay in memory during recognition. Lecture text stays in the device's private draft. Choosing **Published** and saving queues the quiz questions and answers for classmates and clears the draft, including its source notes. Keep a separate copy of notes you want to retain.
+
 ## Run Locally
 Set `BLOCK_INVITE_CODE` once in the project’s `.env` file to enable registration. Restart Flask after changing it.
 
@@ -76,7 +85,7 @@ py sync_from_scraper.py
 - The old session key is retired. Users may need to sign in again. Removing a tracked file does not remove it from Git history.
 - Older name-only scores remain in Recent Runs as legacy scores. Only account-linked scores count toward the leaderboard. If the device has a legacy queue, Profile offers recovery after confirmation of ownership.
 - Each account has a private local draft and queue. Downloaded module files are shared by the browser profile. Use separate device profiles for private offline storage.
-- Checking solo answers and joining matches require a connection. The app shell, cached study material and draft editor work offline.
+- Checking answers for published quizzes and joining matches require a connection. The app shell, cached study material, lecture scanner and private draft practice work offline after setup.
 - A service worker update refreshes the cached shell. Reopen already running tabs after deployment.
 
 ## Notes

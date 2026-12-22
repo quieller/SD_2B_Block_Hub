@@ -361,7 +361,7 @@ const arcadeAudio = (() => {
   // Unlock during the gesture, before waiting for a server response on mobile.
   async function prepare() {
     const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!enabled || !Audio || document.hidden || currentTab !== "quizzes") return;
+    if (!enabled || !Audio || document.hidden || (currentTab !== "quizzes" && !soloState?.practice)) return;
     try {
       if (!context || context.state === "closed") context = new Audio();
       const ctx = context;
@@ -369,7 +369,7 @@ const arcadeAudio = (() => {
         const requested = performance.now();
         await ctx.resume();
         // Don't replay old cues if the browser deferred audio until a later gesture.
-        if (performance.now() - requested > 250 || document.hidden || currentTab !== "quizzes") return;
+        if (performance.now() - requested > 250 || document.hidden || (currentTab !== "quizzes" && !soloState?.practice)) return;
       }
       if (ctx === context && ctx.state === "running") return ctx;
     } catch (_) {}
@@ -1305,19 +1305,7 @@ function startRetryMissedQuiz(quizId, customQuestions = null) {
     questions: missed.map((q) => ({ ...q })),
     isRetryMissed: true,
   };
-  soloState = {
-    index: 0,
-    score: 0,
-    streak: 0,
-    bestStreak: 0,
-    answered: false,
-    lastChoice: null,
-    lastCorrect: false,
-    xpEarned: 0,
-    review: [],
-  };
-  renderSoloQuestion();
-  setQuizFocusLocked(true);
+  beginSoloRun();
 }
 
 async function openFlashcards(quizId) {
@@ -1726,6 +1714,7 @@ function renderQuizzes() {
     )
     .join("");
   document.getElementById("draft-count").textContent = `${draftQuestions.length} question(s) added`;
+  document.getElementById("practice-draft").classList.toggle("hidden", !draftQuestions.length);
 
   const scoresEl = document.getElementById("scores-list");
   const attempts = cache.attempts || [];
@@ -2355,6 +2344,7 @@ function getCurrentActivity() {
     return `In Live Battle${code}`;
   }
   if (activeQuiz && soloState) {
+    if (soloState.practice) return "Practicing a private draft";
     const title = String(activeQuiz.title || "Quiz").slice(0, 44);
     return `Taking quiz: ${title}`;
   }
@@ -2539,7 +2529,7 @@ async function syncPushSubscriptionIfGranted() {
 }
 
 const draftFields = ["quiz-title", "quiz-course", "q-kind", "q-prompt", "q-answer", "q-boolean",
-  "q-opt-0", "q-opt-1", "q-opt-2", "q-opt-3", "q-explanation", "paste-text"];
+  "q-opt-0", "q-opt-1", "q-opt-2", "q-opt-3", "q-explanation", "paste-text", "lecture-text"];
 
 function restoreLegacyQueue() {
   const old = readJson(OUTBOX_KEY, null);
@@ -2689,6 +2679,7 @@ function saveQuizBuilder() {
     return;
   }
   draftQuestions = [];
+  lectureBuilder.clear();
   localStorage.removeItem(draftKey);
   document.getElementById("quiz-visibility").value = "draft";
   document.getElementById("open-create-quiz-btn").textContent = "+ Create Quiz";
@@ -2720,7 +2711,22 @@ function startQuiz(quizId) {
   if (outbox.quizzes.some(q => q.id === quizId)) return toast("Sync this quiz before playing.", true);
   activeQuiz = (cache.quizzes || []).find((q) => q.id === quizId);
   if (!activeQuiz || !(activeQuiz.questions || []).length) return;
+  beginSoloRun();
+}
+
+function practiceDraft() {
+  if (!draftQuestions.length) return;
+  activeQuiz = {
+    title: document.getElementById("quiz-title").value.trim() || "Untitled draft",
+    questions: draftQuestions.map(q => q.kind === "identification"
+      ? { ...q, options: [q.answer], correct_index: 0 } : { ...q }),
+  };
+  beginSoloRun(true);
+}
+
+function beginSoloRun(practice = false) {
   soloState = {
+    practice,
     index: 0,
     score: 0,
     streak: 0,
@@ -2769,7 +2775,7 @@ function renderSoloQuestion() {
       </div>
       <button type="button" id="cancel-quiz-btn" class="secondary">Exit</button>
     </div>
-    <div class="meta" style="margin-bottom:6px;">${copyHtml(activeQuiz.title)} · <strong>${soloState.xpEarned} XP</strong></div>
+    <div class="meta" style="margin-bottom:6px;">${copyHtml(activeQuiz.title)} · <strong>${soloState.practice ? "Private practice" : soloState.xpEarned + " XP"}</strong></div>
     <div class="battery-bar" style="margin-bottom:14px;">
       <div class="battery-fill" style="width:${pct}%"></div>
     </div>
@@ -2782,7 +2788,7 @@ function renderSoloQuestion() {
         ? `<div class="feedback-banner ${soloState.lastCorrect ? "fb-correct" : "fb-wrong"}">
             ${
               soloState.lastCorrect
-                ? `Nailed it! +${100 + Math.min(60, (soloState.streak - 1) * 15)} XP`
+                ? (soloState.practice ? "Correct!" : `Nailed it! +${100 + Math.min(60, (soloState.streak - 1) * 15)} XP`)
                 : `Correct answer: ${copyHtml(q.options[q.correct_index])}`
             }
           </div>
@@ -2799,6 +2805,12 @@ function renderSoloQuestion() {
 async function answerSoloChoice(choiceIdx) {
   if (!activeQuiz || !soloState || soloState.answered || soloState.checking) return;
   const q = activeQuiz.questions[soloState.index];
+  if (soloState.practice) {
+    const normalize = value => String(value).trim().replace(/\s+/g, " ").toLowerCase();
+    const correct = q.kind === "identification"
+      ? normalize(choiceIdx) === normalize(q.answer) : choiceIdx === q.correct_index;
+    return recordSoloAnswer(q, choiceIdx, correct);
+  }
   if (!navigator.onLine) {
     toast("Connect to the internet to check answers.", true);
     return;
@@ -2831,6 +2843,10 @@ async function answerSoloChoice(choiceIdx) {
     return;
   }
   soloState.checking = false;
+  recordSoloAnswer(q, choiceIdx, isCorrect);
+}
+
+function recordSoloAnswer(q, choiceIdx, isCorrect) {
   soloState.answered = true;
   soloState.lastChoice = choiceIdx;
   soloState.lastCorrect = isCorrect;
@@ -2860,17 +2876,7 @@ function advanceSoloQuiz() {
   renderSoloQuestion();
 }
 
-function finishSoloQuiz() {
-  arcadeAudio.play("celebrate");
-  const score = soloState.score;
-  const total = activeQuiz.questions.length;
-  const bestStreak = soloState.bestStreak;
-  const review = soloState.review;
-  const pct = total ? Math.round((score / total) * 100) : 0;
-  const tier = pct >= 80 ? "score-high" : pct >= 50 ? "score-mid" : "score-low";
-  const rankLabel = pct === 100 ? "PERFECT RUN!" : pct >= 80 ? "GREAT JOB!" : pct >= 50 ? "NICE TRY!" : "LEVEL UP NEXT RUN!";
-  const xpBonus = score * 100 + 20;
-
+function saveSoloAttempt(score, total, missedQuestions) {
   const attempt = {
     client_attempt_id: makeId(),
     quiz_id: activeQuiz.id,
@@ -2885,8 +2891,19 @@ function finishSoloQuiz() {
   outbox.attempts = [...(outbox.attempts || []), attempt];
   saveLocal();
 
-  const missedQuestions = review.filter((r) => !r.isCorrect).map((r) => r.q);
   saveMissedQuestions(activeQuiz.id, missedQuestions);
+}
+
+function finishSoloQuiz() {
+  arcadeAudio.play("celebrate");
+  const { score, bestStreak, review, practice } = soloState;
+  const total = activeQuiz.questions.length;
+  const pct = total ? Math.round((score / total) * 100) : 0;
+  const tier = pct >= 80 ? "score-high" : pct >= 50 ? "score-mid" : "score-low";
+  const rankLabel = pct === 100 ? "PERFECT RUN!" : pct >= 80 ? "GREAT JOB!" : pct >= 50 ? "NICE TRY!" : "LEVEL UP NEXT RUN!";
+  const xpBonus = score * 100 + 20;
+  const missedQuestions = review.filter((r) => !r.isCorrect).map((r) => r.q);
+  if (!practice) saveSoloAttempt(score, total, missedQuestions);
   const retryQuizId = activeQuiz.id;
 
   const runner = document.getElementById("quiz-runner");
@@ -2897,15 +2914,15 @@ function finishSoloQuiz() {
     </div>
     <div class="score-summary">
       <span class="score-big"><span id="score-num">0</span>/${total}</span>
-      <span class="xp-gain-pill">+${xpBonus} XP</span>
+      <span class="xp-gain-pill">${practice ? "Private practice" : "+" + xpBonus + " XP"}</span>
       ${bestStreak >= 2 ? `<span class="streak-pill">Best ${bestStreak}</span>` : ""}
     </div>
-    <div class="meta" style="margin-bottom:8px;">${pct}% accuracy · ${navigator.onLine ? "Saved & syncing" : "Saved offline"}</div>
+    <div class="meta" style="margin-bottom:8px;">${pct}% accuracy · ${practice ? "This run stays off the leaderboard" : navigator.onLine ? "Saved & syncing" : "Saved offline"}</div>
     <div class="battery-bar" style="margin-bottom:14px;">
       <div id="score-bar-fill" class="battery-fill ${tier}" style="width:0%"></div>
     </div>
     ${
-      missedQuestions.length
+      practice ? '<button type="button" class="secondary full-btn" id="practice-again">Practice again</button>' : missedQuestions.length
         ? `<button type="button" id="retry-missed-summary-btn" class="game-btn game-btn-maroon full-btn" style="margin-bottom:12px;" data-retry-quiz-id="${escapeHtml(retryQuizId)}">
              Retry ${missedQuestions.length} Wrong Answer${missedQuestions.length === 1 ? "" : "s"} Only
            </button>`
@@ -2926,6 +2943,7 @@ function finishSoloQuiz() {
   </div>`;
 
   const scoreEl = document.getElementById("score-num");
+  runner.querySelector("#practice-again")?.addEventListener("click", practiceDraft);
   if (scoreEl) animateScoreValue(scoreEl, score);
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
@@ -2936,6 +2954,10 @@ function finishSoloQuiz() {
 
   activeQuiz = null;
   soloState = null;
+  if (practice) {
+    runner.scrollTop = 0;
+    return;
+  }
   renderQuizzes();
   fetchLeaderboard();
   updateStatus();
@@ -3409,6 +3431,8 @@ function bindEvents() {
     if (radio) radio.checked = true;
     document.getElementById("open-create-quiz-btn").textContent = "Resume Draft";
   }
+  lectureBuilder.init();
+  document.getElementById("practice-draft").addEventListener("click", practiceDraft);
   showQuestionFields();
   document.getElementById("q-kind").addEventListener("change", showQuestionFields);
   document.getElementById("tab-quiz-create").addEventListener("input", saveDraft);

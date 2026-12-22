@@ -1,9 +1,11 @@
-const CACHE_NAME = "sd2b-shell-v24";
+const CACHE_NAME = "sd2b-shell-v25";
+const OCR_CACHE = "sd2b-ocr-v1";
 const MODULE_CACHE = "sd2b-modules-v1";
 const SHELL_ASSETS = [
   "/",
   "/static/app.css",
   "/static/app.js",
+  "/static/lecture.js",
   "/static/manifest.json",
   "/static/logo.png",
   "/static/icon-192.png",
@@ -22,7 +24,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((k) => k !== CACHE_NAME && k !== MODULE_CACHE)
+          .filter((k) => k !== CACHE_NAME && k !== MODULE_CACHE && k !== OCR_CACHE)
           .map((k) => caches.delete(k))
       )
     )
@@ -36,6 +38,12 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
+
+  if (url.pathname.startsWith("/static/ocr/")) {
+    event.respondWith(caches.match(event.request, { cacheName: OCR_CACHE })
+      .then(cached => cached || fetch(event.request)));
+    return;
+  }
 
   if (url.pathname.startsWith("/modules/")) {
     if (url.searchParams.has("online")) return;
