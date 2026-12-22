@@ -180,7 +180,7 @@ function renderToday() {
   const rows = classes.map(s => `<li><b>${escapeHtml(s.course_code)}</b> · ${escapeHtml(s.start_time)}–${escapeHtml(s.end_time)}<span class="class-room"> · ${escapeHtml(s.room || "TBA")}</span></li>`);
   const tasks = deadlines.map(t => {
     const date = t.due.toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    return `<li><b>${escapeHtml(date)}</b> · ${escapeHtml(t.title)}</li>`;
+    return `<li><b>${escapeHtml(date)}</b> · ${copyHtml(t.title)}</li>`;
   });
   document.getElementById("today-strip").innerHTML = `
     <div><strong>Today’s classes</strong><ul>${rows.join("") || "<li>No classes scheduled today.</li>"}</ul></div>
@@ -229,7 +229,7 @@ function renderNextClassBanner() {
     const diff = next.startMins - nowMins;
     const roomLabel = next.room === "OL" ? "Online" : next.room || "Room TBA";
     const countdown = diff < 60 ? `in ${diff}m` : `in ${Math.floor(diff / 60)}h ${diff % 60}m`;
-    banner.innerHTML = `<span class="next-class-icon" aria-hidden="true">🗓️</span>
+    banner.innerHTML = `<span class="next-class-icon" aria-hidden="true"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18"/></svg></span>
       <div class="next-class-text">
         <strong>Next: ${escapeHtml(next.course_code)} · ${escapeHtml(next.start_time)}<span class="class-room"> · ${escapeHtml(roomLabel)}</span></strong>
         <span class="meta" style="margin:0;">Starts ${escapeHtml(countdown)}${next.professor_name ? ` · ${escapeHtml(next.professor_name)}` : ""}</span>
@@ -256,7 +256,7 @@ function renderNextClassBanner() {
     return;
   }
 
-  banner.innerHTML = `<span class="next-class-icon" aria-hidden="true">✨</span>
+  banner.innerHTML = `<span class="next-class-icon" aria-hidden="true"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 12l3 3 5-6"/></svg></span>
     <div class="next-class-text">
       <strong>No more classes today</strong>
       <span class="meta" style="margin:0;">You're all clear for the rest of ${escapeHtml(DAY_LABELS[todayKey] || "today")}.</span>
@@ -350,6 +350,13 @@ function setQuizFocusLocked(locked) {
   document.body.classList.toggle("quiz-focus-locked", locked);
 }
 
+// Clean display copy only. Preserve stored text, identifiers and link targets.
+function uiText(value) {
+  return String(value ?? "")
+    .replace(/[#*0-9]\uFE0F?\u20E3|(?:\p{Extended_Pictographic}\uFE0F|\p{Emoji_Presentation}\uFE0F?)\p{Emoji_Modifier}?(?:\u200D\p{Extended_Pictographic}\uFE0F?\p{Emoji_Modifier}?)*/gu, "")
+    .trim();
+}
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -357,6 +364,10 @@ function escapeHtml(value) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function copyHtml(value) {
+  return escapeHtml(uiText(value));
 }
 
 function safeHref(url) {
@@ -414,7 +425,7 @@ function toast(msg, isError = false) {
   if (!el) return;
   clearTimeout(toastTimer);
   clearTimeout(toastHideTimer);
-  el.textContent = msg;
+  el.textContent = uiText(msg);
   el.className = "toast" + (isError ? " error" : "");
   // Trigger reflow if already shown so re-entering animation feels crisp
   void el.offsetWidth;
@@ -740,6 +751,10 @@ async function syncNow(manual = false) {
   }
 }
 
+function scrollBehavior() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+}
+
 function showTab(tab) {
   currentTab = tab;
   if (tab === "quizzes") refreshArenaActivity();
@@ -773,7 +788,7 @@ function showTab(tab) {
     renderProfileStats();
   }
   sendPresenceHeartbeat();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: scrollBehavior() });
 }
 
 function isHiddenCourse(raw) {
@@ -824,7 +839,7 @@ function renderTaskCard(t, idx, compactSubject = false) {
   else if (t.posted_at) metaBits.push(t.posted_at);
 
   const href = safeHref(t.source_url);
-  const cleaned = cleanTaskBody(t.body);
+  const cleaned = uiText(cleanTaskBody(t.body));
   const isLong = cleaned.length > 155 || cleaned.split("\n").length > 3;
 
   return `<article class="card card-animate task-card ${isDone ? "is-done" : ""}" style="--i:${idx}">
@@ -843,11 +858,11 @@ function renderTaskCard(t, idx, compactSubject = false) {
         ${!compactSubject ? `<button type="button" class="subject-link-pill" data-open-subject="${escapeHtml(code)}">${escapeHtml(code)}</button>` : ""}
       </div>
       <div class="card-actions-inline">
-        ${href ? `<a class="inline-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Open ↗</a>` : ""}
+        ${href ? `<a class="inline-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Open <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H4v15h15v-5M11 13 20 4m-7 0h7v7"/></svg></a>` : ""}
         ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="task" data-id="${escapeHtml(t.external_id)}">Delete</button>` : ""}
       </div>
     </div>
-    <h3>${escapeHtml(t.title)}</h3>
+    <h3>${copyHtml(t.title)}</h3>
     ${metaBits.length ? `<div class="meta">${escapeHtml(metaBits.join(" · "))}</div>` : ""}
     ${
       cleaned
@@ -987,10 +1002,10 @@ function renderSubjects() {
           const author = q.source === "bot" ? "2Byte Quiz Bank" : q.created_by || "Classmate";
           return `<article class="card card-animate" style="--i:${idx}">
             <div class="card-top">
-              <span class="pill ${q.source === "bot" ? "pill-ann" : "pill-task"}">${escapeHtml(author)}</span>
+              <span class="pill ${q.source === "bot" ? "pill-ann" : "pill-task"}">${copyHtml(author)}</span>
               <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
             </div>
-            <h3>${escapeHtml(q.title)}</h3>
+            <h3>${copyHtml(q.title)}</h3>
             <button type="button" class="start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}">Start Quiz</button>
           </article>`;
         })
@@ -1006,7 +1021,7 @@ function renderSubjects() {
             <div class="card-top">
               <span class="pill ${isCached ? "pill-ann" : "pill-task"}">${isCached ? "Offline Ready" : "Online"}</span>
             </div>
-            <h3>${escapeHtml(m.title)}</h3>
+            <h3>${copyHtml(m.title)}</h3>
             <a class="link-btn" href="${moduleLink(href)}" download>Download / Open</a>
           </article>`;
         })
@@ -1112,9 +1127,9 @@ function renderModules() {
           <span class="pill ${isCached ? "pill-ann" : "pill-task"}">${isCached ? "Offline Ready" : "Online"}</span>
           ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="module" data-id="${escapeHtml(m.id)}">Delete</button>` : ""}
         </div>
-        <h3>${escapeHtml(m.title)}</h3>
+        <h3>${copyHtml(m.title)}</h3>
         <div class="meta">${escapeHtml(metaBits.join(" · "))}</div>
-        ${isAdmin ? `<select aria-label="Term for ${escapeHtml(m.title)}" data-term="${escapeHtml(m.id)}">
+        ${isAdmin ? `<select aria-label="Term for ${copyHtml(m.title)}" data-term="${escapeHtml(m.id)}">
           ${terms.map(t => `<option value="${t}" ${term === t ? "selected" : ""}>${t || "Unassigned"}</option>`).join("")}
         </select>` : ""}
         <button type="button" class="secondary" aria-pressed="${isCached}" data-cache-file="${escapeHtml(href)}">
@@ -1266,18 +1281,18 @@ function renderFlashcard() {
         <button type="button" id="fc-close-btn" class="secondary">Exit</button>
       </div>
     </div>
-    <div class="meta" style="margin-bottom:10px;">${escapeHtml(title)} · Tap card to flip</div>
+    <div class="meta" style="margin-bottom:10px;">${copyHtml(title)} · Tap card to flip</div>
     <div class="flashcard-stage ${flipped ? "is-flipped" : ""}" id="fc-flip-area" role="button" tabindex="0" aria-label="Flip flashcard">
       <div class="flashcard-inner">
         <div class="flashcard-face flashcard-front">
           <span class="game-tag game-tag-peach">QUESTION</span>
-          <div class="flashcard-text">${escapeHtml(card.prompt)}</div>
+          <div class="flashcard-text">${copyHtml(card.prompt)}</div>
           <span class="meta">Tap to reveal answer</span>
         </div>
         <div class="flashcard-face flashcard-back">
           <span class="game-tag">ANSWER</span>
-          <div class="flashcard-answer">${escapeHtml(correctText || "—")}</div>
-          ${card.explanation ? `<div class="exp-box" style="margin-top:10px;">${escapeHtml(card.explanation)}</div>` : ""}
+          <div class="flashcard-answer">${copyHtml(correctText || "—")}</div>
+          ${card.explanation ? `<div class="exp-box" style="margin-top:10px;">${copyHtml(card.explanation)}</div>` : ""}
           <span class="meta" style="margin-top:8px;">Tap to flip back</span>
         </div>
       </div>
@@ -1304,19 +1319,19 @@ function renderQuizStageCard(q, idx, showCourse = true) {
   const { shortTitle } = parseQuizModule(q.title);
   return `<article class="card card-animate stage-card" style="--i:${idx}">
     <div class="card-top">
-      <span class="pill ${q.source === "bot" ? "pill-ann" : "pill-task"}">${escapeHtml(author)}</span>
+      <span class="pill ${q.source === "bot" ? "pill-ann" : "pill-task"}">${copyHtml(author)}</span>
       <div class="card-actions-inline">
         ${badgeBest}
         <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
         ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="quiz" data-id="${escapeHtml(q.id)}">Delete</button>` : ""}
       </div>
     </div>
-    <h3>${escapeHtml(showCourse ? q.title : shortTitle)}</h3>
+    <h3>${copyHtml(showCourse ? q.title : shortTitle)}</h3>
     ${showCourse ? `<div class="meta">${escapeHtml(q.course_code || "SD-2B")}</div>` : ""}
     <div class="stage-actions">
-      <button type="button" class="game-btn game-btn-maroon start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}">▶ Play Solo</button>
-      <button type="button" class="game-btn game-btn-mint host-stage-btn" data-host-quiz-id="${escapeHtml(q.id)}">⚡ Host Now</button>
-      <button type="button" class="secondary flashcard-open-btn" data-flashcards-id="${escapeHtml(q.id)}" title="Quick-flip Flashcard Mode">🗂 Cards</button>
+      <button type="button" class="game-btn game-btn-maroon start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l12-8Z"/></svg> Play Solo</button>
+      <button type="button" class="game-btn game-btn-mint host-stage-btn" data-host-quiz-id="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12h.01M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg> Host Now</button>
+      <button type="button" class="secondary flashcard-open-btn" data-flashcards-id="${escapeHtml(q.id)}" title="Quick-flip Flashcard Mode">Cards</button>
     </div>
   </article>`;
 }
@@ -1368,7 +1383,7 @@ function updateArenaQuizPickerTrigger() {
     badgeEl.textContent = course;
     badgeEl.classList.remove("hidden");
   }
-  titleEl.textContent = parsed.shortTitle || selected.title;
+  titleEl.textContent = uiText(parsed.shortTitle || selected.title);
   if (metaEl) {
     metaEl.textContent = [parsed.modLabel, `${qCount} Q${qCount === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
   }
@@ -1420,9 +1435,9 @@ function renderArenaQuizPickerModal() {
             <span class="pill pill-ann">${escapeHtml(course)}</span>
             <span class="meta count-label">${escapeHtml(subParts)}</span>
           </div>
-          <div class="quiz-picker-opt-title">${escapeHtml(parsed.shortTitle || q.title)}</div>
+          <div class="quiz-picker-opt-title">${copyHtml(parsed.shortTitle || q.title)}</div>
         </div>
-        <span class="quiz-picker-check" aria-hidden="true">${isSelected ? "✓" : ""}</span>
+        <span class="quiz-picker-check" aria-hidden="true">${isSelected ? '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>' : ''}</span>
       </button>`;
     })
     .join("");
@@ -1468,7 +1483,7 @@ function renderQuizzes() {
       `<option value="">All Quizzes (XP)</option>` +
       quizzes
         .map(
-          (q) => `<option value="${escapeHtml(q.id)}">${escapeHtml(q.course_code || "")} · ${escapeHtml(q.title)}</option>`
+          (q) => `<option value="${escapeHtml(q.id)}">${escapeHtml(q.course_code || "")} · ${copyHtml(q.title)}</option>`
         )
         .join("");
     lbFilter.value = prev && quizzes.some((q) => q.id === prev) ? prev : "";
@@ -1614,7 +1629,7 @@ function renderQuizzes() {
   draftListEl.innerHTML = draftQuestions
     .map(
       (dq, i) => `<div class="draft-item">
-        <span><strong>${i + 1}.</strong> ${escapeHtml(dq.prompt)} <span class="meta">(${dq.kind === "identification" ? "Identification" : dq.kind === "boolean" ? "True / False" : dq.options.length + " choices"})</span></span>
+        <span><strong>${i + 1}.</strong> ${copyHtml(dq.prompt)} <span class="meta">(${dq.kind === "identification" ? "Identification" : dq.kind === "boolean" ? "True / False" : dq.options.length + " choices"})</span></span>
         <button type="button" class="secondary remove-draft-btn" data-idx="${i}">Remove</button>
       </div>`
     )
@@ -1633,7 +1648,7 @@ function renderQuizzes() {
           return `<div class="score-row">
             <div>
               <strong>${playerLabel(a)}</strong>
-              <div class="meta" style="margin:0;">${escapeHtml(qTitle)}${when ? ` · ${escapeHtml(when)}` : ""}</div>
+              <div class="meta" style="margin:0;">${copyHtml(qTitle)}${when ? ` · ${escapeHtml(when)}` : ""}</div>
             </div>
             <div class="card-actions-inline">
               ${missedCount > 0 ? `<button type="button" class="secondary retry-missed-btn" data-retry-quiz-id="${escapeHtml(a.quiz_id)}">Retry Missed (${missedCount})</button>` : ""}
@@ -1670,18 +1685,19 @@ function updateArcadeHud() {
   const streakEl = document.getElementById("hud-streak-pill");
   const goalEl = document.getElementById("hud-goal-pill");
   if (streakEl) {
-    streakEl.textContent = `🔥 ${streak}-day streak`;
+    const label = streakEl.querySelector("span") || streakEl;
+    label.textContent = `${streak}-day streak`;
     streakEl.classList.toggle("is-active", streak > 0);
   }
   if (goalEl) {
-    goalEl.textContent = todayDone ? "Studied today ✓" : frozen ? "Freeze used · Play today" : "One missed day covered";
+    goalEl.textContent = todayDone ? "Studied today" : frozen ? "Freeze used · Play today" : "One missed day covered";
     goalEl.classList.toggle("is-done", todayDone);
   }
 }
 
 function playerLabel(p) {
   const handle = p.username ? "@" + p.username : "legacy score";
-  return "<bdi>" + escapeHtml(p.member_name || p.name) + "</bdi> <small dir=\"ltr\">" + escapeHtml(handle) + "</small>";
+  return "<bdi>" + copyHtml(p.member_name || p.name) + "</bdi> <small dir=\"ltr\">" + escapeHtml(handle) + "</small>";
 }
 
 function computeLocalLeaderboard(quizId = "") {
@@ -1748,7 +1764,6 @@ function renderLeaderboard() {
     return;
   }
 
-  const medals = ["👑", "🥈", "🥉"];
   listEl.innerHTML = `<div class="lb-table-wrap">
     <table class="lb-table">
       <thead>
@@ -1765,9 +1780,8 @@ function renderLeaderboard() {
         ${board
           .map((p, i) => {
             const rank = i + 1;
-            const rankLabel = medals[i] || `#${rank}`;
             return `<tr class="lb-tr rank-${rank}">
-              <td class="lb-col-rank"><span class="lb-rank-badge">${rankLabel}</span></td>
+              <td class="lb-col-rank"><span class="lb-rank-badge">${rank}</span></td>
               <td class="lb-col-player"><strong>${playerLabel(p)}</strong></td>
               <td class="lb-col-num">${escapeHtml(p.level)}</td>
               <td class="lb-col-num">${escapeHtml(p.accuracy)}%</td>
@@ -1827,7 +1841,7 @@ function startArenaPolling() {
       if (arenaRoom.status === "playing" && prevQ === arenaRoom.question_index &&
           !arenaRoom.viewer_answer && document.getElementById("arena-answer")) {
         const timer = document.querySelector("#arena-stage .timer-pill");
-        timer.textContent = "⏱ " + arenaRoom.remaining_seconds + "s";
+        timer.textContent = arenaRoom.remaining_seconds + "s";
         timer.classList.toggle("urgent", arenaRoom.remaining_seconds <= 5);
         document.querySelector("#arena-stage .battery-fill").style.width =
           (100 * arenaRoom.remaining_seconds / arenaRoom.question_seconds) + "%";
@@ -1873,7 +1887,7 @@ async function createArenaRoom(quizIdOverride = "") {
     renderArenaStage();
     startArenaPolling();
     toast(`Room ${arenaCode} ready! Share the code.`);
-    document.getElementById("arena-stage").scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("arena-stage").scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   } catch (_) {
     toast("Unable to reach host server.", true);
   }
@@ -1909,7 +1923,7 @@ async function joinArenaRoom() {
     renderArenaStage();
     startArenaPolling();
     toast(`Joined room ${arenaCode}!`);
-    document.getElementById("arena-stage").scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("arena-stage").scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   } catch (_) {
     toast("Unable to reach host server.", true);
   }
@@ -1998,7 +2012,7 @@ function renderArenaStage() {
     const playersHtml = r.players
       .map(
         (p) => `<div class="lobby-player">
-          <span>${p.is_host ? "👑 " : "⚡ "}${playerLabel(p)}</span>
+          <span>${playerLabel(p)}</span>
           <span class="pill ${p.is_host ? "pill-today" : "pill-ann"}">${p.is_host ? "HOST" : "READY"}</span>
         </div>`
       )
@@ -2009,15 +2023,15 @@ function renderArenaStage() {
         <button type="button" class="secondary arena-leave-btn">Leave</button>
       </div>
       <div class="arena-code-banner">
-        <div class="meta" style="margin:0;color:rgba(255,242,227,.8);">ROOM CODE</div>
+        <div class="meta" style="margin:0;color:inherit;">ROOM CODE</div>
         <div class="arena-code">${escapeHtml(r.code)}</div>
         ${lanJoinUrl ? `<div class="arena-join-hint">Join at: <strong>${escapeHtml(lanJoinUrl)}</strong></div>` : ""}
       </div>
-      <div class="meta" style="margin:8px 0;">Quiz · <strong>${escapeHtml(r.quiz_title)}</strong> · ${r.total_questions} Qs · ${r.player_count} player${r.player_count === 1 ? "" : "s"}</div>
+      <div class="meta" style="margin:8px 0;">Quiz · <strong>${copyHtml(r.quiz_title)}</strong> · ${r.total_questions} Qs · ${r.player_count} player${r.player_count === 1 ? "" : "s"}</div>
       <div class="lobby-list">${playersHtml}</div>
       ${
         r.is_host
-          ? `<button type="button" id="arena-start-btn" class="game-btn game-btn-mint full-btn" style="margin-top:12px;">🚀 Start Match (${r.player_count})</button>`
+          ? `<button type="button" id="arena-start-btn" class="game-btn game-btn-mint full-btn" style="margin-top:12px;">Start Match (${r.player_count})</button>`
           : `<div class="waiting-banner">Waiting for the host to start the match...</div>`
       }
     </div>`;
@@ -2043,7 +2057,7 @@ function renderArenaStage() {
         }
         return `<button type="button" class="${cls}" data-arena-choice="${oi}" ${va || isReveal ? "disabled" : ""}>
           <span class="opt-key">${letters[oi] || oi + 1}</span>
-          <span class="opt-text">${escapeHtml(opt)}</span>
+          <span class="opt-text">${copyHtml(opt)}</span>
         </button>`;
       })
       .join("");
@@ -2059,33 +2073,33 @@ function renderArenaStage() {
       <div class="card-top">
         <span class="game-tag">Q ${q.index + 1} / ${q.total}</span>
         <div class="card-actions-inline">
-          <span class="timer-pill ${r.remaining_seconds <= 5 && !isReveal ? "urgent" : ""}">${isReveal ? "REVEAL" : `⏱ ${r.remaining_seconds}s`}</span>
+          <span class="timer-pill ${r.remaining_seconds <= 5 && !isReveal ? "urgent" : ""}">${isReveal ? "REVEAL" : `${r.remaining_seconds}s`}</span>
           <button type="button" class="secondary arena-leave-btn" style="min-height:28px;padding:2px 8px;font-size:11px;">Exit</button>
         </div>
       </div>
       <div class="battery-bar" style="margin:6px 0 12px;">
         <div class="battery-fill ${r.remaining_seconds <= 5 && !isReveal ? "bar-urgent" : ""}" style="width:${isReveal ? 0 : pct}%"></div>
       </div>
-      <h3 class="arcade-prompt">${escapeHtml(q.prompt)}</h3>
+      <h3 class="arcade-prompt">${copyHtml(q.prompt)}</h3>
       ${q.kind === "identification"
-        ? (isReveal ? `<p>Answer · ${escapeHtml(q.answer)}</p>` : va ? "" : shortAnswerForm("arena"))
+        ? (isReveal ? `<p>Answer · ${copyHtml(q.answer)}</p>` : va ? "" : shortAnswerForm("arena"))
         : `<div class="arcade-opts-grid">${optsHtml}</div>`}
       ${
         va
           ? `<div class="feedback-banner ${va.is_correct ? "fb-correct" : "fb-wrong"}">
-              ${va.is_correct ? `🔥 Correct! +${va.points_earned} pts` : "✕ Not quite — keep pushing!"}
-              <span class="meta" style="margin:0;color:inherit;opacity:.85;"> (${r.answered_count}/${r.player_count} locked in)</span>
+              ${va.is_correct ? `Correct! +${va.points_earned} pts` : "Not quite. Keep going!"}
+              <span class="meta" style="margin:0;color:inherit;"> (${r.answered_count}/${r.player_count} locked in)</span>
             </div>`
           : !isReveal
           ? `<div class="meta" style="margin-top:8px;">${r.answered_count}/${r.player_count} players answered</div>`
           : ""
       }
-      ${isReveal && q.explanation ? `<div class="exp-box">${escapeHtml(q.explanation)}</div>` : ""}
+      ${isReveal && q.explanation ? `<div class="exp-box">${copyHtml(q.explanation)}</div>` : ""}
       <div class="mini-board">${miniBoard}</div>
       ${
         r.is_host && isReveal
           ? `<button type="button" id="arena-next-btn" class="game-btn game-btn-peach full-btn" style="margin-top:12px;">${
-              q.index + 1 >= q.total ? "🏆 Show Podium" : "Next Question →"
+              q.index + 1 >= q.total ? "Show Podium" : "Next Question →"
             }</button>`
           : isReveal
           ? `<div class="waiting-banner">Waiting for host to continue...</div>`
@@ -2096,11 +2110,10 @@ function renderArenaStage() {
   }
 
   // Finished podium
-  const medals = ["👑", "🥈", "🥉"];
   const rows = r.players
     .map(
       (p, i) => `<div class="lb-row ${i === 0 ? "lb-row-top" : ""}">
-        <span class="lb-rank">${medals[i] || `#${i + 1}`}</span>
+        <span class="lb-rank">${i + 1}</span>
         <div class="lb-player">
           <strong>${playerLabel(p)}</strong>
           <span class="meta" style="margin:0;">${p.correct_count}/${r.total_questions} correct</span>
@@ -2114,11 +2127,11 @@ function renderArenaStage() {
       <span class="game-tag game-tag-peach">MATCH COMPLETE</span>
       <button type="button" class="secondary arena-leave-btn">Done</button>
     </div>
-    <h2 class="arena-title" style="margin-bottom:10px;">Final Standings — ${escapeHtml(r.quiz_title)}</h2>
+    <h2 class="arena-title" style="margin-bottom:10px;">Final Standings — ${copyHtml(r.quiz_title)}</h2>
     <div class="lb-list">${rows}</div>
     ${
       r.is_host
-        ? `<button type="button" id="arena-start-btn" class="game-btn game-btn-mint full-btn" style="margin-top:12px;">🔄 Rematch</button>`
+        ? `<button type="button" id="arena-start-btn" class="game-btn game-btn-mint full-btn" style="margin-top:12px;">Rematch</button>`
         : `<div class="waiting-banner">Scores saved to the global leaderboard!</div>`
     }
   </div>`;
@@ -2139,7 +2152,7 @@ function updateInstallUI() {
   }
   if (statusEl) {
     if (isStandalone) {
-      statusEl.textContent = "2Byte Hub is installed on this device.";
+      statusEl.textContent = "2Byte Block Hub is installed on this device.";
     } else if (deferredInstallPrompt) {
       statusEl.textContent = "Ready to install on your device for quick offline access.";
     } else {
@@ -2153,7 +2166,7 @@ async function triggerInstall() {
     deferredInstallPrompt.prompt();
     const choice = await deferredInstallPrompt.userChoice.catch(() => ({ outcome: "dismissed" }));
     if (choice.outcome === "accepted") {
-      toast("Installing 2Byte Hub...");
+      toast("Installing 2Byte Block Hub...");
     }
     deferredInstallPrompt = null;
     updateInstallUI();
@@ -2182,7 +2195,7 @@ function renderAll() {
   } catch (_) {}
   document.getElementById("member-name-input").value = name;
   document.getElementById("greeting").textContent = name
-    ? `Signed in as ${name}${username ? ` (@${username})` : ""}.`
+    ? `Signed in as ${uiText(name)}${username ? ` (@${username})` : ""}.`
     : "Sign in or register so classmates recognize your quiz scores.";
   updatePushStatus();
   updateInstallUI();
@@ -2260,7 +2273,7 @@ function renderOnlineNow() {
     .map(
       (u) => `<div class="online-user-chip">
         <span class="online-user-dot" aria-hidden="true"></span>
-        <span class="online-user-name">${escapeHtml(u.display_name || u.username)}</span>
+        <span class="online-user-name">${copyHtml(u.display_name || u.username)}</span>
         <span class="online-user-activity">${escapeHtml(u.activity || "Online")}</span>
       </div>`
     )
@@ -2309,7 +2322,7 @@ async function refreshArenaActivity() {
     el.innerHTML = `<strong>Online classmates · ${classmates.length}</strong>
       <div class="meta">${names || "No other classmates online yet."}</div>
       <strong>Open rooms</strong>
-      ${lobbies.map(r => `<button type="button" class="secondary" data-lobby="${escapeHtml(r.code)}">Join ${escapeHtml(r.title)} · @${escapeHtml(r.host)} · ${r.count}/40</button>`).join("") ||
+      ${lobbies.map(r => `<button type="button" class="secondary" data-lobby="${escapeHtml(r.code)}">Join ${copyHtml(r.title)} · @${escapeHtml(r.host)} · ${r.count}/40</button>`).join("") ||
         '<div class="meta">No open rooms. Host a match above.</div>'}`;
   } catch (_) {
     el.textContent = "Connect to see classmates and open rooms.";
@@ -2348,8 +2361,8 @@ function renderAdminMessagesBar() {
             <span class="pill ${isDirect ? "pill-today" : "pill-ann"}">${isDirect ? "Direct Message" : "Admin Notice"}</span>
             ${when ? `<span class="meta">${escapeHtml(when)}</span>` : ""}
           </div>
-          <div class="admin-msg-banner-title">${escapeHtml(m.title || "Message from Admin")}</div>
-          <div class="admin-msg-banner-text">${escapeHtml(m.body)}</div>
+          <div class="admin-msg-banner-title">${copyHtml(m.title || "Message from Admin")}</div>
+          <div class="admin-msg-banner-text">${copyHtml(m.body)}</div>
         </div>
         <button type="button" class="secondary admin-msg-dismiss-btn" data-dismiss-msg="${escapeHtml(m.id)}" aria-label="Dismiss message">Dismiss</button>
       </div>`;
@@ -2619,7 +2632,7 @@ function renderSoloQuestion() {
       }
       return `<button type="button" class="${cls}" data-solo-choice="${oi}" ${soloState.answered ? "disabled" : ""}>
         <span class="opt-key">${letters[oi] || oi + 1}</span>
-        <span class="opt-text">${escapeHtml(opt)}</span>
+        <span class="opt-text">${copyHtml(opt)}</span>
       </button>`;
     })
     .join("");
@@ -2628,15 +2641,15 @@ function renderSoloQuestion() {
     <div class="card-top">
       <div class="card-actions-inline">
         <span class="game-tag">QUESTION ${soloState.index + 1}/${total}</span>
-        ${soloState.streak >= 2 ? `<span class="streak-pill">🔥 ${soloState.streak} STREAK</span>` : ""}
+        ${soloState.streak >= 2 ? `<span class="streak-pill">${soloState.streak} in a row</span>` : ""}
       </div>
       <button type="button" id="cancel-quiz-btn" class="secondary">Exit</button>
     </div>
-    <div class="meta" style="margin-bottom:6px;">${escapeHtml(activeQuiz.title)} · <strong>${soloState.xpEarned} XP</strong></div>
+    <div class="meta" style="margin-bottom:6px;">${copyHtml(activeQuiz.title)} · <strong>${soloState.xpEarned} XP</strong></div>
     <div class="battery-bar" style="margin-bottom:14px;">
       <div class="battery-fill" style="width:${pct}%"></div>
     </div>
-    <h3 class="arcade-prompt">${escapeHtml(q.prompt)}</h3>
+    <h3 class="arcade-prompt">${copyHtml(q.prompt)}</h3>
     ${q.kind === "identification"
       ? (soloState.answered ? "" : shortAnswerForm("solo"))
       : `<div class="arcade-opts-grid">${optsHtml}</div>`}
@@ -2645,13 +2658,13 @@ function renderSoloQuestion() {
         ? `<div class="feedback-banner ${soloState.lastCorrect ? "fb-correct" : "fb-wrong"}">
             ${
               soloState.lastCorrect
-                ? `🎉 Nailed it! +${100 + Math.min(60, (soloState.streak - 1) * 15)} XP`
-                : `✕ Oops! Correct: ${escapeHtml(q.options[q.correct_index])}`
+                ? `Nailed it! +${100 + Math.min(60, (soloState.streak - 1) * 15)} XP`
+                : `Correct answer: ${copyHtml(q.options[q.correct_index])}`
             }
           </div>
-          ${q.explanation ? `<div class="exp-box">${escapeHtml(q.explanation)}</div>` : ""}
+          ${q.explanation ? `<div class="exp-box">${copyHtml(q.explanation)}</div>` : ""}
           <button type="button" id="solo-next-btn" class="game-btn game-btn-peach full-btn" style="margin-top:12px;">
-            ${soloState.index + 1 >= total ? "🏆 Finish Quiz" : "Next Question →"}
+            ${soloState.index + 1 >= total ? "Finish Quiz" : "Next Question →"}
           </button>`
         : ""
     }
@@ -2725,7 +2738,7 @@ function finishSoloQuiz() {
   const review = soloState.review;
   const pct = total ? Math.round((score / total) * 100) : 0;
   const tier = pct >= 80 ? "score-high" : pct >= 50 ? "score-mid" : "score-low";
-  const rankLabel = pct === 100 ? "PERFECT RUN! 🏆" : pct >= 80 ? "GREAT JOB! 🔥" : pct >= 50 ? "NICE TRY! ⚡" : "LEVEL UP NEXT RUN! 💪";
+  const rankLabel = pct === 100 ? "PERFECT RUN!" : pct >= 80 ? "GREAT JOB!" : pct >= 50 ? "NICE TRY!" : "LEVEL UP NEXT RUN!";
   const xpBonus = score * 100 + 20;
 
   const attempt = {
@@ -2755,7 +2768,7 @@ function finishSoloQuiz() {
     <div class="score-summary">
       <span class="score-big"><span id="score-num">0</span>/${total}</span>
       <span class="xp-gain-pill">+${xpBonus} XP</span>
-      ${bestStreak >= 2 ? `<span class="streak-pill">🔥 Best ${bestStreak}</span>` : ""}
+      ${bestStreak >= 2 ? `<span class="streak-pill">Best ${bestStreak}</span>` : ""}
     </div>
     <div class="meta" style="margin-bottom:8px;">${pct}% accuracy · ${navigator.onLine ? "Saved & syncing" : "Saved offline"}</div>
     <div class="battery-bar" style="margin-bottom:14px;">
@@ -2764,7 +2777,7 @@ function finishSoloQuiz() {
     ${
       missedQuestions.length
         ? `<button type="button" id="retry-missed-summary-btn" class="game-btn game-btn-maroon full-btn" style="margin-bottom:12px;" data-retry-quiz-id="${escapeHtml(retryQuizId)}">
-             ↻ Retry ${missedQuestions.length} Wrong Answer${missedQuestions.length === 1 ? "" : "s"} Only
+             Retry ${missedQuestions.length} Wrong Answer${missedQuestions.length === 1 ? "" : "s"} Only
            </button>`
         : ""
     }
@@ -2773,10 +2786,10 @@ function finishSoloQuiz() {
         const chosenText = typeof chosenIdx === "string" ? chosenIdx : chosenIdx === null ? "No answer" : q.options[chosenIdx];
         const correctText = q.options[q.correct_index];
         return `<div class="review-item ${isCorrect ? "correct" : "wrong"}" style="--i:${i}">
-          <div><strong>${i + 1}. ${escapeHtml(q.prompt)}</strong></div>
-          <div class="meta" style="margin:4px 0 0;">Your answer: ${escapeHtml(chosenText)}</div>
-          ${isCorrect ? "" : `<div class="meta" style="margin:2px 0 0;">Correct answer: ${escapeHtml(correctText)}</div>`}
-          ${q.explanation ? `<div class="meta" style="margin:2px 0 0;">${escapeHtml(q.explanation)}</div>` : ""}
+          <div><strong>${i + 1}. ${copyHtml(q.prompt)}</strong></div>
+          <div class="meta" style="margin:4px 0 0;">Your answer: ${copyHtml(chosenText)}</div>
+          ${isCorrect ? "" : `<div class="meta" style="margin:2px 0 0;">Correct answer: ${copyHtml(correctText)}</div>`}
+          ${q.explanation ? `<div class="meta" style="margin:2px 0 0;">${copyHtml(q.explanation)}</div>` : ""}
         </div>`;
       })
       .join("")}
@@ -2796,7 +2809,7 @@ function finishSoloQuiz() {
   renderQuizzes();
   fetchLeaderboard();
   updateStatus();
-  runner.scrollIntoView({ behavior: "smooth", block: "start" });
+  runner.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   syncNow();
 }
 
@@ -2879,10 +2892,10 @@ function submitQuiz() {
         const chosenText = typeof chosenIdx === "string" ? chosenIdx : chosenIdx === null ? "No answer" : q.options[chosenIdx];
         const correctText = q.options[q.correct_index];
         return `<div class="review-item ${isCorrect ? "correct" : "wrong"}" style="--i:${i}">
-          <div><strong>${i + 1}. ${escapeHtml(q.prompt)}</strong></div>
-          <div class="meta" style="margin:4px 0 0;">Your answer: ${escapeHtml(chosenText)}</div>
-          ${isCorrect ? "" : `<div class="meta" style="margin:2px 0 0;">Correct answer: ${escapeHtml(correctText)}</div>`}
-          ${q.explanation ? `<div class="meta" style="margin:2px 0 0;">${escapeHtml(q.explanation)}</div>` : ""}
+          <div><strong>${i + 1}. ${copyHtml(q.prompt)}</strong></div>
+          <div class="meta" style="margin:4px 0 0;">Your answer: ${copyHtml(chosenText)}</div>
+          ${isCorrect ? "" : `<div class="meta" style="margin:2px 0 0;">Correct answer: ${copyHtml(correctText)}</div>`}
+          ${q.explanation ? `<div class="meta" style="margin:2px 0 0;">${copyHtml(q.explanation)}</div>` : ""}
         </div>`;
       })
       .join("")}
@@ -2900,7 +2913,7 @@ function submitQuiz() {
   activeQuiz = null;
   renderQuizzes();
   updateStatus();
-  runner.scrollIntoView({ behavior: "smooth", block: "start" });
+  runner.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   syncNow();
 }
 
@@ -2973,6 +2986,7 @@ function setCachedUser(user) {
 
 function setAuthMode(mode) {
   const isRegister = mode === "register";
+  document.getElementById("reset-error").classList.add("hidden");
   document.getElementById("auth-reset-form").classList.toggle("hidden", mode !== "reset");
   const loginTab = document.getElementById("auth-tab-login");
   const regTab = document.getElementById("auth-tab-register");
@@ -3199,8 +3213,9 @@ function applyTheme(theme) {
   const isDark = theme === "dark";
   document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
   localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
-  const icon = document.getElementById("theme-icon");
-  if (icon) icon.textContent = isDark ? "☀️" : "🌙";
+  const toggle = document.getElementById("theme-toggle-btn");
+  toggle.title = isDark ? "Switch to light mode" : "Switch to dark mode";
+  toggle.setAttribute("aria-label", toggle.title);
   const btn = document.getElementById("profile-theme-btn");
   if (btn) btn.textContent = isDark ? "Switch to Light Mode" : "Switch to Dark Mode";
   const status = document.getElementById("theme-status");
@@ -3271,17 +3286,26 @@ function bindEvents() {
     e.preventDefault();
     const form = e.currentTarget;
     const error = document.getElementById("reset-error");
+    error.classList.add("hidden");
+    if (!form.reportValidity()) return;
     try {
       const res = await fetch("/api/auth/reset", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(Object.fromEntries(new FormData(form))),
       });
-      if (!res.ok) { error.textContent = (await res.json()).error; return; }
+      if (!res.ok) {
+        error.textContent = (await res.json()).error || "Unable to reset the password.";
+        error.classList.remove("hidden");
+        return;
+      }
       form.reset();
       error.textContent = "";
       showAuthGate();
       toast("Password updated. Sign in with your new password.");
-    } catch (_) { error.textContent = "Connect to reset your password."; }
+    } catch (_) {
+      error.textContent = "Connect to reset your password.";
+      error.classList.remove("hidden");
+    }
   });
   document.querySelectorAll("[data-auth-mode]").forEach((btn) => {
     btn.addEventListener("click", () => setAuthMode(btn.dataset.authMode));
@@ -3596,7 +3620,7 @@ function bindEvents() {
   window.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
     updateInstallUI();
-    toast("2Byte Hub installed!");
+    toast("2Byte Block Hub installed!");
   });
 }
 
