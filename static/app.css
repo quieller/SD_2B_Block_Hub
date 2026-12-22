@@ -864,11 +864,11 @@ main {
   color: var(--fg-secondary);
 }
 
-.builder-divider {
-  margin-top: 14px;
-  padding-top: 4px;
-  border-top: 2px solid var(--border);
-}
+.builder-label { margin: 20px 0 8px; font-size: 15px; color: var(--fg-strong); }
+#draft-list { max-height: 35vh; overflow-y: auto; }
+#explanation-panel { margin-top: 12px; font-size: 14px; }
+#lecture-text:placeholder-shown + .lecture-tools,
+#scan-selection:not(.hidden) + .lecture-editor { display: none; }
 
 input, textarea, select {
   width: 100%;
@@ -3195,14 +3195,14 @@ body.modal-open {
 }
 .arena-activity strong, .paste-questions label { display: block; margin-top: 6px; }
 .arena-activity button { margin-right: 6px; }
-.paste-questions, .lecture-builder {
-  margin-top: 16px;
+[name="question-method"] {
+  margin-top: 8px;
   padding: 12px 14px;
   background: var(--surface-subtle);
   border: 2px solid var(--border);
   border-radius: 14px;
 }
-.paste-questions summary, .lecture-builder summary {
+[name="question-method"] summary {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -3211,8 +3211,8 @@ body.modal-open {
   font-weight: 800;
   color: var(--blue-fg);
 }
-.paste-questions summary::-webkit-details-marker, .lecture-builder summary::-webkit-details-marker { display: none; }
-.paste-questions summary::after, .lecture-builder summary::after {
+[name="question-method"] summary::-webkit-details-marker { display: none; }
+[name="question-method"] summary::after {
   content: "";
   width: 7px;
   height: 7px;
@@ -3221,12 +3221,14 @@ body.modal-open {
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
-.paste-questions[open] summary::after, .lecture-builder[open] summary::after { transform: rotate(225deg); }
-.lecture-builder { background: var(--blue-bg); border-color: var(--blue-border); scroll-margin-top: 95px; }
-.lecture-builder summary { gap: 10px; }
-.lecture-builder summary span { flex: 1; }
+[name="question-method"] :is(details[open]) > summary::after,
+[name="question-method"][open] > summary::after { transform: rotate(225deg); }
+[name="question-method"][open] { background: var(--blue-bg); border-color: var(--blue-border); }
+[name="question-method"] { scroll-margin-top: 95px; }
+[name="question-method"] summary { gap: 10px; }
+[name="question-method"] summary span { flex: 1; }
+.lecture-builder:not([open]) small { display: none; }
 #share-lecture { margin-top: 10px; padding: 12px; background: var(--surface); border-radius: 12px; }
-.lecture-builder #share-lecture:not([open]) summary::after { transform: rotate(45deg); }
 .lecture-builder small { display: block; margin-top: 3px; font-weight: 600; font-size: 12px; }
 .lecture-builder .meta { line-height: 1.55; color: var(--fg-secondary); margin: 10px 0; }
 .lecture-builder textarea { background: var(--surface); font-size: 16px; line-height: 1.55; }

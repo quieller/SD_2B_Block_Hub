@@ -446,7 +446,7 @@ const lectureBuilder = (() => {
     el("split-notes").onclick = splitSentences;
     el("choose-blanks").onclick = chooseBlanks;
     el("add-blanks").onclick = addQuestions;
-    if (notes.value) el("lecture-builder").open = true;
+    if (notes.value && !draftQuestions.length) el("lecture-builder").open = true;
   }
 
   function clear() {

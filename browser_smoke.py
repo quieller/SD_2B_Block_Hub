@@ -83,6 +83,7 @@ def check_offline_lecture(page, context):
     page.wait_for_selector("#practice-again")
     assert page.evaluate("[cache.attempts.length, outbox.attempts.length, outbox.quizzes.length]") == before
     page.click("#cancel-quiz-btn")
+    page.click("#lecture-builder > summary")
     page.fill("#lecture-text", "")
     for _ in range(2):
         page.locator(".remove-draft-btn").first.click()
@@ -147,7 +148,11 @@ def check(browser, url, app):
     page.click('[data-tab="quizzes"]:visible')
     page.click("#open-create-quiz-btn")
     page.fill("#quiz-title", "Browser Quiz")
+    assert not page.locator("#choice-fields").is_visible()
+    page.click("#write-question > summary")
+    assert page.locator("#choice-fields").is_visible()
     page.click(".paste-questions summary")
+    assert not page.locator("#choice-fields").is_visible()
     page.fill("#paste-text", "A statement | True\nCapital | Tokyo")
     page.click("#paste-add")
     page.click("#save-quiz-btn")

@@ -324,7 +324,7 @@
             <div class="card-surface game-builder">
               <div class="panel-heading">
                 <h2 style="margin-top:6px;">Create Quiz</h2>
-                <p class="meta">Your private draft stays on this device. Publishing shares it with classmates on the next sync.</p>
+                <p class="meta">Your draft stays private on this device.</p>
               </div>
               <div class="create-meta-grid">
                 <div>
@@ -337,12 +337,13 @@
                 </div>
               </div>
 
-              <details id="lecture-builder" class="lecture-builder">
+              <h3 class="builder-label">Add questions</h3>
+              <details id="lecture-builder" class="lecture-builder" name="question-method">
                 <summary>
                   <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
                   <span>Scan lecture notes<small id="scanner-status">Camera, photo or text</small></span>
                 </summary>
-                <p class="meta">Use a clear photo of printed English text or a slide. Choose what to keep after scanning. Photos stay on this device.</p>
+                <p class="meta">Use a clear photo of printed English text. Photos stay on this device.</p>
                 <div class="lecture-actions">
                   <button type="button" id="take-photo">
                     <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -374,8 +375,10 @@
                     <button type="button" id="scan-add">Add to notes</button>
                   </div>
                 </section>
+                <div class="lecture-editor">
                 <label for="lecture-text" class="field-label">Lecture text</label>
-                <textarea id="lecture-text" rows="6" placeholder="Scan a photo or paste notes here. Use one line per question."></textarea>
+                <textarea id="lecture-text" rows="4" placeholder="Or paste lecture notes here"></textarea>
+                <div class="lecture-tools">
                 <details id="share-lecture">
                   <summary>Share to Modules</summary>
                   <p class="meta">Everyone in the block can read the text above and see your username. Your photo and quiz stay private.</p>
@@ -401,21 +404,30 @@
                   <div id="blank-lines"></div>
                   <button type="button" class="full-btn" id="add-blanks"></button>
                 </div>
+                </div>
+                </div>
               </details>
-              <details class="paste-questions">
-                <summary>Paste questions</summary>
-                <label class="meta" for="paste-text">One question per line, separated by | — Question | Correct Answer | Wrong 1 | Wrong 2 (use 2 fields for Identification or True/False).</label>
+              <details class="paste-questions" name="question-method">
+                <summary>
+                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 4H5a1 1 0 0 0-1 1v16h16V5a1 1 0 0 0-1-1h-3M8 11h8M8 16h6"/></svg>
+                  <span>Paste questions</span>
+                </summary>
+                <label class="meta" for="paste-text">One question per line. Put the correct answer first, then any alternatives, separated by |.</label>
                 <textarea rows="4" id="paste-text" placeholder="Capital of Japan | Tokyo&#10;2 + 2 = 4 | True&#10;3 × 3 | 9 | 6 | 12"></textarea>
                 <button type="button" class="secondary" id="paste-add">Add to Draft</button>
               </details>
-              <div class="builder-divider">
+              <details id="write-question" name="question-method">
+                <summary>
+                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 15 12-12 5 5-12 12-6 1zM13 6l5 5"/></svg>
+                  <span>Write a question</span>
+                </summary>
                 <label class="field-label" for="q-kind">Question type</label>
                 <select id="q-kind">
                   <option value="choice">Multiple choice</option>
                   <option value="boolean">True / False</option>
                   <option value="identification">Identification</option>
                 </select>
-                <label class="field-label" for="q-prompt">Question Prompt</label>
+                <label class="field-label" for="q-prompt">Question</label>
                 <input id="q-prompt" placeholder="Enter question text" />
                 <div id="short-fields" class="hidden">
                   <label class="field-label" for="q-answer">Correct answer</label>
@@ -432,21 +444,25 @@
                 <div class="radio-row"><input type="radio" name="q-correct" value="2" aria-label="Mark option 3 as correct" /><input id="q-opt-2" placeholder="Option 3" /></div>
                 <div class="radio-row"><input type="radio" name="q-correct" value="3" aria-label="Mark option 4 as correct" /><input id="q-opt-3" placeholder="Option 4" /></div>
                 </div>
-                <label class="field-label" for="q-explanation">Explanation (optional)</label>
-                <input id="q-explanation" placeholder="Shown after submitting" />
-              </div>
+                <details id="explanation-panel">
+                  <summary>Add an explanation</summary>
+                  <input id="q-explanation" aria-label="Explanation" placeholder="Shown after submitting" />
+                </details>
+                <button type="button" id="add-question-btn" class="full-btn">Add question</button>
+              </details>
 
+              <div id="draft-review" class="hidden">
+              <h3 id="draft-count" class="builder-label" aria-live="polite"></h3>
               <div id="draft-list"></div>
-              <div id="draft-count" class="meta" style="margin-top:12px;">0 question(s) added</div>
               <button type="button" id="practice-draft" class="secondary full-btn hidden">Practice draft offline</button>
               <label class="field-label" for="quiz-visibility">Save as</label>
               <select id="quiz-visibility">
                 <option value="draft">Draft · Only on this device</option>
                 <option value="published">Published · Share with classmates</option>
               </select>
+              </div>
               <div class="create-actions-row">
-                <button type="button" id="add-question-btn" class="secondary">+ Add Question</button>
-                <button type="button" id="save-quiz-btn" class="game-btn game-btn-maroon" style="margin-top:0;">Save Quiz</button>
+                <button type="button" id="save-quiz-btn" class="game-btn game-btn-maroon" style="margin-top:0;">Save draft</button>
               </div>
             </div>
           </div>

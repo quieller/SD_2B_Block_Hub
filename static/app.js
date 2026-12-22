@@ -1724,7 +1724,10 @@ function renderQuizzes() {
       </div>`
     )
     .join("");
-  document.getElementById("draft-count").textContent = `${draftQuestions.length} question(s) added`;
+  document.getElementById("draft-review").classList.toggle("hidden", !draftQuestions.length);
+  document.getElementById("draft-count").textContent = `${draftQuestions.length} question${draftQuestions.length === 1 ? "" : "s"}`;
+  if (!draftQuestions.length) document.getElementById("quiz-visibility").value = "draft";
+  updateSaveLabel();
   document.getElementById("practice-draft").classList.toggle("hidden", !draftQuestions.length);
 
   const scoresEl = document.getElementById("scores-list");
@@ -2656,12 +2659,20 @@ function addDraftQuestion() {
   toast("Question added to draft.");
 }
 
+function updateSaveLabel() {
+  document.getElementById("save-quiz-btn").textContent =
+    document.getElementById("quiz-visibility").value === "published" ? "Publish quiz" : "Save draft";
+}
+
 function saveQuizBuilder() {
   if (document.getElementById("quiz-visibility").value === "draft") {
     if (saveDraft()) { showTab("quizzes"); toast("Private draft saved on this device."); }
     return;
   }
   if (document.getElementById("q-prompt").value.trim() || document.getElementById("paste-text").value.trim()) {
+    const unfinished = document.getElementById("q-prompt").value.trim() ? "q-prompt" : "paste-text";
+    document.getElementById(unfinished).closest("details").open = true;
+    document.getElementById(unfinished).focus();
     return toast("Add or clear the unfinished question before publishing.", true);
   }
   const title = document.getElementById("quiz-title").value.trim();
@@ -3457,6 +3468,16 @@ function bindEvents() {
     document.getElementById("open-create-quiz-btn").textContent = "Resume Draft";
   }
   lectureBuilder.init();
+  document.getElementById("quiz-visibility").addEventListener("change", updateSaveLabel);
+  const methods = document.querySelectorAll('[name="question-method"]');
+  for (const method of methods) {
+    method.addEventListener("toggle", () => {
+      if (method.open) methods.forEach(other => { if (other !== method) other.open = false; });
+    });
+  }
+  if (document.getElementById("q-explanation").value) document.getElementById("explanation-panel").open = true;
+  if (document.getElementById("q-prompt").value) document.getElementById("write-question").open = true;
+  else if (document.getElementById("paste-text").value) document.querySelector(".paste-questions").open = true;
   document.getElementById("practice-draft").addEventListener("click", practiceDraft);
   showQuestionFields();
   document.getElementById("q-kind").addEventListener("change", showQuestionFields);
