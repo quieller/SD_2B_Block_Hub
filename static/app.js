@@ -177,7 +177,7 @@ function renderToday() {
     .map(t => ({ ...t, due: parseDueDate(t.due_at) }))
     .filter(t => t.due && t.due.getTime() >= Date.now())
     .sort((a, b) => a.due - b.due).slice(0, 3);
-  const rows = classes.map(s => `<li><b>${escapeHtml(s.course_code)}</b> · ${escapeHtml(s.start_time)}–${escapeHtml(s.end_time)} · ${escapeHtml(s.room || "TBA")}</li>`);
+  const rows = classes.map(s => `<li><b>${escapeHtml(s.course_code)}</b> · ${escapeHtml(s.start_time)}–${escapeHtml(s.end_time)}<span class="class-room"> · ${escapeHtml(s.room || "TBA")}</span></li>`);
   const tasks = deadlines.map(t => {
     const date = t.due.toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     return `<li><b>${escapeHtml(date)}</b> · ${escapeHtml(t.title)}</li>`;
@@ -218,7 +218,7 @@ function renderNextClassBanner() {
     banner.innerHTML = `<span class="next-class-dot" aria-hidden="true"></span>
       <div class="next-class-text">
         <strong>Now: ${escapeHtml(current.course_code)}</strong>
-        <span class="meta" style="margin:0;">${escapeHtml(current.start_time)}–${escapeHtml(current.end_time)} · ${escapeHtml(roomLabel)}${current.professor_name ? ` · ${escapeHtml(current.professor_name)}` : ""}</span>
+        <span class="meta" style="margin:0;">${escapeHtml(current.start_time)}–${escapeHtml(current.end_time)}<span class="class-room"> · ${escapeHtml(roomLabel)}</span>${current.professor_name ? ` · ${escapeHtml(current.professor_name)}` : ""}</span>
       </div>
       <span class="pill pill-online">In Progress</span>`;
     return;
@@ -231,7 +231,7 @@ function renderNextClassBanner() {
     const countdown = diff < 60 ? `in ${diff}m` : `in ${Math.floor(diff / 60)}h ${diff % 60}m`;
     banner.innerHTML = `<span class="next-class-icon" aria-hidden="true">🗓️</span>
       <div class="next-class-text">
-        <strong>Next: ${escapeHtml(next.course_code)} · ${escapeHtml(next.start_time)} · ${escapeHtml(roomLabel)}</strong>
+        <strong>Next: ${escapeHtml(next.course_code)} · ${escapeHtml(next.start_time)}<span class="class-room"> · ${escapeHtml(roomLabel)}</span></strong>
         <span class="meta" style="margin:0;">Starts ${escapeHtml(countdown)}${next.professor_name ? ` · ${escapeHtml(next.professor_name)}` : ""}</span>
       </div>
       ${diff <= 15 ? `<span class="pill pill-due-urgent">Soon</span>` : ""}`;
