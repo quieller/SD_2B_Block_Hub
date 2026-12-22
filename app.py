@@ -134,9 +134,9 @@ def _time_to_minutes(time_str: str) -> int:
 
 
 def _dedupe_tasks_and_quizzes(conn):
-    # 1) Dedupe tasks/announcements by (kind, normalized course_code, normalized title)
+    # Separate posts can share a title within the same course.
     rows = conn.execute(
-        "SELECT external_id, kind, course_code, title, updated_at FROM tasks ORDER BY updated_at DESC"
+        "SELECT external_id, kind, course_code, title, source_url FROM tasks ORDER BY updated_at DESC"
     ).fetchall()
     seen_tasks = {}
     dup_task_map = []
@@ -145,6 +145,7 @@ def _dedupe_tasks_and_quizzes(conn):
             str(r["kind"] or "task").strip().lower(),
             re.sub(r"\s+", " ", str(r["course_code"] or "").strip().lower()),
             re.sub(r"\s+", " ", str(r["title"] or "").strip().lower()),
+            r["source_url"] or "",
         )
         if not key[2]:
             continue
@@ -604,7 +605,6 @@ def init_db():
             """)
 
         _sync_hardcoded_schedule(conn)
-        _dedupe_tasks_and_quizzes(conn)
 
         push_cols = [r["name"] for r in conn.execute("PRAGMA table_info(push_subscriptions)").fetchall()]
         if "user_id" not in push_cols:
@@ -685,6 +685,7 @@ def init_db():
                         ),
                     )
 
+        _dedupe_tasks_and_quizzes(conn)
         seed_quizzes_from_files(conn)
 
 
@@ -2434,19 +2435,17 @@ def ingest_from_scraper():
             ).fetchone()
             changed = prev is None or prev["content_hash"] != new_hash
 
-            # If a duplicate task/announcement already exists with the same (kind, course, title), update it in place
-            dup_existing = conn.execute(
-                "SELECT external_id FROM tasks WHERE LOWER(TRIM(kind)) = LOWER(TRIM(?)) "
-                "AND LOWER(TRIM(course_code)) = LOWER(TRIM(?)) "
-                "AND LOWER(TRIM(title)) = LOWER(TRIM(?)) AND external_id != ? LIMIT 1",
-                (kind, course_code, title, ext_id),
-            ).fetchone()
-            if dup_existing:
-                ext_id = dup_existing["external_id"]
+            # Preserve completion records if the scraper changed a post's ID.
+            if prev is None:
                 prev = conn.execute(
-                    "SELECT content_hash FROM tasks WHERE external_id = ?", (ext_id,)
+                    "SELECT external_id, content_hash FROM tasks WHERE LOWER(TRIM(kind)) = LOWER(TRIM(?)) "
+                    "AND LOWER(TRIM(course_code)) = LOWER(TRIM(?)) "
+                    "AND LOWER(TRIM(title)) = LOWER(TRIM(?)) AND COALESCE(source_url, '') = ? LIMIT 1",
+                    (kind, course_code, title, source_url),
                 ).fetchone()
-                changed = prev is None or prev["content_hash"] != new_hash
+                if prev:
+                    ext_id = prev["external_id"]
+                    changed = prev["content_hash"] != new_hash
 
             conn.execute(
                 """

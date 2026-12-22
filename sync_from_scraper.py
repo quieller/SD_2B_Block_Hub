@@ -4,6 +4,7 @@ import re
 import sys
 from pathlib import Path
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 def load_env_file(path: Path):
@@ -52,6 +53,32 @@ def parse_external_id(ext_id: str):
     }
 
 
+def task_body(task, source_url):
+    body = str(task.get("description") or task.get("body") or task.get("details") or "").strip()
+    links = task.get("links")
+    if not isinstance(links, list):
+        return body
+    seen = {source_url}
+    extras = []
+    for link in links:
+        if not isinstance(link, str):
+            continue
+        link = link.strip()
+        if link in seen or re.search(r'[\s<>"\x00-\x1f]', link):
+            continue
+        if link in body:
+            continue
+        try:
+            url = urlsplit(link)
+            if url.scheme not in ("http", "https") or not url.hostname:
+                continue
+        except ValueError:
+            continue
+        extras.append(link)
+        seen.add(link)
+    return "\n".join([body, *extras]).strip()
+
+
 def normalize_tasks(raw):
     items = raw if isinstance(raw, list) else raw.get("tasks", [])
     out = []
@@ -72,6 +99,7 @@ def normalize_tasks(raw):
         raw_due = str(t.get("deadline") or t.get("due_at") or t.get("due_date") or t.get("due") or "").strip()
         due_at = "" if raw_due.lower() in ("none", "null", "n/a") else raw_due
         kind = (t.get("kind") or t.get("type") or t.get("category") or parsed.get("kind") or "task").lower()
+        source_url = str(t.get("source_url") or t.get("url") or t.get("link") or parsed.get("source_url") or "").strip()
         out.append(
             {
                 "external_id": ext_id,
@@ -89,8 +117,8 @@ def normalize_tasks(raw):
                     or parsed.get("posted_at")
                     or ""
                 ).strip(),
-                "source_url": str(t.get("source_url") or t.get("url") or t.get("link") or parsed.get("source_url") or "").strip(),
-                "body": str(t.get("description") or t.get("body") or t.get("details") or "").strip(),
+                "source_url": source_url,
+                "body": task_body(t, source_url),
             }
         )
     return out

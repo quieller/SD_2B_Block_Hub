@@ -957,6 +957,11 @@ function renderTaskCard(t, idx, compactSubject = false) {
   </article>`;
 }
 
+function postedTime(task) {
+  const time = Date.parse(String(task.posted_at || "").replace(/\s+at\s+/i, " "));
+  return Number.isFinite(time) ? time : -Infinity;
+}
+
 function renderTasks() {
   renderNextClassBanner();
   const seenKeys = new Set();
@@ -971,11 +976,13 @@ function renderTasks() {
       const badge = getDueBadge(t);
       if (badge && badge.isOverdue) return false;
     }
-    const dedupeKey = `${kind}|${String(t.course_code || "").trim().toLowerCase()}|${String(t.title || "").trim().toLowerCase()}`;
+    const dedupeKey = JSON.stringify([kind, String(t.course_code || "").trim().toLowerCase(),
+      String(t.title || "").trim().toLowerCase(), t.source_url || ""]);
     if (seenKeys.has(dedupeKey)) return false;
     seenKeys.add(dedupeKey);
     return true;
   });
+  tasks.sort((a, b) => postedTime(b) - postedTime(a));
 
   const countEl = document.getElementById("tasks-count");
   if (countEl) countEl.textContent = `${tasks.length} item${tasks.length === 1 ? "" : "s"}`;
