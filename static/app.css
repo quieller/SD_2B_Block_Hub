@@ -1015,6 +1015,7 @@ button.secondary.full-btn {
 }
 
 .arcade-hud .battery-bar {
+  flex: 1;
   background: var(--border);
 }
 
@@ -1048,9 +1049,17 @@ button.secondary.full-btn {
 }
 
 .hud-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex: 1;
   min-width: 160px;
   max-width: 300px;
+}
+
+#arcade-sound[aria-pressed="true"] .sound-off,
+#arcade-sound[aria-pressed="false"] .sound-on {
+  display: none;
 }
 
 /* Signature Thick Rounded Progress Bar */

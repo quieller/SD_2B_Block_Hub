@@ -346,8 +346,89 @@ let currentTab = "home";
 let onlineUsers = [];
 let presenceTimer = null;
 
+const arcadeAudio = (() => {
+  const key = "sd2b_arcade_sounds";
+  let enabled = readJson(key, true);
+  let context = null;
+  const cues = {
+    correct: { notes: [523, 659], spacing: 0.085, duration: 0.19, peak: 0.055 },
+    wrong: { notes: [155], wave: "triangle", duration: 0.16, peak: 0.05 },
+    celebrate: { notes: [523, 659, 784], spacing: 0.025, duration: 0.3, peak: 0.032 },
+    tap: { notes: [420], duration: 0.055, peak: 0.035 },
+  };
+
+  // Unlock during the gesture, before waiting for a server response on mobile.
+  async function prepare() {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!enabled || !Audio || document.hidden || currentTab !== "quizzes") return;
+    try {
+      if (!context || context.state === "closed") context = new Audio();
+      const ctx = context;
+      if (ctx.state !== "running") {
+        const requested = performance.now();
+        await ctx.resume();
+        // Don't replay old cues if the browser deferred audio until a later gesture.
+        if (performance.now() - requested > 250 || document.hidden || currentTab !== "quizzes") return;
+      }
+      if (ctx === context && ctx.state === "running") return ctx;
+    } catch (_) {}
+  }
+
+  async function play(name) {
+    const ctx = await prepare();
+    if (!ctx) return;
+    const { notes, spacing = 0, duration, peak, wave = "sine" } = cues[name];
+    try {
+      const now = ctx.currentTime;
+      notes.forEach((frequency, index) => {
+        const start = now + index * spacing;
+        const tone = ctx.createOscillator();
+        const volume = ctx.createGain();
+        tone.type = wave;
+        tone.frequency.value = frequency;
+        volume.gain.setValueAtTime(0, start);
+        volume.gain.linearRampToValueAtTime(peak, start + 0.008);
+        volume.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+        tone.connect(volume);
+        volume.connect(ctx.destination);
+        tone.start(start);
+        tone.stop(start + duration);
+      });
+    } catch (_) {} // Audio is optional. Gameplay must still work without it.
+  }
+
+  function answer(correct, streak) {
+    if (!correct) return play("wrong");
+    play(streak > 0 && streak % 3 === 0 ? "celebrate" : "correct");
+  }
+
+  function close() {
+    if (context) context.close().catch(() => {});
+    context = null;
+  }
+
+  function bindToggle() {
+    const button = document.getElementById("arcade-sound");
+    if (!button) return;
+    function update() {
+      button.setAttribute("aria-pressed", String(enabled));
+      button.title = enabled ? "Mute arcade sounds" : "Enable arcade sounds";
+    }
+    button.addEventListener("click", () => {
+      enabled = !enabled;
+      if (!enabled) close();
+      try { localStorage.setItem(key, JSON.stringify(enabled)); } catch (_) {}
+      update();
+    });
+    update();
+  }
+
+  return { prepare, play, answer, close, bindToggle };
+})();
+
 function setQuizFocusLocked(locked) {
   document.body.classList.toggle("quiz-focus-locked", locked);
+  if (!locked) arcadeAudio.close();
 }
 
 // Clean display copy only. Preserve stored text, identifiers and link targets.
@@ -1817,12 +1898,34 @@ function stopArenaPolling() {
   arenaTickTimer = null;
 }
 
+// A response and a poll can both report the same answer or podium.
+function updateArenaRoom(room) {
+  const previous = arenaRoom;
+  if (!previous || room.code !== arenaCode) return false;
+  arenaRoom = room;
+  const sameQuestion = previous.question_index === room.question_index &&
+    (previous.status === "playing" || previous.status === "reveal");
+  if (room.status === "finished" && previous.status !== "finished") {
+    arcadeAudio.play("celebrate");
+  } else if (room.viewer_answer && (!sameQuestion || !previous.viewer_answer)) {
+    const player = room.players.find((p) => p.id === ownerId);
+    arcadeAudio.answer(room.viewer_answer.is_correct, player?.streak);
+  } else if (room.status === "playing" && !room.viewer_answer &&
+      room.remaining_seconds > 0 && room.remaining_seconds <= 4 &&
+      (!sameQuestion || room.remaining_seconds < previous.remaining_seconds)) {
+    arcadeAudio.play("tap");
+  }
+  return true;
+}
+
 function startArenaPolling() {
   stopArenaPolling();
   arenaPollTimer = setInterval(async () => {
     if (!arenaCode || !navigator.onLine) return;
+    const previous = arenaRoom;
     try {
       const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}`);
+      if (previous !== arenaRoom) return;
       if (!res.ok) {
         if (res.status === 404) {
           toast("Arena room ended or expired.", true);
@@ -1834,11 +1937,9 @@ function startArenaPolling() {
         return;
       }
       const data = await res.json();
-      const prevStatus = arenaRoom && arenaRoom.status;
-      const prevQ = arenaRoom && arenaRoom.question_index;
-      arenaRoom = data.room;
+      if (previous !== arenaRoom || !updateArenaRoom(data.room)) return;
       // Preserve input, selection and the mobile keyboard across live polling.
-      if (arenaRoom.status === "playing" && prevQ === arenaRoom.question_index &&
+      if (arenaRoom.status === "playing" && previous.question_index === arenaRoom.question_index &&
           !arenaRoom.viewer_answer && document.getElementById("arena-answer")) {
         const timer = document.querySelector("#arena-stage .timer-pill");
         timer.textContent = arenaRoom.remaining_seconds + "s";
@@ -1848,11 +1949,9 @@ function startArenaPolling() {
         return;
       }
       renderArenaStage();
-      if (arenaRoom.status === "finished" && prevStatus !== "finished") {
+      if (arenaRoom.status === "finished" && previous.status !== "finished") {
         fetchLeaderboard();
         syncNow(false);
-      } else if (arenaRoom.question_index !== prevQ || arenaRoom.status !== prevStatus) {
-        // state transitioned cleanly
       }
     } catch (_) {}
   }, 1100);
@@ -1905,6 +2004,7 @@ async function joinArenaRoom() {
     codeInput.focus();
     return;
   }
+  arcadeAudio.prepare();
   try {
     const res = await fetch("/api/arena/join", {
       method: "POST",
@@ -1926,44 +2026,46 @@ async function joinArenaRoom() {
     document.getElementById("arena-stage").scrollIntoView({ behavior: scrollBehavior(), block: "start" });
   } catch (_) {
     toast("Unable to reach host server.", true);
+  } finally {
+    if (!arenaRoom) arcadeAudio.close();
   }
 }
 
 async function arenaStartMatch() {
   if (!arenaCode) return;
+  arcadeAudio.prepare();
   const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}/start`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({  }),
   });
-  if (res.ok) {
-    arenaRoom = (await res.json()).room;
-    renderArenaStage();
-  }
+  if (res.ok && updateArenaRoom((await res.json()).room)) renderArenaStage();
 }
 
 async function arenaSubmitAnswer(choiceIdx) {
   if (!arenaCode || !arenaRoom || arenaRoom.status !== "playing") return;
+  arcadeAudio.prepare();
   const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}/answer`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(typeof choiceIdx === "string" ? { answer: choiceIdx } : { choice_index: choiceIdx }),
   });
   if (res.ok) {
-    arenaRoom = (await res.json()).room;
-    renderArenaStage();
+    const { room } = await res.json();
+    if (arenaRoom?.status !== "playing" || arenaRoom.question_index !== room.question_index) return;
+    if (updateArenaRoom(room)) renderArenaStage();
   }
 }
 
 async function arenaNextQuestion() {
   if (!arenaCode) return;
+  arcadeAudio.prepare();
   const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}/next`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({  }),
   });
-  if (res.ok) {
-    arenaRoom = (await res.json()).room;
+  if (res.ok && updateArenaRoom((await res.json()).room)) {
     renderArenaStage();
     if (arenaRoom.status === "finished") {
       fetchLeaderboard();
@@ -2679,6 +2781,8 @@ async function answerSoloChoice(choiceIdx) {
     toast("Connect to the internet to check answers.", true);
     return;
   }
+  arcadeAudio.prepare();
+  const run = soloState;
   soloState.checking = true;
   let isCorrect = false;
   try {
@@ -2688,6 +2792,7 @@ async function answerSoloChoice(choiceIdx) {
       body: JSON.stringify({ question_id: q.id, ...(typeof choiceIdx === "string" ? { answer: choiceIdx } : { choice_index: choiceIdx }) }),
     });
     const data = await res.json().catch(() => ({}));
+    if (soloState !== run) return;
     if (!res.ok) {
       toast(data.error || "Unable to verify answer.", true);
       soloState.checking = false;
@@ -2698,6 +2803,7 @@ async function answerSoloChoice(choiceIdx) {
     q.correct_index = data.correct_index;
     q.explanation = data.explanation || "";
   } catch (_) {
+    if (soloState !== run) return;
     toast("Unable to reach server.", true);
     soloState.checking = false;
     return;
@@ -2715,6 +2821,7 @@ async function answerSoloChoice(choiceIdx) {
     soloState.streak = 0;
   }
   soloState.review.push({ q, chosenIdx: choiceIdx, isCorrect });
+  arcadeAudio.answer(isCorrect, soloState.streak);
   renderSoloQuestion();
 }
 
@@ -2732,6 +2839,7 @@ function advanceSoloQuiz() {
 }
 
 function finishSoloQuiz() {
+  arcadeAudio.play("celebrate");
   const score = soloState.score;
   const total = activeQuiz.questions.length;
   const bestStreak = soloState.bestStreak;
@@ -2857,6 +2965,7 @@ function submitQuiz() {
     return;
   }
 
+  arcadeAudio.play("celebrate");
   const total = questions.length;
   const pct = total ? Math.round((score / total) * 100) : 0;
   const tier = pct >= 80 ? "score-high" : pct >= 50 ? "score-mid" : "score-low";
@@ -3313,6 +3422,7 @@ function bindEvents() {
   document.getElementById("auth-login-form").addEventListener("submit", handleAuthLogin);
   document.getElementById("auth-register-form").addEventListener("submit", handleAuthRegister);
   document.getElementById("logout-btn").addEventListener("click", handleAuthLogout);
+  arcadeAudio.bindToggle();
   document.querySelectorAll("[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => showTab(btn.dataset.tab));
   });
@@ -3383,6 +3493,7 @@ function bindEvents() {
       }
       if (e.target.closest("#fc-flip-area") || e.target.closest("#fc-toggle-btn")) {
         flashcardState.flipped = !flashcardState.flipped;
+        arcadeAudio.play("tap");
         renderFlashcard();
         return;
       }
