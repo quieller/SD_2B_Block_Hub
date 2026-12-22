@@ -14,14 +14,15 @@ Offline-first Progressive Web App (PWA) for SD - 2B class updates, weekly schedu
 - **Web Push Alerts:** VAPID push notifications for new updates and uploaded modules (requires HTTPS or `localhost`).
 
 ## Run Locally
+Set `BLOCK_INVITE_CODE` once in the project’s `.env` file to enable registration. Restart Flask after changing it.
+
 ```powershell
 py -m pip install -r requirements.txt
-$env:BLOCK_INVITE_CODE = Read-Host "Enter the private block invite code"
 py app.py
 ```
 Open `http://127.0.0.1:5000`.
 
-The Flask server reads environment variables from the process. A blank `BLOCK_INVITE_CODE` closes registration. Existing users can still sign in. The scraper reads its own `.env` file.
+Flask loads the project’s `.env` automatically. Shell and Railway variables take precedence. A blank `BLOCK_INVITE_CODE` closes registration. Existing users can still sign in.
 
 ### Administration
 

@@ -18,6 +18,7 @@ from pathlib import Path
 import click
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from dotenv import load_dotenv
 from flask import Flask, g, jsonify, render_template, request, send_from_directory, session
 from py_vapid import Vapid
 from pywebpush import WebPushException, webpush
@@ -31,6 +32,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("sd2b")
 
 BASE_DIR = Path(__file__).parent
+load_dotenv(BASE_DIR / ".env", override=False)
 SEED_QUIZZES_DIR = BASE_DIR / "seed_quizzes"
 DATA_DIR = Path(os.environ.get("DATA_DIR") or BASE_DIR)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
