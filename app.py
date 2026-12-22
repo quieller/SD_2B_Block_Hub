@@ -638,6 +638,9 @@ def init_db():
             conn.execute("ALTER TABLE questions ADD COLUMN kind TEXT NOT NULL DEFAULT 'choice'")
         if "term" not in {r["name"] for r in conn.execute("PRAGMA table_info(modules)")}:
             conn.execute("ALTER TABLE modules ADD COLUMN term TEXT NOT NULL DEFAULT ''")
+        for column in ("note_text", "note_author"):
+            if column not in {r["name"] for r in conn.execute("PRAGMA table_info(modules)")}:
+                conn.execute(f"ALTER TABLE modules ADD COLUMN {column} TEXT")
 
         cols = [r["name"] for r in conn.execute("PRAGMA table_info(tasks)").fetchall()]
         for col_name in ("content_hash", "source_url", "posted_at"):
@@ -1001,6 +1004,14 @@ def service_worker():
 
 @app.route("/modules/<path:file_name>")
 def download_module(file_name):
+    if file_name.startswith("lecture-"):
+        with get_db() as conn:
+            note = conn.execute("SELECT note_text FROM modules WHERE file_name=? AND note_text IS NOT NULL",
+                                (file_name,)).fetchone()
+        if note:
+            return app.response_class(note["note_text"], mimetype="text/plain", headers={
+                "Content-Disposition": f'attachment; filename="{file_name}"'
+            })
     return send_from_directory(MODULES_DIR, file_name, as_attachment=True)
 
 
@@ -2245,13 +2256,15 @@ def sync_pull():
 
         modules = []
         for r in conn.execute(
-            "SELECT * FROM modules ORDER BY updated_at DESC"
+            "SELECT id, course_code, title, file_name, version, updated_at, term, note_author,"
+            " length(CAST(note_text AS BLOB)) AS size_bytes FROM modules ORDER BY updated_at DESC"
         ).fetchall():
             if is_hidden_course(r["course_code"]):
                 continue
             m = dict(r)
             file_path = MODULES_DIR / m["file_name"]
-            m["size_bytes"] = file_path.stat().st_size if file_path.exists() else None
+            if m["size_bytes"] is None:
+                m["size_bytes"] = file_path.stat().st_size if file_path.exists() else None
             modules.append(m)
 
         quizzes_raw = []
@@ -2311,6 +2324,36 @@ def sync_pull():
     )
 
 
+def save_lecture_notes(conn, notes):
+    accepted = []
+    if not isinstance(notes, list):
+        return accepted
+    for note in notes[:20]:
+        if not isinstance(note, dict):
+            continue
+        fields = [note.get(k) for k in ("id", "title", "course", "term", "text")]
+        if not all(isinstance(value, str) for value in fields):
+            continue
+        client_id, title, course, term, text = (value.strip() for value in fields)
+        if (not 0 < len(client_id) <= 100 or not 0 < len(title) <= 140 or len(course) > 40
+                or term not in ("", "Prelim", "Midterm", "Finals") or is_hidden_course(course)
+                or not 0 < len(text) <= 50000 or "\x00" in text):
+            continue
+        course = normalize_course_code(course)
+        if is_hidden_course(course):
+            continue
+        # Retries, including a lost acknowledgement, must not create duplicate files.
+        key = json.dumps([g.user["id"], title, course, term, text]).encode()
+        mid = "lecture-" + hashlib.sha256(key).hexdigest()[:32]
+        conn.execute(
+            "INSERT OR IGNORE INTO modules (id, course_code, title, file_name, updated_at, term, note_text, note_author)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (mid, course, title, mid + ".txt", now_iso(), term, text, g.user["username"]),
+        )
+        accepted.append(client_id)
+    return accepted
+
+
 @app.route("/api/sync/push", methods=["POST"])
 def sync_push():
     payload = get_json_body()
@@ -2329,6 +2372,7 @@ def sync_push():
     accepted_quiz_ids = []
 
     with get_db() as conn:
+        accepted_note_ids = save_lecture_notes(conn, payload.get("notes"))
         for att in incoming_attempts:
             if not isinstance(att, dict):
                 continue
@@ -2399,6 +2443,7 @@ def sync_push():
             "saved_quizzes": saved_quizzes,
             "accepted_attempt_ids": accepted_attempt_ids,
             "accepted_quiz_ids": accepted_quiz_ids,
+            "accepted_note_ids": accepted_note_ids,
         }
     )
 

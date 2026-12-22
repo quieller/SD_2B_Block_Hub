@@ -110,6 +110,25 @@ class HubTests(unittest.TestCase):
         self.assertEqual(final["status"], "finished")
         self.assertEqual(self.admin.get("/api/leaderboard").json["leaderboard"][0]["total_score"], 3)
 
+    def test_shared_lecture(self):
+        note = dict(id="client-note", title="Networks", course="IT 2206", term="Prelim",
+                    text="First line\nSecond line with ñ", author="fake")
+        batch = dict(owner_id=self.sid, notes=[note])
+        self.assertEqual(self.admin.post("/api/sync/push", json=batch).status_code, 409)
+        for _ in range(2):
+            result = self.student.post("/api/sync/push", json=batch)
+            self.assertEqual(result.json["accepted_note_ids"], ["client-note"])
+        rows = [m for m in self.admin.get("/api/sync").json["modules"] if m["note_author"]]
+        self.assertEqual(len(rows), 1)
+        module = rows[0]
+        self.assertEqual(module["note_author"], "student")
+        self.assertNotIn("note_text", module)
+        path = "/modules/" + module["file_name"]
+        self.assertEqual(self.guest.get(path).status_code, 401)
+        self.assertEqual(self.admin.get(path).get_data(as_text=True), note["text"])
+        self.assertEqual(self.admin.delete("/api/admin/modules/" + module["id"]).status_code, 200)
+        self.assertEqual(self.student.get(path).status_code, 404)
+
     def test_import_and_modules(self):
         import json
         for path in hub.SEED_QUIZZES_DIR.glob("*.json"):

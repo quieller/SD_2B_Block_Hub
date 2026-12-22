@@ -272,7 +272,44 @@ const lectureBuilder = (() => {
     el("practice-draft").scrollIntoView({ block: "center" });
   }
 
+  async function shareNote() {
+    const text = notes.value.trim();
+    const title = el("note-title").value.trim() || "Lecture notes";
+    const course = el("note-course").value.trim() || "General";
+    const term = el("note-term").value;
+    if (!text) return toast("Scan or enter lecture text first.", true);
+    if (text.length > 50000 || text.includes("\0")) return toast("Use up to 50,000 characters of plain text.", true);
+    if (isHiddenCourse(course) || isHiddenCourse(getSubjectCode(course))) return toast("Choose a visible course.", true);
+    if (scan) return toast("Wait for the scan to finish.", true);
+    if (outbox.notes.length >= 20) return toast("Sync your queued notes first.", true);
+    if (outbox.notes.some(n => n.title === title && n.course === course && n.text === text && n.term === term)) {
+      return toast("Already queued in Modules.");
+    }
+    if (!confirm("Share “" + title + "” and all the lecture text with your block on the next sync?")) return;
+    const id = makeId();
+    outbox.notes.push({ id, title, course, term, text });
+    if (!saveLocal()) {
+      outbox.notes.pop();
+      return;
+    }
+    renderModules();
+    updateStatus();
+    el("send-lecture").disabled = true;
+    try {
+      await syncNow();
+      toast(outbox.notes.some(n => n.id === id) ? "Queued in Modules for the next sync." : "Shared in Modules.");
+    } finally {
+      el("send-lecture").disabled = false;
+    }
+  }
+
   function init() {
+    el("share-lecture").ontoggle = event => {
+      if (!event.target.open) return;
+      el("note-title").value ||= el("quiz-title").value;
+      el("note-course").value ||= el("quiz-course").value;
+    };
+    el("send-lecture").onclick = shareNote;
     if (ownerId) {
       prepare();
       window.addEventListener("online", prepare);
@@ -304,6 +341,8 @@ const lectureBuilder = (() => {
   }
 
   function clear() {
+    el("share-lecture").open = false;
+    for (const id of ["note-title", "note-course", "note-term"]) el(id).value = "";
     resetReview();
     notes.value = "";
     message.textContent = "";

@@ -49,7 +49,16 @@ def check_offline_lecture(page, context):
     page.get_by_role("button", name="key", exact=True).click()
     page.click("#add-blanks")
     assert page.evaluate("draftQuestions.map(q => q.answer)") == ["database", "primary key"]
+    page.click("#share-lecture summary")
+    page.fill("#note-title", "Database notes")
+    page.fill("#note-course", "IT 2206")
+    page.select_option("#note-term", "Prelim")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#send-lecture")
+    assert page.evaluate("outbox.notes.length") == 1
     page.reload()
+    page.click('[data-tab="modules"]:visible')
+    page.get_by_text("Queued for sharing").wait_for()
     page.click('[data-tab="quizzes"]:visible')
     page.click("#open-create-quiz-btn")
     assert "database" in page.input_value("#lecture-text")
@@ -68,6 +77,11 @@ def check_offline_lecture(page, context):
         page.locator(".remove-draft-btn").first.click()
     page.click("#back-from-create-btn")
     context.set_offline(False)
+    page.click('[data-tab="modules"]:visible')
+    page.click(".module-note summary")
+    page.locator(".module-note .body-text", has_text="primary key").wait_for()
+    assert page.evaluate("outbox.notes.length") == 0
+    assert page.locator(".module-note").count() == 1
     print("Offline lecture scan, blank selection, draft recovery and private practice passed")
 
 

@@ -3225,6 +3225,8 @@ body.modal-open {
 .lecture-builder { background: var(--blue-bg); border-color: var(--blue-border); scroll-margin-top: 95px; }
 .lecture-builder summary { gap: 10px; }
 .lecture-builder summary span { flex: 1; }
+#share-lecture { margin-top: 10px; padding: 12px; background: var(--surface); border-radius: 12px; }
+.lecture-builder #share-lecture:not([open]) summary::after { transform: rotate(45deg); }
 .lecture-builder small { display: block; margin-top: 3px; font-weight: 600; font-size: 12px; }
 .lecture-builder .meta { line-height: 1.55; color: var(--fg-secondary); margin: 10px 0; }
 .lecture-builder textarea { background: var(--surface); font-size: 16px; line-height: 1.55; }
@@ -3272,6 +3274,8 @@ body.modal-open {
 .paste-questions textarea { margin-block: 10px; background: var(--surface); }
 .module-group > h3 { margin: 14px 0 8px; font-size: 15px; }
 .module-group button.secondary { font-size: 13px; }
+.module-group summary { cursor: pointer; padding-block: 10px; color: var(--blue-fg); font-weight: 800; }
+.module-group .body-text { max-height: 50vh; overflow-y: auto; white-space: pre-wrap; }
 .lb-col-player small, .lobby-player small { display: block; color: var(--fg-secondary); }
 #management-slot, .profile-grid > *, .module-group, .today-strip > * { min-width: 0; }
 

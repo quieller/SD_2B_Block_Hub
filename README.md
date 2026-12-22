@@ -20,7 +20,9 @@ Offline-first Progressive Web App (PWA) for SD - 2B class updates, weekly schedu
 3. Correct the text and put one question on each line. **Split sentences** helps with long paragraphs. **Choose blanks** suggests terms locally. Tap another word to change an answer or tap a highlighted word to skip the line. To select a phrase, pick its first word, enable **Extend selection into a phrase**, then tap its last word.
 4. Add the questions to your draft and select **Practice draft offline**. You can return through **Resume Draft**. Practice has no leaderboard score or synced attempt.
 
-Photos stay in memory during recognition. Lecture text stays in the device's private draft. Choosing **Published** and saving queues the quiz questions and answers for classmates and clears the draft, including its source notes. Keep a separate copy of notes you want to retain.
+Photos stay in memory during recognition. Lecture text stays in the device's private draft unless you share it. Choosing **Published** and saving queues the quiz questions and answers for classmates and clears the draft, including its source notes. Keep a separate copy of notes you want to retain.
+
+To share the edited text separately, open **Share to Modules**, enter the title, course and term, then confirm **Share text with class**. The app queues a snapshot of the text while offline. After sync, signed-in classmates can read it in Modules, save an offline copy or download the text file. Your username appears on the note. Sharing a note leaves the photo and quiz draft private.
 
 ## Run Locally
 Set `BLOCK_INVITE_CODE` once in the project’s `.env` file to enable registration. Restart Flask after changing it.

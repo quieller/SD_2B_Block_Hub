@@ -58,6 +58,7 @@ let cache = readJson(accountKey(STATE_KEY), {
   attempts: [],
 });
 let outbox = readJson(accountKey(OUTBOX_KEY), { attempts: [], quizzes: [] });
+outbox.notes ??= [];
 const draftKey = accountKey("sd2b_draft");
 const savedDraft = readJson(draftKey, {});
 let draftQuestions = savedDraft.questions || [];
@@ -543,7 +544,7 @@ function setSyncingUI(active) {
 function updateStatus() {
   const el = document.getElementById("status-badge");
   const textEl = document.getElementById("status-text");
-  const pending = (outbox.attempts || []).length + (outbox.quizzes || []).length;
+  const pending = (outbox.attempts || []).length + (outbox.quizzes || []).length + outbox.notes.length;
 
   let label = "Online";
   let stateClass = "online";
@@ -775,7 +776,7 @@ async function syncNow(manual = false) {
   updateStatus();
 
   try {
-    if ((outbox.attempts || []).length || (outbox.quizzes || []).length) {
+    if ((outbox.attempts || []).length || (outbox.quizzes || []).length || outbox.notes.length) {
       const batchAttempts = [...(outbox.attempts || [])];
       const batchQuizzes = [...(outbox.quizzes || [])];
       const sentAttemptIds = new Set(batchAttempts.map((a) => a.client_attempt_id));
@@ -784,14 +785,16 @@ async function syncNow(manual = false) {
       const pushRes = await fetch("/api/sync/push", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ owner_id: ownerId, attempts: batchAttempts, quizzes: batchQuizzes }),
+        body: JSON.stringify({ owner_id: ownerId, attempts: batchAttempts, quizzes: batchQuizzes, notes: outbox.notes }),
       });
 
       if (pushRes.ok) {
         const pushData = await pushRes.json().catch(() => ({}));
         const ackedAttempts = new Set(pushData.accepted_attempt_ids || [...sentAttemptIds]);
         const ackedQuizzes = new Set(pushData.accepted_quiz_ids || [...sentQuizIds]);
+        const ackedNotes = new Set(pushData.accepted_note_ids || []);
         outbox = {
+          notes: outbox.notes.filter(note => !ackedNotes.has(note.id)),
           attempts: (outbox.attempts || []).filter((a) => !ackedAttempts.has(a.client_attempt_id)),
           quizzes: (outbox.quizzes || []).filter((q) => !ackedQuizzes.has(q.id)),
         };
@@ -1191,7 +1194,8 @@ function renderSchedule() {
 }
 
 function renderModules() {
-  const modules = (cache.modules || []).filter((m) => !isHiddenCourse(m.course_code));
+  const pending = outbox.notes.map(n => ({ ...n, course_code: n.course, pending: true }));
+  const modules = [...pending, ...(cache.modules || [])].filter((m) => !isHiddenCourse(m.course_code));
   const countEl = document.getElementById("modules-count");
   if (countEl) countEl.textContent = `${modules.length} file${modules.length === 1 ? "" : "s"}`;
 
@@ -1208,9 +1212,15 @@ function renderModules() {
     if (!group.length) return "";
     return `<section class="module-group"><h3>${escapeHtml(subject)} · ${term || "Unassigned"}</h3>
       <div class="grid-modules">${group.map((m, idx) => {
+      if (m.pending) return `<article class="card">
+        <span class="pill pill-task">Queued for sharing</span>
+        <h3>${copyHtml(m.title)}</h3>
+        <details><summary>Read notes</summary><div class="body-text">${escapeHtml(m.text)}</div></details>
+      </article>`;
       const href = `/modules/${encodeURIComponent(m.file_name)}`;
       const isCached = cachedModuleUrls.has(href);
       const metaBits = [m.course_code || "SD-2B"];
+      if (m.note_author) metaBits.push("Notes by @" + m.note_author);
       const sizeStr = formatBytes(m.size_bytes);
       if (sizeStr) metaBits.push(sizeStr);
       return `<article class="card card-animate" style="--i:${idx}">
@@ -1223,6 +1233,7 @@ function renderModules() {
         ${isAdmin ? `<select aria-label="Term for ${copyHtml(m.title)}" data-term="${escapeHtml(m.id)}">
           ${terms.map(t => `<option value="${t}" ${term === t ? "selected" : ""}>${t || "Unassigned"}</option>`).join("")}
         </select>` : ""}
+        ${m.note_author ? `<details class="module-note" data-note-url="${escapeHtml(moduleLink(href))}"><summary>Read notes</summary><div class="body-text"></div></details>` : ""}
         <button type="button" class="secondary" aria-pressed="${isCached}" data-cache-file="${escapeHtml(href)}">
           ${isCached ? "Remove offline copy" : "Save offline"}
         </button>
@@ -2529,7 +2540,8 @@ async function syncPushSubscriptionIfGranted() {
 }
 
 const draftFields = ["quiz-title", "quiz-course", "q-kind", "q-prompt", "q-answer", "q-boolean",
-  "q-opt-0", "q-opt-1", "q-opt-2", "q-opt-3", "q-explanation", "paste-text", "lecture-text"];
+  "q-opt-0", "q-opt-1", "q-opt-2", "q-opt-3", "q-explanation", "paste-text", "lecture-text",
+  "note-title", "note-course", "note-term"];
 
 function restoreLegacyQueue() {
   const old = readJson(OUTBOX_KEY, null);
@@ -3411,6 +3423,19 @@ function quizShortcut(e) {
 }
 
 function bindEvents() {
+  document.getElementById("modules-list").addEventListener("toggle", async event => {
+    const details = event.target;
+    if (!details.open || !details.dataset.noteUrl) return;
+    const body = details.querySelector(".body-text");
+    body.textContent = "Loading notes…";
+    try {
+      const response = await fetch(details.dataset.noteUrl);
+      if (!response.ok) throw new Error();
+      body.textContent = await response.text();
+    } catch (_) {
+      body.textContent = "Notes unavailable. Reconnect and try again.";
+    }
+  }, true);
   document.addEventListener("keydown", quizShortcut);
   document.getElementById("modules-list").addEventListener("click", e => {
     const button = e.target.closest("[data-cache-file]");
