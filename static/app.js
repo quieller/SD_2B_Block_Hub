@@ -921,6 +921,7 @@ function renderTaskCard(t, idx, compactSubject = false) {
   else if (t.posted_at) metaBits.push(t.posted_at);
 
   const href = safeHref(t.source_url);
+  const installed = href && isStandaloneApp();
   const cleaned = uiText(cleanTaskBody(t.body));
   const isLong = cleaned.length > 155 || cleaned.split("\n").length > 3;
 
@@ -940,7 +941,8 @@ function renderTaskCard(t, idx, compactSubject = false) {
         ${!compactSubject ? `<button type="button" class="subject-link-pill" data-open-subject="${escapeHtml(code)}">${escapeHtml(code)}</button>` : ""}
       </div>
       <div class="card-actions-inline">
-        ${href ? `<a class="inline-link" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">Open <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H4v15h15v-5M11 13 20 4m-7 0h7v7"/></svg></a>` : ""}
+        ${href ? `<a class="inline-link" href="${escapeHtml(href)}" target="${installed ? "_self" : "_blank"}" rel="noopener noreferrer">Open <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H4v15h15v-5M11 13 20 4m-7 0h7v7"/></svg></a>` : ""}
+        ${installed ? `<button type="button" class="icon-btn copy-source" aria-label="Copy link for browser" title="Copy link for browser"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></svg></button>` : ""}
         ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="task" data-id="${escapeHtml(t.external_id)}">Delete</button>` : ""}
       </div>
     </div>
@@ -2240,10 +2242,22 @@ function renderArenaStage() {
   </div>`;
 }
 
-function updateInstallUI() {
-  const isStandalone =
-    (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+function isStandaloneApp() {
+  return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
     window.navigator.standalone === true;
+}
+
+async function copySourceLink(href) {
+  try {
+    await navigator.clipboard.writeText(href);
+    toast("Link copied. Paste it into your browser.");
+  } catch (_) {
+    window.prompt("Copy this link and open it in your browser.", href);
+  }
+}
+
+function updateInstallUI() {
+  const isStandalone = isStandaloneApp();
   const headerBtn = document.getElementById("install-app-btn");
   const profileBtn = document.getElementById("profile-install-btn");
   const statusEl = document.getElementById("install-status");
@@ -3583,6 +3597,23 @@ function bindEvents() {
       return;
     }
 
+    const copyBtn = e.target.closest(".copy-source");
+    if (copyBtn) {
+      copySourceLink(copyBtn.parentElement.querySelector("a.inline-link").href);
+      return;
+    }
+    const source = e.target.closest(".task-card a.inline-link");
+    if (source && isStandaloneApp() && /Android/i.test(navigator.userAgent) &&
+        source.protocol === "https:" && source.origin !== location.origin &&
+        !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+      // Keep the real href for long-press and pass the original URL as Chrome's fallback.
+      e.preventDefault();
+      const href = source.href;
+      location.assign("intent://" + href.slice("https://".length) +
+        "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" +
+        encodeURIComponent(href) + ";end");
+      return;
+    }
     const moreBtn = e.target.closest(".read-more-btn");
     if (moreBtn) {
       const body = moreBtn.previousElementSibling;
