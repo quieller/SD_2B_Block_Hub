@@ -7,8 +7,15 @@ const campus = (() => {
   const weekday = day => new Date(day * DAY).getUTCDay();
   const minute = (ms = Date.now()) => Math.floor((ms + offset - key(ms) * DAY) / 60000);
   const instant = (day, mins = 0) => new Date(day * DAY - offset + mins * 60000);
-  const date = (day, options) => new Date(day * DAY).toLocaleDateString("en-PH", {...options, timeZone:"UTC"});
-  const format = (ms, options) => new Date(ms).toLocaleString("en-PH", {...options, timeZone:"Asia/Manila"});
+  // The same few date formats are used for every task and calendar cell.
+  const formats = new Map();
+  function formatter(timeZone, options) {
+    const id = timeZone + JSON.stringify(options);
+    if (!formats.has(id)) formats.set(id, new Intl.DateTimeFormat("en-PH", {...options, timeZone}));
+    return formats.get(id);
+  }
+  const date = (day, options) => formatter("UTC", options).format(day * DAY);
+  const format = (ms, options) => formatter("Asia/Manila", options).format(ms);
   const token = day => new Date(day * DAY).toISOString().slice(0,10);
   const months = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
 

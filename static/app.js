@@ -721,20 +721,20 @@ function revealRows(selector) {
   const list = document.querySelector(selector);
   if (!list || list.closest(".hidden, [hidden]")) return;
   // Cap the work and delay even for a full semester of posts.
-  for (let i=0; i<Math.min(6,list.children.length); i++) {
+  for (let i=0; i<Math.min(4,list.children.length); i++) {
     const row = list.children[i];
     row.animate([
-      { opacity:0.28, transform:"translateY(10px)" },
+      { opacity:0.65, transform:"translateY(6px)" },
       { opacity:1, transform:"translateY(0)" }
-    ], {id:"row-entry", duration:230, delay:i*25, easing:"cubic-bezier(.22,1,.36,1)", fill:"backwards"});
+    ], {id:"row-entry", duration:155, delay:i*14, easing:"cubic-bezier(.22,1,.36,1)", fill:"backwards"});
   }
 }
 
+let tabPresenceTimer;
 function showTab(tab) {
   const changed = currentTab !== tab;
   currentTab = tab;
   planner.navigate(tab);
-  if (tab === "quizzes") refreshArenaActivity();
   ["home", "subjects", "schedule", "modules", "quizzes", "quiz-create", "profile"].forEach((t) => {
     const panel = document.getElementById(`tab-${t}`);
     if (!panel) return;
@@ -766,8 +766,10 @@ function showTab(tab) {
     updatePushStatus();
     renderProfileStats();
   }
-  sendPresenceHeartbeat();
-  window.scrollTo({ top: 0, behavior: scrollBehavior() });
+  // Avoid a network request for every intermediate tab during rapid navigation.
+  clearTimeout(tabPresenceTimer);
+  tabPresenceTimer = setTimeout(sendPresenceHeartbeat, 450);
+  window.scrollTo({ top: 0, behavior: changed ? "instant" : scrollBehavior() });
 }
 
 function isHiddenCourse(raw) {
@@ -2373,7 +2375,7 @@ async function sendPresenceHeartbeat() {
 }
 
 async function refreshArenaActivity() {
-  if (currentTab !== "quizzes" || !ownerId || document.hidden) return;
+  if (currentTab !== "quizzes" || !ownerId || document.hidden || document.querySelector(".arena-hub").hidden) return;
   const el = document.getElementById("arena-activity");
   try {
     if (!navigator.onLine) throw new Error();
@@ -3824,6 +3826,8 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch((err) => console.warn("SW register failed:", err));
 }
 
+const fontSheet = document.getElementById("app-font");
+if (fontSheet) fontSheet.media = "all";
 initTheme();
 library.init();
 planner.init();

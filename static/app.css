@@ -413,7 +413,7 @@ main {
 }
 
 .tab-panel {
-  animation: panelIn 220ms var(--ease-out) both;
+  animation: panelIn 150ms var(--ease-out) backwards;
 }
 
 /* Toolbar & Filter Chips */
@@ -536,8 +536,8 @@ main {
 /* Compact lists enter on navigation and filtering only. */
 @media (min-width:760px) {
   .card-animate, .day-group {
-    animation: cardIn 260ms var(--ease-out) both;
-    animation-delay: calc(min(var(--i, 0), 8) * 32ms);
+    animation: cardIn 170ms var(--ease-out) backwards;
+    animation-delay: calc(min(var(--i, 0), 4) * 14ms);
   }
 }
 

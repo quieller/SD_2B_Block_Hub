@@ -20,6 +20,7 @@ const planner = (() => {
     for (const [selector,group] of [[".arena-hub","live"],[".quiz-browser-section","solo"],[".leaderboard-card","rank"],[".scores-panel","rank"]]) {
       el("tab-quizzes").querySelector(selector).hidden=mode!==group;
     }
+    if (mode==="live") refreshArenaActivity();
   }
   function messages(visible) {
     const seen=readJson(accountKey("hub_seen"),[]);
