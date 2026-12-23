@@ -3403,3 +3403,6 @@ body.modal-open {
   box-shadow: 0 0 0 1px #196dcc;
 }
 #scan-result { margin-bottom: 10px; }
+#scan-result:placeholder-shown + #scan-question { display: none; }
+#scan-question { margin-bottom: 14px; }
+#scan-question label { margin-top: 0; }

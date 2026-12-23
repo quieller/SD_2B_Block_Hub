@@ -141,6 +141,7 @@ const lectureBuilder = (() => {
     photo.onpointerdown = photo.onpointermove = photo.onclick = null;
     el("scan-all").onclick = el("scan-none").onclick = null;
     result.value = "";
+    el("scan-prompt").value = "";
     el("scan-selection").classList.add("hidden");
     message.textContent = "";
   }
@@ -342,6 +343,34 @@ const lectureBuilder = (() => {
     el("blank-review").scrollIntoView({ block: "start" });
   }
 
+  function addScannedQuestion() {
+    const field = el("scan-prompt");
+    const prompt = field.value.trim();
+    const answer = result.value.trim().replace(/\s+/g, " ");
+    if (!answer || answer.length > 500) {
+      result.focus();
+      return toast("Select an answer of 1 to 500 characters.", true);
+    }
+    if (!prompt) {
+      field.focus();
+      return toast("Write a question for the selected answer.", true);
+    }
+    if (draftQuestions.some(q => q.prompt === prompt && q.answer === answer)) {
+      return toast("This question is already in your draft.");
+    }
+    draftQuestions.push({ kind: "identification", prompt, answer, options: [] });
+    if (!saveDraft()) {
+      draftQuestions.pop();
+      return;
+    }
+    renderQuizzes();
+    field.value = "";
+    el("scan-none").click();
+    message.textContent = "Question added. Select another answer on this photo.";
+    el("scan-view").scrollIntoView({ block: "center" });
+    toast("Question added to draft.");
+  }
+
   function addQuestions() {
     const seen = new Set(draftQuestions.map(q => JSON.stringify([q.prompt, q.answer])));
     let added = 0;
@@ -392,6 +421,7 @@ const lectureBuilder = (() => {
 
   function init() {
     el("scan-close").onclick = closePhoto;
+    el("scan-add-question").onclick = addScannedQuestion;
     el("scan-zoom").onclick = event => {
       event.currentTarget.textContent = photo.classList.toggle("zoom") ? "Fit photo" : "Zoom in";
     };

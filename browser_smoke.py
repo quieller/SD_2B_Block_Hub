@@ -40,6 +40,11 @@ def check_offline_lecture(page, context):
     page.click("#scan-none")
     page.drag_and_drop('#scan-image button[aria-label="primary"]', '#scan-image button[aria-label="key"]')
     assert page.input_value("#scan-result") == "primary key"
+    page.fill("#scan-prompt", "What uniquely identifies a record?")
+    page.click("#scan-add-question")
+    assert page.input_value("#scan-result") == ""
+    assert page.input_value("#lecture-text") == ""
+    assert page.evaluate("draftQuestions[0].answer") == "primary key"
     page.click("#scan-all")
     page.click("#scan-add")
     notes = page.input_value("#lecture-text")
@@ -59,7 +64,7 @@ def check_offline_lecture(page, context):
     page.check("#phrase-mode")
     page.get_by_role("button", name="key", exact=True).click()
     page.click("#add-blanks")
-    assert page.evaluate("draftQuestions.map(q => q.answer)") == ["database", "primary key"]
+    assert page.evaluate("draftQuestions.map(q => q.answer)") == ["primary key", "database", "primary key"]
     page.click("#share-lecture summary")
     page.fill("#note-title", "Database notes")
     page.fill("#note-course", "IT 2206")
@@ -75,7 +80,8 @@ def check_offline_lecture(page, context):
     assert "database" in page.input_value("#lecture-text")
     before = page.evaluate("[cache.attempts.length, outbox.attempts.length, outbox.quizzes.length]")
     page.click("#practice-draft")
-    for answer in ["DATABASE", "primary   key"]:
+    page.get_by_text("What uniquely identifies a record?", exact=True).wait_for()
+    for answer in ["primary key", "DATABASE", "primary   key"]:
         page.fill("#solo-answer", answer)
         page.keyboard.press("Enter")
         page.wait_for_selector(".fb-correct")
@@ -85,7 +91,7 @@ def check_offline_lecture(page, context):
     page.click("#cancel-quiz-btn")
     page.click("#lecture-builder > summary")
     page.fill("#lecture-text", "")
-    for _ in range(2):
+    for _ in range(3):
         page.locator(".remove-draft-btn").first.click()
     page.click("#back-from-create-btn")
     context.set_offline(False)

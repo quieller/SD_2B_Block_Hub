@@ -370,9 +370,14 @@
                   </div>
                   <label for="scan-result" class="field-label">Selected text</label>
                   <textarea id="scan-result" rows="3" placeholder="Select words on the photo"></textarea>
+                  <div id="scan-question">
+                    <label for="scan-prompt" class="field-label">Question for this answer</label>
+                    <textarea id="scan-prompt" rows="2" placeholder="What question does the selected text answer?"></textarea>
+                    <button type="button" class="full-btn" id="scan-add-question">Add question to draft</button>
+                  </div>
                   <div class="lecture-actions">
                     <button type="button" class="secondary" id="scan-copy">Copy text</button>
-                    <button type="button" id="scan-add">Add to notes</button>
+                    <button type="button" class="secondary" id="scan-add">Add to notes</button>
                   </div>
                 </section>
                 <div class="lecture-editor">
