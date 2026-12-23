@@ -46,7 +46,6 @@ function readJson(key, fallback) {
   }
 }
 
-const compactScreen = window.matchMedia("(max-width: 759px)");
 const ownerId = getCachedUser()?.id || "";
 const accountKey = (key) => key + "_" + ownerId;
 let cache = readJson(accountKey(STATE_KEY), {
@@ -102,18 +101,14 @@ function renderToday(laterClasses = []) {
   const deadlines = other
     .map(t => ({ ...t, due: parseDueDate(t.due_at) }))
     .filter(t => t.due && t.due.getTime() >= Date.now())
-    .sort((a, b) => a.due - b.due);
+    .sort((a, b) => a.due - b.due).slice(0, 3);
   const rows = laterClasses.map(s => `<li><button type="button" data-open-subject="${escapeHtml(getSubjectCode(s.course_code))}"><b>${escapeHtml(s.course_code)}</b> ${escapeHtml(s.start_time)}–${escapeHtml(s.end_time)}<span class="class-room">${escapeHtml(s.room || "TBA")}</span></button></li>`);
-  const tasks = deadlines.slice(0, 3).map(t => {
+  const tasks = deadlines.map(t => {
     const date = campus.format(t.due, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     return `<li><button type="button" data-task-link="${escapeHtml(t.external_id)}"><b>${escapeHtml(date)}</b> ${copyHtml(t.title)}</button></li>`;
   });
   const overdue = other.filter(t=>getDueBadge(t)?.isOverdue).length;
   const undated = other.filter(t=>!parseDueDate(t.due_at)).length;
-  const todayCount = deadlines.filter(t => campus.key(t.due) === campus.key()).length;
-  const next = todayCount ? todayCount+" due today" : deadlines.length && deadlines.length+" upcoming";
-  const highlights = [next, overdue && overdue+" overdue", undated && undated+" undated"].filter(Boolean);
-  document.getElementById("today-summary").textContent = highlights.join(" · ") || (laterClasses.length ? "Later today" : "No open tasks");
   const reminders = [overdue && overdue+" overdue",undated && undated+" without a due date"].filter(Boolean);
   const summary = reminders.length ? '<button type="button" class="work-link" data-work-list>'+reminders.join(" · ")+'</button>' : "";
   document.getElementById("today-strip").innerHTML = `
@@ -151,13 +146,12 @@ function renderNextClassBanner() {
   if (lesson) {
     const diff = lesson.startMins-nowMins;
     const room = lesson.room==="OL" ? "Online" : lesson.room || "Room TBA";
-    const minutes = current ? lesson.endMins-nowMins : diff;
-    const countdown = minutes < 60 ? minutes+" min" : Math.floor(minutes/60)+"h"+(minutes%60?" "+minutes%60+"m":"");
+    const countdown = diff < 60 ? diff+" min" : Math.floor(diff/60)+"h "+(diff%60)+"m";
     const subject = getSubjectCode(lesson.course_code);
     const title = lesson.course_name || getSubjectName((cache.tasks||[]).find(t=>getSubjectCode(t.course_code)===subject)?.course_code) || (lesson.room==="OL"?"Online class":"Class in "+(lesson.room || "person"));
     banner.innerHTML=`<button type="button" class="lesson" data-open-subject="${escapeHtml(subject)}">
       <span class="lesson-head"><b>${current?"In class":"Up next"} · ${escapeHtml(subject)}</b>
-      <span>${current?countdown+" left":"In "+countdown}</span></span>
+      <span>${current?"Ends in "+(lesson.endMins-nowMins)+" min":"In "+countdown}</span></span>
       <strong>${copyHtml(title || lesson.course_code)}</strong>
       <span class="lesson-meta">${escapeHtml([lesson.start_time+" – "+lesson.end_time,room,lesson.professor_name].filter(Boolean).join(" · "))}</span>
     </button>`;
@@ -463,15 +457,12 @@ function updateStatus() {
   if (textEl) textEl.textContent = label;
   else el.textContent = label;
 
-  const formatted = formatShortTime(cache.synced_at);
-  const lastSync = formatted ? `Last synced ${formatted}` : "Waiting for first sync";
-  document.getElementById("last-synced").textContent =
-    compactScreen.matches && formatted ? `Synced ${formatted}` : lastSync;
-  document.getElementById("profile-status").textContent = label;
-  document.getElementById("profile-sync-time").textContent = lastSync;
-  const profile = document.getElementById("nav-profile");
-  profile.dataset.connection = stateClass;
-  profile.setAttribute("aria-label", "Profile and settings, "+label);
+  const syncedEl = document.getElementById("last-synced");
+  if (syncedEl) {
+    const formatted = formatShortTime(cache.synced_at);
+    syncedEl.textContent = formatted ? `Last synced ${formatted}` : "Waiting for first sync";
+  }
+
   const banner = document.getElementById("offline-sync-banner");
   if (banner) {
     if (!navigator.onLine || syncFailed) {
@@ -714,46 +705,27 @@ function scrollBehavior() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
 }
 
-// Run after a user action, never as a side effect of rendering a sync snapshot.
-const compactMotion = window.matchMedia("(max-width:759px) and (prefers-reduced-motion:no-preference)");
-function revealRows(selector) {
-  if (!compactMotion.matches || !Element.prototype.animate) return;
-  const list = document.querySelector(selector);
-  if (!list || list.closest(".hidden, [hidden]")) return;
-  // Cap the work and delay even for a full semester of posts.
-  for (let i=0; i<Math.min(4,list.children.length); i++) {
-    const row = list.children[i];
-    row.animate([
-      { opacity:0.65, transform:"translateY(6px)" },
-      { opacity:1, transform:"translateY(0)" }
-    ], {id:"row-entry", duration:155, delay:i*14, easing:"cubic-bezier(.22,1,.36,1)", fill:"backwards"});
-  }
-}
-
-let tabPresenceTimer;
 function showTab(tab) {
-  const changed = currentTab !== tab;
   currentTab = tab;
   planner.navigate(tab);
+  if (tab === "quizzes") refreshArenaActivity();
   ["home", "subjects", "schedule", "modules", "quizzes", "quiz-create", "profile"].forEach((t) => {
     const panel = document.getElementById(`tab-${t}`);
     if (!panel) return;
-    panel.classList.toggle("hidden", t !== tab);
+    const isTarget = t === tab;
+    if (isTarget) {
+      panel.classList.remove("hidden");
+      panel.style.animation = "none";
+      void panel.offsetWidth;
+      panel.style.animation = "";
+    } else {
+      panel.classList.add("hidden");
+    }
   });
-
-  if (changed) {
-    const lists = {
-      home:"#tasks-list", subjects:"#subjects-grid", modules:"#modules-list",
-      quizzes:"#quizzes-list", schedule:"#schedule-list"
-    };
-    if (lists[tab]) revealRows(lists[tab]);
-  }
 
   const navTab = tab === "quiz-create" ? "quizzes" : tab;
   document.querySelectorAll("[data-tab]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === navTab);
-    if (btn.dataset.tab === navTab) btn.setAttribute("aria-current","page");
-    else btn.removeAttribute("aria-current");
   });
 
   const titleEl = document.getElementById("page-title");
@@ -766,10 +738,8 @@ function showTab(tab) {
     updatePushStatus();
     renderProfileStats();
   }
-  // Avoid a network request for every intermediate tab during rapid navigation.
-  clearTimeout(tabPresenceTimer);
-  tabPresenceTimer = setTimeout(sendPresenceHeartbeat, 450);
-  window.scrollTo({ top: 0, behavior: changed ? "instant" : scrollBehavior() });
+  sendPresenceHeartbeat();
+  window.scrollTo({ top: 0, behavior: scrollBehavior() });
 }
 
 function isHiddenCourse(raw) {
@@ -810,40 +780,37 @@ function cleanTaskBody(raw) {
   return lines.join("\n");
 }
 
-// Capture open rows before replacing a list, even if a change arrives
-// before the browser delivers the asynchronous details toggle event.
-function openPostIds(container) {
-  return new Set(Array.from(container.querySelectorAll(".post-row[open]"), row => row.dataset.postId));
-}
-
-function renderTaskCard(t, idx, compactSubject, expandedPosts) {
+function renderTaskCard(t, idx, compactSubject = false) {
   const kind = String(t.kind || "task").toLowerCase();
   const isAnn = kind === "announcement";
   const isDone = !isAnn && completedTaskIds.has(t.external_id);
   const dueBadge = !isDone ? getDueBadge(t) : null;
   const code = getSubjectCode(t.course_code);
+  const metaBits = compactSubject ? [] : [code];
   const due = parseDueDate(t.due_at);
-  let note = t.posted_at || "";
-  if (due) {
-    const format = {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"};
-    const year = day => campus.token(day).slice(0,4);
-    if (!compactScreen.matches || year(campus.key(due)) !== year(campus.key())) format.year="numeric";
-    note = "Due " + campus.format(due,format) + " PHT";
-  } else if (t.due_at) {
-    note = "Due " + t.due_at;
-  }
+  if (t.due_at) metaBits.push("Due " + (due ? campus.format(due,{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})+" PHT" : t.due_at));
+  else if (t.posted_at) metaBits.push(t.posted_at);
 
   const href = safeHref(t.source_url);
   const installed = href && isStandaloneApp();
   const cleaned = uiText(cleanTaskBody(t.body));
-  const isLong = !compactScreen.matches && (cleaned.length > 155 || cleaned.split("\n").length > 3);
+  const isLong = cleaned.length > 155 || cleaned.split("\n").length > 3;
 
-  const courseLink = !compactSubject ? `<button type="button" class="subject-link-pill" data-open-subject="${escapeHtml(code)}">${escapeHtml(code)}</button>` : "";
-  const actions = `
-        ${href ? `<a class="inline-link" href="${escapeHtml(href)}" target="${installed ? "_self" : "_blank"}" rel="noopener noreferrer">View original <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H4v15h15v-5M11 13 20 4m-7 0h7v7"/></svg></a>` : ""}
+  return `<article data-post-id="${escapeHtml(t.external_id)}" class="card card-animate task-card ${isDone ? "is-done" : ""}" style="--i:${idx}">
+    <div class="card-top">
+      <div class="card-actions-inline">
+        <span class="pill ${isAnn ? "pill-ann" : "pill-task"}">${isAnn ? "Announcement" : "Task"}</span>
+        ${dueBadge ? `<span class="pill ${dueBadge.cls}">${escapeHtml(dueBadge.label)}</span>` : ""}
+        ${!compactSubject ? `<button type="button" class="subject-link-pill" data-open-subject="${escapeHtml(code)}">${escapeHtml(code)}</button>` : ""}
+      </div>
+      <div class="card-actions-inline">
+        ${href ? `<a class="inline-link" href="${escapeHtml(href)}" target="${installed ? "_self" : "_blank"}" rel="noopener noreferrer">Open <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H4v15h15v-5M11 13 20 4m-7 0h7v7"/></svg></a>` : ""}
         ${installed ? `<button type="button" class="icon-btn copy-source" aria-label="Copy link for browser" title="Copy link for browser"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></svg></button>` : ""}
-        ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="task" data-id="${escapeHtml(t.external_id)}">Delete</button>` : ""}`;
-  const body = `
+        ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="task" data-id="${escapeHtml(t.external_id)}">Delete</button>` : ""}
+      </div>
+    </div>
+    <h3>${copyHtml(t.title)}</h3>
+    ${metaBits.length ? `<div class="meta">${escapeHtml(metaBits.join(" · "))}</div>` : ""}
     ${
       cleaned
         ? `<div class="body-text ${isLong ? "clamped" : ""}">${linkifyText(cleaned)}</div>
@@ -855,44 +822,7 @@ function renderTaskCard(t, idx, compactSubject, expandedPosts) {
       <select class="task-state" data-task-state="${escapeHtml(t.external_id)}" aria-label="Personal status for ${escapeHtml(t.title)}">
         ${tracker.options(t.external_id)}
       </select>
-    </div>`}`;
-  if (compactScreen.matches) {
-    const state = taskLabel(t.external_id);
-    const status = !isAnn && state !== "Pending" ? state : "";
-    const subject = compactSubject ? "" : `<span class="post-code">${escapeHtml(code)}</span>`;
-    const idKey = String(t.external_id);
-    return `<details class="card task-card post-row ${isDone ? "is-done" : ""}" data-post-id="${escapeHtml(idKey)}"
-        ${expandedPosts.has(idKey) ? "open" : ""}>
-      <summary>
-        <span class="post-info">
-          <span class="pill ${isAnn ? "pill-ann" : "pill-task"}">${isAnn ? "Announcement" : "Task"}</span>
-          ${subject}
-          ${status ? `<b class="pill ${isDone ? "pill-online" : "pill-ann"}">${escapeHtml(status)}</b>` : ""}
-          ${dueBadge ? `<b class="pill ${dueBadge.cls}">${escapeHtml(dueBadge.label)}</b>` : ""}
-        </span>
-        <strong>${copyHtml(t.title)}</strong>
-        ${note ? `<span class="post-time">${escapeHtml(note)}</span>` : ""}
-      </summary>
-      <div class="post-content">
-        ${body}
-        <div class="card-actions-inline">${courseLink}${actions.trim()}</div>
-      </div>
-    </details>`;
-  }
-  return `<article data-post-id="${escapeHtml(t.external_id)}" class="card card-animate task-card ${isDone ? "is-done" : ""}" style="--i:${idx}">
-    <div class="card-top">
-      <div class="card-actions-inline">
-        <span class="pill ${isAnn ? "pill-ann" : "pill-task"}">${isAnn ? "Announcement" : "Task"}</span>
-        ${dueBadge ? `<span class="pill ${dueBadge.cls}">${escapeHtml(dueBadge.label)}</span>` : ""}
-        ${courseLink}
-      </div>
-      <div class="card-actions-inline">
-        ${actions}
-      </div>
-    </div>
-    <h3>${copyHtml(t.title)}</h3>
-    ${note ? `<div class="meta">${escapeHtml(note)}</div>` : ""}
-    ${body}
+    </div>`}
   </article>`;
 }
 
@@ -922,23 +852,18 @@ function renderTasks() {
   });
   tasks.sort((a, b) => postedTime(b) - postedTime(a));
 
-  const filterToggle = document.getElementById("filter-toggle");
-  const count = Number(hideDoneTasks) + Number(hideOverdueTasks);
-  filterToggle.classList.toggle("applied", count > 0);
-  filterToggle.setAttribute("aria-label", count ? "More filters, "+count+" active" : "More filters");
   const countEl = document.getElementById("tasks-count");
   if (countEl) countEl.textContent = `${tasks.length} item${tasks.length === 1 ? "" : "s"}`;
 
   const el = document.getElementById("tasks-list");
   if (!tasks.length) {
     el.innerHTML = `<div class="empty-state">${
-      hideDoneTasks || hideOverdueTasks ? "No updates match these filters." : currentFilter === "all" ? "No updates synced yet." : `No ${escapeHtml(currentFilter)}s found.`
+      currentFilter === "all" ? "No updates synced yet." : `No ${escapeHtml(currentFilter)}s found.`
     }</div>`;
     return;
   }
 
-  const expanded = openPostIds(el);
-  el.innerHTML = tasks.map((t, idx) => renderTaskCard(t, idx, false, expanded)).join("");
+  el.innerHTML = tasks.map((t, idx) => renderTaskCard(t, idx, false)).join("");
 }
 
 function buildSubjectsData() {
@@ -968,10 +893,6 @@ function buildSubjectsData() {
 
 function openSubject(code, subTab = "all") {
   selectedSubjectCode = code;
-  if (compactScreen.matches && subTab === "all") {
-    const subject = buildSubjectsData().find(s => s.code === code);
-    subTab = subject?.tasks.length ? "updates" : subject?.quizzes.length ? "quizzes" : subject?.modules.length ? "modules" : "updates";
-  }
   subjectSubTab = subTab;
   showTab("subjects");
   renderSubjects();
@@ -1011,11 +932,10 @@ function renderSubjects() {
             return `<button type="button" class="card card-animate subject-card" style="--i:${idx}" data-open-subject="${escapeHtml(s.code)}">
               <div class="subject-card-top">
                 <span class="subject-code">${escapeHtml(s.code)}</span>
-                ${compactScreen.matches && s.quizzes.length ? `<span class="pill pill-ann">${s.quizzes.length} quiz${s.quizzes.length === 1 ? "" : "zes"}</span>` : ""}
                 <span class="subject-arrow" aria-hidden="true">→</span>
               </div>
               <div class="subject-name">${escapeHtml(s.name || "Class Subject")}</div>
-              ${s.professor ? `<div class="meta">${escapeHtml(s.professor)}</div>` : ""}
+              ${s.professor ? `<div class="meta" style="margin:0 0 10px;">${escapeHtml(s.professor)}</div>` : ""}
               <div class="subject-stats">
                 <span class="pill pill-task">${taskCount} Task${taskCount === 1 ? "" : "s"}</span>
                 <span class="pill pill-task">${annCount} Ann</span>
@@ -1039,14 +959,12 @@ function renderSubjects() {
   indexEl.classList.add("hidden");
   detailEl.classList.remove("hidden");
 
-  if (compactScreen.matches && subjectSubTab === "all") subjectSubTab = "updates";
   const showTasks = subjectSubTab === "all" || subjectSubTab === "updates";
   const showQuizzes = subjectSubTab === "all" || subjectSubTab === "quizzes";
   const showModules = subjectSubTab === "all" || subjectSubTab === "modules";
 
-  const expanded = openPostIds(detailEl);
   const tasksHtml = subj.tasks.length
-    ? `<div class="grid-updates">${subj.tasks.map((t, i) => renderTaskCard(t, i, true, expanded)).join("")}</div>`
+    ? `<div class="grid-updates">${subj.tasks.map((t, i) => renderTaskCard(t, i, true)).join("")}</div>`
     : `<div class="empty-state">No tasks or announcements for ${escapeHtml(subj.code)} yet.</div>`;
 
   const quizzesHtml = subj.quizzes.length
@@ -1082,26 +1000,23 @@ function renderSubjects() {
         .join("")}</div>`
     : `<div class="empty-state">No modules uploaded for ${escapeHtml(subj.code)} yet.</div>`;
 
-  const compact = compactScreen.matches;
-  const infoOpen = detailEl.querySelector(".course-info")?.open && detailEl.dataset.code === subj.code;
-  detailEl.dataset.code = subj.code;
   detailEl.innerHTML = `
     <div class="subject-hero card-surface">
       <button type="button" id="back-to-subjects-btn" class="secondary back-btn">← All Subjects</button>
-      <h2 class="subject-hero-title">${compact && subj.name ? escapeHtml(subj.name) : escapeHtml(subj.code)}${!compact && subj.name ? ` — ${escapeHtml(subj.name)}` : ""}</h2>
+      <h2 class="subject-hero-title">${escapeHtml(subj.code)}${subj.name ? ` — ${escapeHtml(subj.name)}` : ""}</h2>
       <div class="meta" style="margin:0;">${escapeHtml(
-        compact ? subj.professor || "" : [subj.professor, `${subj.tasks.length} update${subj.tasks.length===1?"":"s"}`,
+        [subj.professor, `${subj.tasks.length} update${subj.tasks.length===1?"":"s"}`,
          `${subj.quizzes.length} quiz${subj.quizzes.length===1?"":"zes"}`,
          `${subj.modules.length} file${subj.modules.length===1?"":"s"}`]
           .filter(Boolean)
           .join(" · ")
       )}</div>
-      ${compact ? `<details class="course-info fold-panel" ${infoOpen?"open":""}><summary>Class details &amp; study tools</summary>${planner.subject(subj)}</details>` : planner.subject(subj)}
+      ${planner.subject(subj)}
       <div class="chips" style="margin-top:12px;">
         <button type="button" class="chip ${subjectSubTab === "all" ? "active" : ""}" data-subj-tab="all">All</button>
-        <button type="button" class="chip ${subjectSubTab === "updates" ? "active" : ""}" data-subj-tab="updates">Updates<span> (${subj.tasks.length})</span></button>
-        <button type="button" class="chip ${subjectSubTab === "quizzes" ? "active" : ""}" data-subj-tab="quizzes">Quizzes<span> (${subj.quizzes.length})</span></button>
-        <button type="button" class="chip ${subjectSubTab === "modules" ? "active" : ""}" data-subj-tab="modules">Modules<span> (${subj.modules.length})</span></button>
+        <button type="button" class="chip ${subjectSubTab === "updates" ? "active" : ""}" data-subj-tab="updates">Updates (${subj.tasks.length})</button>
+        <button type="button" class="chip ${subjectSubTab === "quizzes" ? "active" : ""}" data-subj-tab="quizzes">Quizzes (${subj.quizzes.length})</button>
+        <button type="button" class="chip ${subjectSubTab === "modules" ? "active" : ""}" data-subj-tab="modules">Modules (${subj.modules.length})</button>
       </div>
     </div>
     ${showTasks ? `<div class="subj-section"><h3 class="section-title">Tasks & Announcements</h3>${tasksHtml}</div>` : ""}
@@ -1148,11 +1063,11 @@ function renderModules() {
       </article>`;
       const href = library.path(m);
       const isCached = cachedModuleUrls.has(href);
-      const metaBits = compactScreen.matches ? [] : [m.course_code || "SD-2B"];
+      const metaBits = [m.course_code || "SD-2B"];
       if (m.note_author) metaBits.push("Notes by @" + m.note_author);
       const sizeStr = formatBytes(m.size_bytes);
       if (sizeStr) metaBits.push(sizeStr);
-      return `<article class="card card-animate file-row" style="--i:${idx}">
+      return `<article class="card card-animate" style="--i:${idx}">
         <div class="card-top">
           <span class="pill ${isCached ? "pill-ann" : "pill-task"}">${isCached ? "Offline Ready" : "Online"}</span>
           ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="module" data-id="${escapeHtml(m.id)}">Delete</button>` : ""}
@@ -1163,12 +1078,10 @@ function renderModules() {
           ${terms.map(t => `<option value="${t}" ${term === t ? "selected" : ""}>${t || "Unassigned"}</option>`).join("")}
         </select>` : ""}
         ${m.note_author ? `<details class="module-note" data-note-url="${moduleLink(href)}"><summary>Read notes</summary><div class="body-text"></div></details>` : ""}
-        <div class="file-actions">
         <button type="button" class="secondary" aria-pressed="${isCached}" data-cache-file="${escapeHtml(href)}" ${library.busy || (!isCached && !navigator.onLine) ? "disabled" : ""}>
           ${isCached ? "Remove offline copy" : "Save offline"}
         </button>
-        <a class="link-btn" href="${moduleLink(href)}" data-module="${moduleLink(href)}" download>Download</a>
-        </div>
+        <a class="link-btn" href="${moduleLink(href)}" data-module="${moduleLink(href)}" download>Download / Open</a>
       </article>`;
       }).join("")}</div></section>`;
   }).join("")).join("");
@@ -1528,9 +1441,6 @@ function renderQuizzes() {
 
   if (quizCourseFilter && !courseMap.has(quizCourseFilter)) quizCourseFilter = "";
 
-  const picker = document.getElementById("quiz-course-select");
-  picker.replaceChildren(new Option("All", ""), ...courses.map(code => new Option(code,code)));
-  picker.value = quizCourseFilter;
   const searchTerm = quizSearchQuery.trim().toLowerCase();
   const isFiltering = Boolean(searchTerm || quizCourseFilter);
 
@@ -1704,8 +1614,6 @@ function updateArcadeHud() {
   const pct = Math.min(100, Math.round((intoLevel / 500) * 100));
 
   lvlEl.textContent = `LVL ${level}`;
-  const compactLevel = document.getElementById("compact-level");
-  if (compactLevel) compactLevel.textContent = lvlEl.textContent;
   txtEl.textContent = `${xp} XP · ${500 - intoLevel} XP to Level ${level + 1} · ${runs} run${runs === 1 ? "" : "s"}`;
   barEl.style.width = `${pct}%`;
 
@@ -2248,14 +2156,12 @@ function renderAll() {
   renderSchedule();
   renderModules();
 
-  const name = localStorage.getItem(NAME_KEY) || getCachedUser()?.display_name || "";
+  const name = localStorage.getItem(NAME_KEY) || "";
   let username = "";
   try {
     const u = JSON.parse(localStorage.getItem(USER_KEY) || "null");
     if (u && u.username) username = u.username;
   } catch (_) {}
-  const initials = (name || username || "Me").trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]).join("");
-  document.getElementById("profile-initials").textContent = initials.toUpperCase();
   document.getElementById("member-name-input").value = name;
   document.getElementById("greeting").textContent = name
     ? `Signed in as ${uiText(name)}${username ? ` (@${username})` : ""}.`
@@ -2375,7 +2281,7 @@ async function sendPresenceHeartbeat() {
 }
 
 async function refreshArenaActivity() {
-  if (currentTab !== "quizzes" || !ownerId || document.hidden || document.querySelector(".arena-hub").hidden) return;
+  if (currentTab !== "quizzes" || !ownerId || document.hidden) return;
   const el = document.getElementById("arena-activity");
   try {
     if (!navigator.onLine) throw new Error();
@@ -3070,7 +2976,6 @@ async function saveName() {
     return;
   }
   await persistMemberName(name);
-  if (compactScreen.matches) document.getElementById("edit-name").open=false;
   toast("Display name saved.");
 }
 
@@ -3469,26 +3374,11 @@ function bindEvents() {
     btn.addEventListener("click", () => showTab(btn.dataset.tab));
   });
 
-  const filterButton = document.getElementById("filter-toggle");
-  filterButton.onclick = () => {
-    const expanded = document.getElementById("more-filters").classList.toggle("expanded");
-    filterButton.setAttribute("aria-expanded", String(expanded));
-  };
-  document.getElementById("quiz-course-select").onchange = e => {
-    quizCourseFilter = e.target.value;
-    renderQuizzes();
-    revealRows("#quizzes-list");
-  };
   document.querySelectorAll(".chip[data-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (currentFilter === btn.dataset.filter) return;
       currentFilter = btn.dataset.filter;
-      document.querySelectorAll(".chip[data-filter]").forEach(b => {
-        b.classList.toggle("active", b === btn);
-        b.setAttribute("aria-pressed", String(b === btn));
-      });
+      document.querySelectorAll(".chip[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
       renderTasks();
-      revealRows("#tasks-list");
     });
   });
 
@@ -3514,12 +3404,7 @@ function bindEvents() {
 
   document.addEventListener("change", (e) => {
     const cb = e.target.closest("[data-task-state]");
-    if (cb) {
-      const scope = cb.closest("#subject-detail, #tasks-list");
-      setTaskState(cb.dataset.taskState, cb.value);
-      if (scope) Array.from(scope.querySelectorAll("[data-task-state]"))
-        .find(item => item.dataset.taskState === cb.dataset.taskState)?.focus({preventScroll:true});
-    }
+    if (cb) setTaskState(cb.dataset.taskState, cb.value);
   });
 
   const quizSearchEl = document.getElementById("quiz-library-search");
@@ -3690,17 +3575,13 @@ function bindEvents() {
       selectedSubjectCode = null;
       showTab("subjects");
       renderSubjects();
-      revealRows("#subjects-grid");
       return;
     }
 
     const subjTabBtn = e.target.closest("[data-subj-tab]");
     if (subjTabBtn) {
-      if (subjectSubTab === subjTabBtn.dataset.subjTab) return;
       subjectSubTab = subjTabBtn.dataset.subjTab;
       renderSubjects();
-      revealRows("#subject-detail .subj-section > div");
-      document.querySelector("#subject-detail .chip.active")?.focus({preventScroll:true});
       return;
     }
 
@@ -3716,16 +3597,17 @@ function bindEvents() {
   document.getElementById("back-from-create-btn").addEventListener("click", () => showTab("quizzes"));
   document.getElementById("quizzes-list").addEventListener("click", (e) => {
     if (e.target.closest(".admin-delete-btn")) return;
-    const folder = e.target.closest("[data-open-quiz-course], [data-open-quiz-module]");
-    if (folder) {
-      if (folder.hasAttribute("data-open-quiz-course")) {
-        quizFolderCourse = folder.dataset.openQuizCourse;
-        quizFolderModule = null;
-      } else {
-        quizFolderModule = folder.dataset.openQuizModule;
-      }
+    const courseBtn = e.target.closest("[data-open-quiz-course]");
+    if (courseBtn) {
+      quizFolderCourse = courseBtn.dataset.openQuizCourse;
+      quizFolderModule = null;
       renderQuizzes();
-      revealRows("#quizzes-list");
+      return;
+    }
+    const modBtn = e.target.closest("[data-open-quiz-module]");
+    if (modBtn) {
+      quizFolderModule = modBtn.dataset.openQuizModule;
+      renderQuizzes();
       return;
     }
     const startBtn = e.target.closest(".start-quiz-btn");
@@ -3740,10 +3622,19 @@ function bindEvents() {
   document.getElementById("quizzes-list").addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     if (e.target.closest(".admin-delete-btn")) return;
-    const folder = e.target.closest("[data-open-quiz-course], [data-open-quiz-module]");
-    if (folder) {
+    const courseBtn = e.target.closest("[data-open-quiz-course]");
+    if (courseBtn) {
       e.preventDefault();
-      folder.click();
+      quizFolderCourse = courseBtn.dataset.openQuizCourse;
+      quizFolderModule = null;
+      renderQuizzes();
+      return;
+    }
+    const modBtn = e.target.closest("[data-open-quiz-module]");
+    if (modBtn) {
+      e.preventDefault();
+      quizFolderModule = modBtn.dataset.openQuizModule;
+      renderQuizzes();
     }
   });
 
@@ -3757,7 +3648,6 @@ function bindEvents() {
       quizFolderModule = null;
     }
     renderQuizzes();
-    revealRows("#quizzes-list");
   });
 
   document.getElementById("arena-stage").addEventListener("click", (e) => {
@@ -3800,7 +3690,6 @@ function bindEvents() {
     if (choiceBtn) answerSoloChoice(Number(choiceBtn.dataset.soloChoice));
   });
 
-  compactScreen.addEventListener("change", updateStatus);
   window.addEventListener("online", async () => { await checkNameGate(); if(ownerId) fetchUserMessages(); syncNow(false); });
   window.addEventListener("storage", (e) => {
     if (e.key === tracker.storageKey && e.newValue === localStorage.getItem(e.key)) {
@@ -3826,8 +3715,6 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch((err) => console.warn("SW register failed:", err));
 }
 
-const fontSheet = document.getElementById("app-font");
-if (fontSheet) fontSheet.media = "all";
 initTheme();
 library.init();
 planner.init();

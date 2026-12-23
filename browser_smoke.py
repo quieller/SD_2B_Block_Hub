@@ -104,35 +104,6 @@ def check_offline_lecture(page, context):
     print("Offline lecture scan, blank selection, draft recovery and private practice passed")
 
 
-def check_mobile_motion(page):
-    # Inspect animations in the same frame as the navigation click so even
-    # slow CI machines can detect a short transition without fixed sleeps.
-    def navigate(tab):
-        return page.evaluate("""tab => {
-            document.querySelector('#nav-'+tab).click();
-            return document.getAnimations().filter(a=>a.effect.getTiming().duration>1)
-              .map(a=>a.animationName || a.id);
-        }""", tab)
-
-    page.emulate_media(reduced_motion="no-preference")
-    names = navigate("subjects")
-    assert {"panelIn", "row-entry", "navLift"} <= set(names), names
-    page.evaluate("""() => {
-        document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity)
-          .forEach(a=>a.finish());
-        renderSubjects();
-    }""")
-    assert not page.evaluate("""() => document.querySelector("#subjects-grid")
-        .getAnimations({subtree:true}).some(a => a.id==="row-entry" || a.animationName==="cardIn")""")
-
-    page.emulate_media(reduced_motion="reduce")
-    names = navigate("modules")
-    assert not {"panelIn", "row-entry", "navLift"}.intersection(names), names
-    navigate("home")
-    page.emulate_media(reduced_motion="no-preference")
-    print("Mobile motion, silent refresh and reduced motion passed")
-
-
 def check_planner(page, context):
     page.wait_for_function("() => !isSyncing")
     # Run the same clock code on a non-Philippine device. Include year rollover,
@@ -156,28 +127,9 @@ def check_planner(page, context):
     page.click("#inbox-toggle")
     assert "Check in" in page.inner_text("#admin-messages-bar")
     page.click("#inbox-toggle")
-    assert page.locator(".bottom-nav button:visible").count() == 5
-    assert page.is_hidden("#hub-search") and page.is_hidden("#hide-done-btn")
-    page.click("#filter-toggle")
-    page.click("#hide-done-btn")
-    page.click("#filter-toggle")
-    assert page.get_attribute("#filter-toggle","aria-label") == "More filters, 1 active"
-    page.click("#filter-toggle")
-    page.click("#hide-done-btn")
-    page.click("#filter-toggle")
-    page.click("#search-toggle")
-    assert page.evaluate("document.activeElement.id==='hub-search'")
-    page.keyboard.press("Escape")
-    assert page.is_hidden("#hub-search")
-    page.click("#search-toggle")
     page.fill("#hub-search", "printout")
-    assert page.is_hidden("#tab-home")
     page.click("#hub-results button")
     assert "SQL test" in page.inner_text("#subject-detail")
-    page.locator("#subject-detail .post-content").wait_for(state="visible")
-    assert page.is_hidden("#hub-search")
-    page.click(".course-info summary")
-    page.locator(".course-practice").wait_for(state="visible")
     page.click('[data-tab="schedule"]:visible')
     page.click('[data-view="month"]')
     assert page.locator("#month-grid button").count() >= 28
@@ -209,15 +161,7 @@ def check_planner(page, context):
     page.click('#study-modes [data-mode="rank"]')
     assert page.is_visible(".leaderboard-card")
     page.click('#study-modes [data-mode="solo"]')
-    assert page.is_hidden("#arcade-hud")
-    assert page.is_visible("#compact-level")
-    assert page.inner_text("#compact-level") == page.text_content("#hud-level")
-    page.select_option("#quiz-course-select","IT 2206")
-    assert page.locator("#quizzes-list .start-quiz-btn").count() > 0
-    page.select_option("#quiz-course-select","")
     page.click(".study-report summary")
-    page.locator("#arcade-hud").wait_for(state="visible")
-    assert page.is_hidden("#compact-level")
     page.select_option("#deck-course","IT 2206")
     page.click("#save-decks")
     page.locator("#deck-status",has_text="19/19 decks saved").wait_for(timeout=20000)
@@ -242,20 +186,11 @@ def check_planner(page, context):
     assert page.evaluate("soloState.answered && !outbox.attempts.length")
     page.click("#cancel-quiz-btn")
     page.click('[data-tab="home"]:visible')
-    page.click("#today-panel summary")
-    page.locator("#today-strip").wait_for(state="visible")
-    page.click("#today-panel summary")
-    page.locator("#today-strip").wait_for(state="hidden")
-    assert page.is_hidden("#tasks-list .task-state")
-    page.locator("#tasks-list summary").first.click()
-    page.locator("#tasks-list .body-text").wait_for(state="visible")
     page.select_option("#tasks-list .task-state","prepared")
     page.select_option("#tasks-list .task-state","done")
     assert page.evaluate("taskChanges.size") == 1
     page.reload()
     page.wait_for_function("() => typeof taskChanges !== 'undefined' && taskChanges.size === 1")
-    assert page.is_visible("#search-toggle") and page.is_hidden("#hub-search")
-    assert page.is_visible("#offline-sync-banner")
     page.evaluate("id=>startQuiz(id)", quiz["id"])
     assert "Private practice" in page.inner_text("#quiz-runner")
     page.click("#quiz-runner .arcade-opt:first-child")
@@ -317,37 +252,13 @@ def check(browser, url, app):
     assert page.evaluate("""() => computeDailyStreak([0,2,3].map(d =>
         ({ submitted_at: new Date(Date.now() - d*86400000).toISOString() }))).streak""") == 3
     print("Registered, synced, checked deadlines and streak forgiveness")
-    check_mobile_motion(page)
     check_planner(page, context)
-    palettes = set()
-    for width in [320, 390, 759, 768, 1280]:
+    for width in [320, 390, 1280]:
         page.set_viewport_size(dict(width=width, height=840))
-        page.wait_for_function("small => !!document.querySelector('.study-report #arcade-hud') === small", arg=width < 760)
-        assert page.is_visible("#search-toggle") == (width < 760)
-        assert page.is_visible("#hub-search") == (width >= 760)
         for tab in ["home", "schedule", "subjects", "modules", "quizzes", "profile"]:
             page.click(f'[data-tab="{tab}"]:visible')
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (tab, width)
-            if tab == "subjects":
-                assert page.locator(".subject-card").first.evaluate("""card => {
-                    const style = getComputedStyle(card);
-                    return parseFloat(style.borderBottomWidth) > parseFloat(style.borderTopWidth);
-                }"""), width
-            if tab == "quizzes":
-                palettes.add(tuple(page.evaluate("""() => ["body", ".folder-card", "#study-modes .active"]
-                    .map(selector => getComputedStyle(document.querySelector(selector)).backgroundColor)""")))
-        if width < 760:
-            assert page.is_visible("#sync-btn")
-            page.click("#edit-name summary")
-            page.locator("#member-name-input").wait_for(state="visible")
-            page.click("#edit-name summary")
-            page.click('[data-tab="modules"]:visible')
-            assert page.is_hidden("#save-library")
-            page.click(".hub-storage summary")
-            page.locator("#save-library").wait_for(state="visible")
-            page.click(".hub-storage summary")
         print("Layout checked", width)
-    assert len(palettes) == 1, palettes
     page.click('[data-tab="modules"]:visible')
     page.wait_for_selector('[data-cache-file][aria-pressed=true]')
     page.click("[data-cache-file]")

@@ -20,13 +20,11 @@ const planner = (() => {
     for (const [selector,group] of [[".arena-hub","live"],[".quiz-browser-section","solo"],[".leaderboard-card","rank"],[".scores-panel","rank"]]) {
       el("tab-quizzes").querySelector(selector).hidden=mode!==group;
     }
-    if (mode==="live") refreshArenaActivity();
   }
   function messages(visible) {
     const seen=readJson(accountKey("hub_seen"),[]);
     const unread=visible.filter(m=>!seen.includes(m.id)).length;
-    el("inbox-count").textContent=!inboxOpen&&unread ? (unread>99?"99+":unread) : "";
-    el("inbox-toggle").setAttribute("aria-label", !inboxOpen&&unread ? "Inbox, "+unread+" unread" : "Inbox");
+    el("inbox-count").textContent=!inboxOpen&&unread? "· "+unread:"";
     el("inbox-toggle").setAttribute("aria-expanded",String(inboxOpen));
     if (!inboxOpen) return false;
     try {localStorage.setItem(accountKey("hub_seen"),JSON.stringify(visible.map(m=>m.id)));} catch {}
@@ -40,14 +38,11 @@ const planner = (() => {
   function navigate(tab) {
     inboxOpen=false;
     renderAdminMessagesBar();
-    toggleSearch(false);
+    el("hub-search").value="";
+    el("hub-results").hidden=true;
     if (tab==="schedule") agenda.render();
     if (tab==="quizzes") switchMode(arenaRoom?"live":mode);
     if (tab==="modules") storage();
-    if (tab!=="home") {
-      el("filter-toggle").setAttribute("aria-expanded","false");
-      el("more-filters").classList.remove("expanded");
-    }
   }
   function revealTask(id) {
     const post=(cache.tasks||[]).find(t=>t.external_id===id);
@@ -56,7 +51,6 @@ const planner = (() => {
     const card=Array.from(el("subject-detail").querySelectorAll("[data-post-id]"))
       .find(c=>c.dataset.postId===id);
     if (!card) return;
-    if (card.matches("details")) card.open=true;
     card.querySelector(".read-more-btn")?.click();
     card.setAttribute("tabindex","-1");
     card.focus({preventScroll:true});
@@ -112,7 +106,7 @@ const planner = (() => {
   function storage() {
     const files=(cache.modules||[]).filter(m=>!isHiddenCourse(m.course_code)), saved=files.filter(m=>cachedModuleUrls.has(filePath(m)));
     const bytes=saved.reduce((sum,m)=>sum+(Number(m.size_bytes)||0),0);
-    el("storage-info").textContent=files.length ? saved.length+" of "+files.length+" saved offline"+(bytes?" · "+formatBytes(bytes):"") : "Offline library";
+    el("storage-info").textContent=saved.length+" of "+files.length+" files saved"+(bytes?" · "+formatBytes(bytes):"");
     el("storage-meter").max=files.length||1;
     el("storage-meter").value=saved.length;
     el("save-library").disabled=!navigator.onLine||library.busy||files.length===saved.length||!("caches" in window);
@@ -296,79 +290,22 @@ const planner = (() => {
     activeQuiz={title:q.title,questions:cards.map(c=>practiceQuestion(q,c)),mistakesFor:mistakes?id:null};
     beginSoloRun(true);
   }
-  function toggleSearch(open) {
-    el("search-toggle").setAttribute("aria-expanded", String(open));
-    el("global-search").classList.toggle("expanded",open);
-    if (open) {
-      inboxOpen=false;
-      renderAdminMessagesBar();
-      window.scrollTo({top:0,behavior:"instant"});
-      el("hub-search").focus({preventScroll:true});
-    } else {
-      el("hub-search").value="";
-      el("hub-results").hidden=true;
-    }
-  }
-
-  // Move the live controls rather than duplicating their state across layouts.
-  function arrangeTools() {
-    const compact = compactScreen.matches;
-    el("today-panel").open=!compact;
-    el("edit-name").open=!compact;
-    document.querySelector(".hub-storage").open=!compact;
-    if (compact) {
-      document.querySelector(".study-report summary").after(el("arcade-hud"));
-      document.querySelector(".study-report").before(el("study-shortcut"));
-    } else {
-      el("study-modes").after(el("arcade-hud"));
-      el("today-panel").after(el("study-shortcut"));
-    }
-    toggleSearch(false);
-  }
   function init() {
-    arrangeTools();
-    compactScreen.addEventListener("change",()=>{
-      arrangeTools();
-      renderTasks();
-      renderSubjects();
-      renderModules();
-    });
-    el("search-toggle").onclick=()=>toggleSearch(!el("global-search").classList.contains("expanded"));
-    el("close-search").onclick=()=>{toggleSearch(false); el("search-toggle").focus();};
     el("hub-search").oninput=search;
-    el("global-search").onkeydown=e=>{
-      if (e.key==="Escape") {
-        e.preventDefault();
-        toggleSearch(false);
-        if (compactScreen.matches) el("search-toggle").focus();
-      }
-    };
-    el("hub-results").onkeydown=e=>{
-      if (e.key==="Escape") {
-        toggleSearch(false);
-        el(compactScreen.matches?"search-toggle":"hub-search").focus();
-      }
-    };
+    el("hub-search").onkeydown=e=>{if(e.key==="Escape"){e.target.value="";search();}};
     el("hub-results").onclick=e=>{
       const hit=e.target.closest("[data-hit]");
       if (hit) results[Number(hit.dataset.hit)].open();
     };
-    el("inbox-toggle").onclick=()=>{
-      toggleSearch(false);
-      inboxOpen=!inboxOpen;
-      renderAdminMessagesBar();
-      if (inboxOpen) window.scrollTo({top:0,behavior:"instant"});
-    };
+    el("inbox-toggle").onclick=()=>{inboxOpen=!inboxOpen;renderAdminMessagesBar();};
     el("study-modes").querySelectorAll("button").forEach(b=>b.onclick=()=>switchMode(b.dataset.mode));
     switchMode("solo");
     agenda.init();
     el("save-library").onclick=()=>library.saveAll(true);
     el("save-decks").onclick=saveDecks;
     el("deck-course").onchange=()=>{el("deck-status").textContent="";updatePractice();};
-    el("module-term").onchange=el("module-course").onchange=()=>{
-      renderModules();
-      revealRows("#modules-list");
-    };
+    el("module-term").onchange=renderModules;
+    el("module-course").onchange=renderModules;
     el("mock-run").onclick=()=>mixedRun(true);
     el("daily-run").onclick=()=>mixedRun(false);
     document.addEventListener("click",e=>{

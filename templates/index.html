@@ -18,12 +18,11 @@
   <meta property="og:image:alt" content="SD - 2B class logo" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link id="app-font" media="print" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="manifest" href="/static/manifest.json" />
   <link rel="icon" type="image/png" href="/static/icon-192.png" />
   <link rel="apple-touch-icon" href="/static/icon-192.png" />
   <link rel="stylesheet" href="/static/app.css" />
-  <link rel="stylesheet" href="/static/compact.css" />
 </head>
 <body>
   <div id="name-gate" class="name-gate hidden" role="dialog" aria-modal="true" aria-labelledby="name-gate-title">
@@ -94,7 +93,7 @@
       </div>
 
       <nav class="nav-list" aria-label="Main sections">
-        <button type="button" class="nav-btn active" aria-current="page" data-tab="home">
+        <button type="button" class="nav-btn active" data-tab="home">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
           <span>Updates</span>
         </button>
@@ -136,13 +135,6 @@
           <span id="last-synced" class="meta header-meta"></span>
         </div>
         <div class="header-actions">
-          <button type="button" id="search-toggle" class="icon-btn" aria-label="Search Block Hub" aria-controls="global-search" aria-expanded="false">
-            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg>
-          </button>
-          <button type="button" id="inbox-toggle" class="icon-btn" aria-label="Inbox" title="Inbox" aria-expanded="false" aria-controls="admin-messages-bar">
-            <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
-            <span id="inbox-count"></span>
-          </button>
           <button type="button" id="theme-toggle-btn" class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode">
             <span id="theme-icon" aria-hidden="true">
               <svg class="nav-icon theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/></svg>
@@ -157,9 +149,6 @@
           <button type="button" id="header-sync-btn" class="icon-btn" title="Sync now" aria-label="Sync now">
             <svg class="sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5"/></svg>
           </button>
-          <button id="nav-profile" class="icon-btn" data-tab="profile" aria-label="Profile and settings" title="Profile and settings">
-            <span id="profile-initials"></span>
-          </button>
         </div>
       </header>
 
@@ -167,39 +156,31 @@
       <div id="offline-sync-banner" class="offline-sync-banner hidden" role="status" aria-live="polite"></div>
 
       <main>
-        <div class="hub-tools" id="global-search">
+        <div class="hub-tools">
           <input type="search" id="hub-search" class="quiz-search-input" placeholder="Search Block Hub" aria-label="Search Block Hub">
-          <button type="button" class="secondary" id="close-search">Cancel</button>
+          <button type="button" id="inbox-toggle" class="secondary" aria-expanded="false" aria-controls="admin-messages-bar">Inbox <span id="inbox-count"></span></button>
         </div>
-        <p id="search-help" class="meta">Find subjects, updates, files and quizzes saved on this device.</p>
         <div id="hub-results" class="card-surface" hidden></div>
         <div id="admin-messages-bar" class="admin-messages-bar hidden" role="status" aria-live="polite"></div>
         <section id="tab-home" class="tab-panel">
           <div id="home-date"></div>
           <div id="next-class-banner" class="card-surface next-class-banner hidden" role="status" aria-live="polite"></div>
-          <details id="today-panel" class="fold-panel" open>
-            <summary>
-              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18m-13 5 2.5 2.5 5-5"/></svg>
-              <span id="today-summary">Upcoming work</span>
-            </summary>
-            <section id="today-strip" class="card-surface today-strip" aria-label="Today"></section>
-          </details>
+          <section id="today-strip" class="card-surface today-strip" aria-label="Today"></section>
           <div id="study-shortcut" class="hub-tools"></div>
           <div class="toolbar">
-            <div class="chips" role="group" aria-label="Filter updates">
-              <button type="button" class="chip active" data-filter="all" aria-pressed="true">All</button>
-              <button type="button" class="chip" data-filter="task" aria-pressed="false">Tasks</button>
-              <button type="button" class="chip" data-filter="announcement" aria-pressed="false">Announcements</button>
-              <button id="filter-toggle" class="icon-btn" aria-expanded="false" aria-label="More filters" aria-controls="more-filters">
-                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
-              </button>
-            </div>
-            <div id="more-filters">
+            <div class="chips" role="tablist" aria-label="Filter updates">
+              <button type="button" class="chip active" data-filter="all">All</button>
+              <button type="button" class="chip" data-filter="task">Tasks</button>
+              <button type="button" class="chip" data-filter="announcement">Announcements</button>
               <button type="button" class="chip chip-toggle" id="hide-done-btn" aria-pressed="false">Hide Done</button>
               <button type="button" class="chip chip-toggle" id="hide-overdue-btn" aria-pressed="false">Hide Overdue</button>
             </div>
             <div class="toolbar-right">
               <span id="tasks-count" class="meta count-label"></span>
+              <button type="button" id="sync-btn" class="secondary">
+                <svg class="btn-icon sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5"/></svg>
+                <span>Sync</span>
+              </button>
             </div>
           </div>
           <div id="tasks-list" class="grid-updates"></div>
@@ -232,10 +213,7 @@
               <button class="chip" data-view="day" aria-pressed="false">Day</button>
               <button class="chip" data-view="timetable" aria-pressed="false">Timetable</button>
             </div>
-            <button class="secondary" id="plan-export" aria-label="Export this week’s deadlines (.ics)" title="Export this week’s deadlines (.ics)">
-              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
-              <span>Export week (.ics)</span>
-            </button>
+            <button class="secondary" id="plan-export">Export week (.ics)</button>
           </div>
           <h3 id="plan-heading" class="section-title">Task deadlines</h3>
           <div class="hub-tools" id="plan-dates">
@@ -251,18 +229,15 @@
         </section>
 
         <section id="tab-modules" class="tab-panel hidden">
-          <details class="card-surface hub-storage fold-panel" open>
-            <summary>
-              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18a5 5 0 0 1-1-9.8A7.2 7.2 0 0 1 19 10a4 4 0 0 1-.8 8H6Z"/><path d="m9 12 2 2 4-4"/></svg>
-              <span id="storage-info" role="status"></span>
-            </summary>
+          <section class="card-surface hub-storage">
             <div class="hub-tools hub-wrap"><strong>Offline library</strong>
               <button class="secondary" id="save-library">Save all files</button></div>
             <div class="meta">Includes files you previously set to online only.</div>
+            <div id="storage-info" class="meta" role="status"></div>
+            <div id="save-progress" class="meta" role="status"></div>
             <progress id="storage-meter" max="1" value="0" aria-label="Files saved"></progress>
             <div id="queue-info" class="meta"></div>
-          </details>
-          <div id="save-progress" class="meta" role="status"></div>
+          </section>
           <div class="modules-layout">
             <div>
               <div class="section-header-row">
@@ -361,12 +336,8 @@
           </div>
 
           <div class="quiz-browser-section">
-            <details class="card-surface study-report fold-panel">
-              <summary>
-                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10m7 10V4m7 16v-7"/></svg>
-                <span id="compact-level" class="hud-lvl-badge"></span>
-                Offline practice &amp; progress
-              </summary>
+            <details class="card-surface study-report">
+              <summary>Offline practice &amp; my progress</summary>
               <div class="hub-tools hub-wrap">
                 <select id="deck-course" class="task-state" aria-label="Practice subject"></select>
                 <button class="secondary" id="save-decks">Save subject decks</button>
@@ -382,7 +353,7 @@
             </details>
             <div class="section-header-row quiz-browser-head">
               <div>
-                <h2 class="section-title">Quiz library</h2>
+                <h2 class="section-title">Quizzes</h2>
                 <span id="quizzes-count" class="meta count-label"></span>
               </div>
               <div class="card-actions-inline">
@@ -393,8 +364,7 @@
               </div>
             </div>
             <div class="quiz-search-wrap">
-              <input id="quiz-library-search" class="quiz-search-input" type="search" placeholder="Search quizzes" aria-label="Search quizzes" />
-              <select id="quiz-course-select" aria-label="Filter quizzes by course"><option value="">All</option></select>
+              <input id="quiz-library-search" class="quiz-search-input" type="search" placeholder="Search quizzes, courses, or lessons..." aria-label="Search quizzes" />
               <div id="quiz-course-pills" class="chips quiz-course-pills" role="tablist" aria-label="Filter quizzes by course"></div>
             </div>
             <div id="quiz-breadcrumb" class="breadcrumb-bar hidden"></div>
@@ -569,26 +539,16 @@
         </section>
 
         <section id="tab-profile" class="tab-panel hidden">
-          <div id="profile-connection">
-            <div><strong id="profile-status"></strong><div class="meta" id="profile-sync-time"></div></div>
-              <button type="button" id="sync-btn" class="secondary">
-                <svg class="btn-icon sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5"/></svg>
-                <span>Sync now</span>
-              </button>
-          </div>
           <div class="profile-grid">
             <div class="card-surface">
               <div class="panel-heading">
                 <h2>Profile</h2>
                 <p id="greeting" class="meta"></p>
               </div>
-              <details id="edit-name" open>
-                <summary>Edit display name</summary>
-                <label class="field-label" for="member-name-input">Display Name</label>
-                <input id="member-name-input" placeholder="Your display name" maxlength="80" />
-                <div class="meta" style="margin:6px 0 0;">Your username always appears beside your name on leaderboards and in matches.</div>
-                <button type="button" id="save-name-btn" class="full-btn">Save Name</button>
-              </details>
+              <label class="field-label" for="member-name-input">Display Name</label>
+              <input id="member-name-input" placeholder="Your display name" maxlength="80" />
+              <div class="meta" style="margin:6px 0 0;">Your username always appears beside your name on leaderboards and in matches.</div>
+              <button type="button" id="save-name-btn" class="full-btn">Save Name</button>
               <button type="button" id="recover-queue" class="secondary full-btn hidden">Recover older unsynced items</button>
               <button type="button" id="logout-btn" class="secondary full-btn">Log Out</button>
             </div>
@@ -633,7 +593,7 @@
   </div>
 
   <nav class="bottom-nav" aria-label="Mobile navigation">
-    <button type="button" id="nav-home" class="active" aria-current="page" data-tab="home">
+    <button type="button" id="nav-home" class="active" data-tab="home">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
       <span>Updates</span>
     </button>
@@ -652,6 +612,10 @@
     <button type="button" id="nav-quizzes" data-tab="quizzes">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg>
       <span>Quizzes</span>
+    </button>
+    <button type="button" id="nav-profile" data-tab="profile">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+      <span>Profile</span>
     </button>
   </nav>
 

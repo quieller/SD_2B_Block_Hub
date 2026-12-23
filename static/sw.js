@@ -1,9 +1,8 @@
-const CACHE_NAME = "sd2b-shell-v36";
+const CACHE_NAME = "sd2b-shell-v32";
 const OCR_CACHE = "sd2b-ocr-v1";
 const SHELL_ASSETS = [
   "/",
   "/static/app.css",
-  "/static/compact.css",
   "/static/app.js",
   "/static/calendar.js",
   "/static/tracker.js",
@@ -52,14 +51,14 @@ self.addEventListener("fetch", (event) => {
   // No authenticated responses in the shared shell. The app handles class
   // downloads itself, with a per-account manifest and revision checks.
   if (!SHELL_ASSETS.includes(url.pathname)) return;
-  // Install each version as a unit. Bump CACHE_NAME for every shell change.
-  // Only use the installed shell for unmodified URLs.
-  if (url.search) return;
   event.respondWith(
-    caches.match(event.request, {cacheName:CACHE_NAME})
-      .catch(() => undefined)
-      .then(saved => saved || fetch(event.request))
-      .catch(() => new Response("Offline", {status:503}))
+    fetch(event.request).then(response => {
+      if (response.status >= 500) throw new Error("Service unavailable");
+      return response;
+    }).catch(async () => {
+      const saved = await caches.match(url.pathname,{cacheName:CACHE_NAME});
+      return saved || new Response("Offline",{status:503});
+    })
   );
 });
 

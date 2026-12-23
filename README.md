@@ -17,13 +17,11 @@ Offline-first Progressive Web App (PWA) for SD - 2B class updates, weekly schedu
 
 Sign in and sync online on the device you will use for offline study. Block Hub keeps the SD-2B IT timetable. It excludes PE and GEM.
 
-On phones, use the five bottom tabs to move between sections. Tap your initials for Profile, sync, appearance and account settings. Use the magnifying glass to search or the envelope to open Inbox. The offline banner still shows connection problems and pending changes.
-
-- **Updates** shows the current or next class, later classes, the next three open deadlines and a shortcut to overdue or undated work. On phones, tap the deadline summary for details, a post to read it or change its status, or the sliders to hide completed or overdue work. Search covers saved course names, posts, file titles and quizzes.
+- **Updates** shows the current or next class, later classes, the next three open deadlines and a shortcut to overdue or undated work. Search covers saved course names, posts, file titles and quizzes. Open Inbox for admin notices and direct messages.
 - **Schedule** uses Philippine time even when the device is in another time zone. Month, Week and Day show only task deadlines. Diamonds mark open deadlines. Timetable lists fixed weekly classes separately. Export week saves open deadlines from Monday through Sunday with a one-hour reminder. A date without a time is treated as the end of that day. Check the original post for exceptions and deadlines written only in the body.
 - **Personal status** can be Pending, Prepared, Done or Submitted. Changes are queued offline and sync to the signed-in Block Hub account. Done and Submitted hide a task from open reminders. All four states are personal records. They never submit work to iLearnU or verify receipt.
 - **Modules** shows saved files, their combined known size and pending changes. Use the subject and term filters to find a file. Removing a copy leaves that file online only for your account on this device. Save all files includes these files. A changed file needs a new download before it counts as ready again.
-- **Quizzes** has separate solo practice, live battle and rankings views. Open Offline practice & progress, select a subject and save its decks. Keep the tab open until the saved count finishes. Opening Cards online also saves a single deck. Save decks again after a quiz changes.
+- **Quizzes** has separate solo practice, live battle and rankings views. Open Offline practice & my progress, select a subject and save its decks. Keep the tab open until the saved count finishes. Opening Cards online also saves a single deck. Save decks again after a quiz changes.
 - **Private practice** works with saved decks. Daily review selects up to 10 due or new cards. A missed card is due immediately and a correct answer doubles the interval from one day up to 30 days. Mock exams draw up to 30 questions. If answer checking loses its connection mid-quiz, a saved deck lets you continue privately from the current question. Private runs earn no XP and stay out of synced scores.
 
 ## Make a quiz from a lecture offline
