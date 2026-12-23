@@ -177,19 +177,28 @@ const agenda = (() => {
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   }
+  function showSelection() {
+    render();
+    revealRows("#schedule-list");
+  }
   function init() {
-    $("plan-modes").querySelectorAll("button").forEach(b=>b.onclick=()=>{view=b.dataset.view;if(view==="timetable") cursor=campus.key();render();});
+    $("plan-modes").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+      if (view===b.dataset.view) return;
+      view=b.dataset.view;
+      if (view==="timetable") cursor=campus.key();
+      showSelection();
+    });
     for (const [id,n] of [["plan-prev",-1],["plan-next",1]]) $(id).onclick=()=>{
       cursor=view==="month"?nextMonth(cursor,n):cursor+(view==="day"?n:n*7);
-      render();
+      showSelection();
     };
-    $("plan-today").onclick=()=>{cursor=campus.key();render();};
+    $("plan-today").onclick=()=>{cursor=campus.key();showSelection();};
     $("plan-export").onclick=exportWeek;
     $("month-grid").onclick=e=>{
       const b=e.target.closest("[data-day]");
       if (!b) return;
       cursor=Number(b.dataset.day);
-      render();
+      showSelection();
       $("month-grid").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
     };
   }

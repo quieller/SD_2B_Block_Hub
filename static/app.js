@@ -716,23 +716,40 @@ function scrollBehavior() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
 }
 
+// Run after a user action, never as a side effect of rendering a sync snapshot.
+const compactMotion = window.matchMedia("(max-width:759px) and (prefers-reduced-motion:no-preference)");
+function revealRows(selector) {
+  if (!compactMotion.matches || !Element.prototype.animate) return;
+  const list = document.querySelector(selector);
+  if (!list || list.closest(".hidden, [hidden]")) return;
+  // Cap the work and delay even for a full semester of posts.
+  for (let i=0; i<Math.min(6,list.children.length); i++) {
+    const row = list.children[i];
+    row.animate([
+      { opacity:0.28, transform:"translateY(10px)" },
+      { opacity:1, transform:"translateY(0)" }
+    ], {id:"row-entry", duration:230, delay:i*25, easing:"cubic-bezier(.22,1,.36,1)", fill:"backwards"});
+  }
+}
+
 function showTab(tab) {
+  const changed = currentTab !== tab;
   currentTab = tab;
   planner.navigate(tab);
   if (tab === "quizzes") refreshArenaActivity();
   ["home", "subjects", "schedule", "modules", "quizzes", "quiz-create", "profile"].forEach((t) => {
     const panel = document.getElementById(`tab-${t}`);
     if (!panel) return;
-    const isTarget = t === tab;
-    if (isTarget) {
-      panel.classList.remove("hidden");
-      panel.style.animation = "none";
-      void panel.offsetWidth;
-      panel.style.animation = "";
-    } else {
-      panel.classList.add("hidden");
-    }
+    panel.classList.toggle("hidden", t !== tab);
   });
+
+  if (changed) {
+    const lists = {
+      home:"#tasks-list", subjects:"#subjects-grid", modules:"#modules-list",
+      quizzes:"#quizzes-list", schedule:"#schedule-list"
+    };
+    if (lists[tab]) revealRows(lists[tab]);
+  }
 
   const navTab = tab === "quiz-create" ? "quizzes" : tab;
   document.querySelectorAll("[data-tab]").forEach((btn) => {
@@ -3456,15 +3473,18 @@ function bindEvents() {
   document.getElementById("quiz-course-select").onchange = e => {
     quizCourseFilter = e.target.value;
     renderQuizzes();
+    revealRows("#quizzes-list");
   };
   document.querySelectorAll(".chip[data-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (currentFilter === btn.dataset.filter) return;
       currentFilter = btn.dataset.filter;
       document.querySelectorAll(".chip[data-filter]").forEach(b => {
         b.classList.toggle("active", b === btn);
         b.setAttribute("aria-pressed", String(b === btn));
       });
       renderTasks();
+      revealRows("#tasks-list");
     });
   });
 
@@ -3666,13 +3686,16 @@ function bindEvents() {
       selectedSubjectCode = null;
       showTab("subjects");
       renderSubjects();
+      revealRows("#subjects-grid");
       return;
     }
 
     const subjTabBtn = e.target.closest("[data-subj-tab]");
     if (subjTabBtn) {
+      if (subjectSubTab === subjTabBtn.dataset.subjTab) return;
       subjectSubTab = subjTabBtn.dataset.subjTab;
       renderSubjects();
+      revealRows("#subject-detail .subj-section > div");
       document.querySelector("#subject-detail .chip.active")?.focus({preventScroll:true});
       return;
     }
@@ -3689,17 +3712,16 @@ function bindEvents() {
   document.getElementById("back-from-create-btn").addEventListener("click", () => showTab("quizzes"));
   document.getElementById("quizzes-list").addEventListener("click", (e) => {
     if (e.target.closest(".admin-delete-btn")) return;
-    const courseBtn = e.target.closest("[data-open-quiz-course]");
-    if (courseBtn) {
-      quizFolderCourse = courseBtn.dataset.openQuizCourse;
-      quizFolderModule = null;
+    const folder = e.target.closest("[data-open-quiz-course], [data-open-quiz-module]");
+    if (folder) {
+      if (folder.hasAttribute("data-open-quiz-course")) {
+        quizFolderCourse = folder.dataset.openQuizCourse;
+        quizFolderModule = null;
+      } else {
+        quizFolderModule = folder.dataset.openQuizModule;
+      }
       renderQuizzes();
-      return;
-    }
-    const modBtn = e.target.closest("[data-open-quiz-module]");
-    if (modBtn) {
-      quizFolderModule = modBtn.dataset.openQuizModule;
-      renderQuizzes();
+      revealRows("#quizzes-list");
       return;
     }
     const startBtn = e.target.closest(".start-quiz-btn");
@@ -3714,19 +3736,10 @@ function bindEvents() {
   document.getElementById("quizzes-list").addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
     if (e.target.closest(".admin-delete-btn")) return;
-    const courseBtn = e.target.closest("[data-open-quiz-course]");
-    if (courseBtn) {
+    const folder = e.target.closest("[data-open-quiz-course], [data-open-quiz-module]");
+    if (folder) {
       e.preventDefault();
-      quizFolderCourse = courseBtn.dataset.openQuizCourse;
-      quizFolderModule = null;
-      renderQuizzes();
-      return;
-    }
-    const modBtn = e.target.closest("[data-open-quiz-module]");
-    if (modBtn) {
-      e.preventDefault();
-      quizFolderModule = modBtn.dataset.openQuizModule;
-      renderQuizzes();
+      folder.click();
     }
   });
 
@@ -3740,6 +3753,7 @@ function bindEvents() {
       quizFolderModule = null;
     }
     renderQuizzes();
+    revealRows("#quizzes-list");
   });
 
   document.getElementById("arena-stage").addEventListener("click", (e) => {

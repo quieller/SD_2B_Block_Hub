@@ -364,8 +364,10 @@ const planner = (() => {
     el("save-library").onclick=()=>library.saveAll(true);
     el("save-decks").onclick=saveDecks;
     el("deck-course").onchange=()=>{el("deck-status").textContent="";updatePractice();};
-    el("module-term").onchange=renderModules;
-    el("module-course").onchange=renderModules;
+    el("module-term").onchange=el("module-course").onchange=()=>{
+      renderModules();
+      revealRows("#modules-list");
+    };
     el("mock-run").onclick=()=>mixedRun(true);
     el("daily-run").onclick=()=>mixedRun(false);
     document.addEventListener("click",e=>{

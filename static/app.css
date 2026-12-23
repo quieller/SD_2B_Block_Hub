@@ -533,9 +533,12 @@ main {
   transition: border-color 150ms ease, transform 140ms ease, background-color 150ms ease;
 }
 
-.card-animate {
-  animation: cardIn 260ms var(--ease-out) both;
-  animation-delay: calc(min(var(--i, 0), 8) * 32ms);
+/* Compact lists enter on navigation and filtering only. */
+@media (min-width:760px) {
+  .card-animate, .day-group {
+    animation: cardIn 260ms var(--ease-out) both;
+    animation-delay: calc(min(var(--i, 0), 8) * 32ms);
+  }
 }
 
 .card-top {
@@ -820,8 +823,6 @@ main {
   border-radius: 16px;
   overflow: hidden;
   min-width: 0;
-  animation: cardIn 260ms var(--ease-out) both;
-  animation-delay: calc(min(var(--i, 0), 6) * 38ms);
 }
 
 .day-group.is-today {

@@ -87,7 +87,6 @@
   #profile-connection .meta { margin:2px 0 0 }
   #sync-btn { min-height:44px; flex-shrink:0 }
   main { padding:14px var(--gutter) calc(86px + env(safe-area-inset-bottom)) }
-  .tab-panel, .card-animate, .day-group { animation:none }
   .card, .card-surface, .day-group, .empty-state, .folder-card, .profile-stat-tile,
   .game-btn, button.secondary, button.icon-btn, .link-btn, input, select, textarea {
     border-width:1px; box-shadow:none; border-radius:13px;
@@ -274,4 +273,70 @@
   #quiz-course-select { width:96px; font-size:14px }
   #plan-date { font-size:14px }
   .topbar h1 { font-size:17px }
+}
+
+/* Bottom navigation follows the selected tab. Profile lives in the header. */
+@media (max-width:959px) and (prefers-reduced-motion:no-preference) {
+  .bottom-nav button { transition:color 160ms ease, scale 150ms var(--ease-out) }
+  .bottom-nav button:active:not(:disabled) { scale:.92 }
+  .bottom-nav button.active .nav-icon { animation:navLift 330ms var(--ease-out) }
+  @supports selector(:has(*)) {
+    .bottom-nav::before {
+      content:""; position:absolute; left:4px; top:-1px; height:3px; width:calc((100% - 8px)/5);
+      background:linear-gradient(var(--brand-maroon),var(--brand-maroon)) center / 26px 100% no-repeat;
+      transform:translateX(var(--nav-offset,0%)); pointer-events:none;
+      transition:transform 300ms var(--ease-out), opacity 140ms ease;
+    }
+    .bottom-nav:has(#nav-subjects.active) { --nav-offset:100% }
+    .bottom-nav:has(#nav-schedule.active) { --nav-offset:200% }
+    .bottom-nav:has(#nav-modules.active) { --nav-offset:300% }
+    .bottom-nav:has(#nav-quizzes.active) { --nav-offset:400% }
+    .bottom-nav:not(:has(.active))::before { opacity:0 }
+  }
+}
+@keyframes navLift {
+  0% { transform:scale(.86) }
+  46% { transform:translateY(-3px) scale(1.12) }
+  100% { transform:none }
+}
+
+@media (max-width:759px) and (prefers-reduced-motion:no-preference) {
+  /* The page gets the shared panelIn transition. Smaller changes move only the affected area. */
+  #global-search.expanded, #more-filters.expanded, #admin-messages-bar,
+  #subject-detail, #tab-quizzes > :is(.arena-hub,.leaderboard-card,.quiz-browser-section),
+  #offline-sync-banner { animation:panelIn 200ms var(--ease-out) backwards }
+  #next-class-banner:has(.lesson) {
+    position:relative; border-radius:16px; isolation:isolate;
+  }
+  #next-class-banner:has(.lesson)::after {
+    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+    background:linear-gradient(112deg,transparent 40%,#ffffff19 50%,transparent 60%) 100% 0/300% 100% no-repeat;
+    animation:classLight 950ms 100ms ease-out both;
+  }
+  .topbar .icon-btn, .tab-panel :is(.lesson,.chip,.folder-card,.subject-card,.event-row,summary,[data-day]) {
+    transition:scale 150ms var(--ease-out), background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  }
+  .topbar .icon-btn:active, .tab-panel :is(.lesson,.folder-card,.subject-card,.event-row,summary):active {
+    scale:.98; background-color:var(--surface-subtle);
+  }
+  .tab-panel :is(.chip,[data-day]):active { scale:.93 }
+  .fold-panel { transition:padding-bottom 210ms var(--ease-out) }
+  .fold-panel > summary::after, .post-row summary::after {
+    transition:transform 220ms var(--ease-out), margin-top 220ms var(--ease-out);
+  }
+  /* Keep native details keyboard behavior and adapt to the actual content height. */
+  @supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+    :is(.fold-panel,.post-row,#edit-name)::details-content {
+      interpolate-size:allow-keywords; block-size:0; overflow:clip; opacity:0;
+      transition:block-size 230ms var(--ease-out), opacity 160ms ease, content-visibility 230ms allow-discrete;
+    }
+    :is(.fold-panel,.post-row,#edit-name)[open]::details-content { block-size:auto; opacity:1 }
+  }
+  @supports not ((interpolate-size:allow-keywords) and selector(details::details-content)) {
+    :is(.fold-panel,.post-row,#edit-name)[open] > :not(summary) { animation:panelIn 180ms var(--ease-out) backwards }
+  }
+}
+@keyframes classLight {
+  from { background-position:100% 0 }
+  to { background-position:0 0 }
 }
