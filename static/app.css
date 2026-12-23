@@ -3474,7 +3474,9 @@ body.modal-open {
 #month-grid button[aria-current="date"] { box-shadow:inset 0 -3px var(--brand-maroon) }
 #month-grid button:hover, .event-row:hover { background:var(--surface-subtle) }
 #month-grid small { margin-top:6px }
-#tab-schedule:not([data-period="week"]) #schedule-list { grid-template-columns:minmax(0,1fr) }
+#plan-modes { flex-wrap:wrap }
+#plan-dates[hidden], #plan-export[hidden] { display:none }
+#tab-schedule:not([data-period="week"]):not([data-period="timetable"]) #schedule-list { grid-template-columns:minmax(0,1fr) }
 #schedule-list { align-items:start }
 .event-row { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding:14px 15px }
 .event-row + .event-row { border-top:1px solid var(--border) }

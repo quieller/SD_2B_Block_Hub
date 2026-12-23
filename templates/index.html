@@ -208,12 +208,14 @@
         <section id="tab-schedule" class="tab-panel hidden">
           <div class="hub-tools hub-wrap">
             <div class="chips" id="plan-modes" aria-label="Schedule view">
-              <button class="chip active" data-view="week" aria-pressed="true">Week</button>
-              <button class="chip" data-view="month" aria-pressed="false">Month</button>
+              <button class="chip" data-view="week" aria-pressed="false">Week</button>
+              <button class="chip active" data-view="month" aria-pressed="true">Month</button>
               <button class="chip" data-view="day" aria-pressed="false">Day</button>
+              <button class="chip" data-view="timetable" aria-pressed="false">Timetable</button>
             </div>
             <button class="secondary" id="plan-export">Export week (.ics)</button>
           </div>
+          <h3 id="plan-heading" class="section-title">Task deadlines</h3>
           <div class="hub-tools" id="plan-dates">
             <button class="secondary" id="plan-prev" aria-label="Previous period">‹</button>
             <strong id="plan-date" aria-live="polite"></strong>

@@ -133,6 +133,13 @@ def check_planner(page, context):
     page.click('[data-tab="schedule"]:visible')
     page.click('[data-view="month"]')
     assert page.locator("#month-grid button").count() >= 28
+    assert page.locator("#month-grid em").count() == 2  # one deadline and the legend
+    assert not page.locator('#schedule-list [data-open-subject]').count()
+    page.click('[data-view="timetable"]')
+    assert "AV 402a" in page.inner_text("#schedule-list")
+    assert page.is_hidden("#plan-export") and not page.locator("#schedule-list [data-task-link]").count()
+    page.click('[data-view="week"]')
+    assert not page.locator('#schedule-list [data-open-subject]').count()
     assert "SQL test" in page.inner_text("#schedule-list")
     page.click('[data-view="day"]')
     page.click("#plan-next")
@@ -142,7 +149,7 @@ def check_planner(page, context):
         page.click("#plan-export")
     data = export.value.path().read_text(encoding="utf8")
     assert "SQL test" in data and "BEGIN:VALARM" in data
-    assert "T103000Z" in data and "LOCATION:AV 402a" in data
+    assert "T103000Z" in data and "LOCATION:" not in data and data.count("BEGIN:VEVENT") == 1
     assert max(len(line.encode()) for line in data.splitlines()) <= 75
     page.click('[data-view="month"]')
     page.click('[data-day][aria-current="date"]')

@@ -44,15 +44,15 @@ const campus = (() => {
 
 const agenda = (() => {
   const $ = id => document.getElementById(id);
-  let view = "week", cursor = campus.key(), lastToday = cursor;
+  let view = "month", cursor = campus.key(), lastToday = cursor;
   const shortDate = day => campus.date(day, {month:"short",day:"numeric"});
   const monday = () => cursor - (campus.weekday(cursor)+6)%7;
   const week = () => Array.from({length:7}, (_,i)=>monday()+i);
 
-  function eventIndex() {
+  function eventIndex(timetable=false) {
     const classes = Array.from({length:7},()=>[]);
     const work = new Map();
-    for (const s of cache.schedule || []) {
+    for (const s of timetable ? cache.schedule || [] : []) {
       if (isHiddenCourse(s.course_code)) continue;
       const weekday = DAY_NAMES.indexOf(String(s.day_of_week).toUpperCase().slice(0,3));
       const room = s.room === "OL" ? "Online" : s.room;
@@ -62,7 +62,7 @@ const agenda = (() => {
         end:_parseTimeToMinutes(s.end_time), subject:s.course_code
       });
     }
-    for (const task of cache.tasks || []) {
+    for (const task of timetable ? [] : cache.tasks || []) {
       if (task.kind === "announcement" || isHiddenCourse(task.course_code)) continue;
       const due = campus.parse(task.due_at);
       if (!due) continue;
@@ -83,13 +83,13 @@ const agenda = (() => {
     for (let n=1;n<=count;n++) {
       const day=first+n-1, items=events(day);
       const tasks=items.filter(e=>e.task && !completedTaskIds.has(e.task.external_id));
-      const classes=items.filter(e=>!e.task).length;
-      const label=shortDate(day)+", "+classes+" classes, "+tasks.length+" open deadlines";
+
+      const label=shortDate(day)+", "+tasks.length+(tasks.length===1?" open deadline":" open deadlines");
       parts.push('<button type="button" data-day="'+day+'" aria-label="'+label+'" aria-pressed="'+
         (day===cursor)+'"'+(day===today?' aria-current="date"':'')+'>'+n+
-        '<span aria-hidden="true">'+(classes?'●':'')+(tasks.length?'<em>◆</em>':'')+'</span></button>');
+        '<span aria-hidden="true">'+(tasks.length?'<em>◆</em>':'')+'</span></button>');
     }
-    grid.innerHTML=parts.join("")+'<small>● Class &nbsp; <em>◆</em> Open deadline &nbsp; · &nbsp; Philippine time</small>';
+    grid.innerHTML=parts.join("")+'<small><em>◆</em> Open deadline &nbsp; · &nbsp; Philippine time</small>';
   }
   function nextMonth(day,n) {
     const stamp = new Date(day*campus.DAY);
@@ -110,7 +110,12 @@ const agenda = (() => {
     const today = campus.key();
     if (cursor === lastToday) cursor=today;
     lastToday=today;
-    const days=week(), events=eventIndex();
+    const timetable=view==="timetable";
+    const fullWeek=timetable || view==="week";
+    const days=week(), events=eventIndex(timetable);
+    $("plan-dates").hidden=timetable;
+    $("plan-export").hidden=timetable;
+    $("plan-heading").textContent=timetable?"Weekly class timetable":"Task deadlines";
     const grid=$("month-grid");
     grid.hidden=view!=="month";
     $("tab-schedule").dataset.period=view;
@@ -122,13 +127,13 @@ const agenda = (() => {
       b.classList.toggle("active",b.dataset.view===view);
     }
     if (!grid.hidden) monthGrid(events,today);
-    $("schedule-list").innerHTML=(view==="week"?days:[cursor]).map(day=>{
+    $("schedule-list").innerHTML=(fullWeek?days:[cursor]).map(day=>{
       const rows=events(day);
-      if (!rows.length && view==="week") return "";
+      if (!rows.length && fullWeek) return "";
       return '<section class="day-group '+(day===today?"is-today":"")+'"><div class="day-header">'+
-        campus.date(day,{weekday:"long",month:"short",day:"numeric"})+(day===today?" · Today":"")+'</div>'+
-        (rows.map(row).join("")||'<div class="empty-state">No classes or deadlines.</div>')+'</section>';
-    }).join("")||'<div class="empty-state">No schedule synced yet.</div>';
+        campus.date(day,timetable?{weekday:"long"}:{weekday:"long",month:"short",day:"numeric"})+(day===today?" · Today":"")+'</div>'+
+        (rows.map(row).join("")||'<div class="empty-state">No deadlines on this day.</div>')+'</section>';
+    }).join("")||'<div class="empty-state">'+(timetable?'No schedule synced yet.':'No deadlines this week.')+'</div>';
   }
 
   // iCalendar lines are limited in octets, not JavaScript characters.
@@ -153,21 +158,18 @@ const agenda = (() => {
     const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//2Byte//Block Hub//EN"];
     for (const day of week()) {
       for (const r of events(day)) {
-        if (r.start>=1440 || r.end>1440 || r.end<=r.start) continue;
-        if (r.task && completedTaskIds.has(r.task.external_id)) continue;
-        const uid=r.task?"task-"+encodeURIComponent(r.task.external_id):
-          [campus.token(day),encodeURIComponent(r.subject),r.start].join("-");
-        const start=r.due || campus.instant(day,r.start);
-        const end=r.task?new Date(+start+60000):campus.instant(day,r.end);
+        if (completedTaskIds.has(r.task.external_id)) continue;
+        const uid="task-"+encodeURIComponent(r.task.external_id);
+        const start=r.due, end=new Date(+start+60000);
         lines.push("BEGIN:VEVENT","UID:"+uid+"@sd2b","DTSTAMP:"+stamp(new Date()),
-          "DTSTART:"+stamp(start),"DTEND:"+stamp(end),"SUMMARY:"+text((r.task?"Due · ":"")+r.name),
+          "DTSTART:"+stamp(start),"DTEND:"+stamp(end),"SUMMARY:"+text("Due · "+r.name),
           "DESCRIPTION:"+text(r.detail));
-        if (r.room) lines.push("LOCATION:"+text(r.room));
-        lines.push("BEGIN:VALARM","TRIGGER:-PT"+(r.task?"60":"15")+"M","ACTION:DISPLAY",
+
+        lines.push("BEGIN:VALARM","TRIGGER:-PT60M","ACTION:DISPLAY",
           "DESCRIPTION:"+text(r.name),"END:VALARM","END:VEVENT");
       }
     }
-    if (lines.length===3) return toast("No classes or open deadlines this week.");
+    if (lines.length===3) return toast("No open deadlines this week.");
     lines.push("END:VCALENDAR","");
     const link=document.createElement("a");
     link.href=URL.createObjectURL(new Blob([lines.map(fold).join("\r\n")],{type:"text/calendar;charset=utf-8"}));
@@ -176,7 +178,7 @@ const agenda = (() => {
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   }
   function init() {
-    $("plan-modes").querySelectorAll("button").forEach(b=>b.onclick=()=>{view=b.dataset.view;render();});
+    $("plan-modes").querySelectorAll("button").forEach(b=>b.onclick=()=>{view=b.dataset.view;if(view==="timetable") cursor=campus.key();render();});
     for (const [id,n] of [["plan-prev",-1],["plan-next",1]]) $(id).onclick=()=>{
       cursor=view==="month"?nextMonth(cursor,n):cursor+(view==="day"?n:n*7);
       render();
