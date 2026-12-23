@@ -102,6 +102,14 @@ def _get_online_snapshot():
 PH_TZ = timezone(timedelta(hours=8))
 
 # Hardcoded class schedule (from class-schedule.json) — scraper schedule updates are ignored.
+IT_SUBJECTS = {
+    "IT 2206": "Database Management System",
+    "IT 2207": "Object Oriented Programming (Java)",
+    "IT 2208": "Quantitative Method (incl. Modeling and Simulation)",
+    "IT 2209": "Social and Professional Issues",
+    "IT 2210": "Human Computer Interaction 2",
+    "IT 2211": "Integrative Programming and Technologies 2",
+}
 HARDCODED_SCHEDULE = [
     {"day_of_week": "MON", "start_time": "8:00 AM", "end_time": "9:00 AM", "course_code": "IT 2209", "room": "OL", "professor_name": "B. Belarmino", "course_name": ""},
     {"day_of_week": "MON", "start_time": "10:00 AM", "end_time": "12:00 PM", "course_code": "IT 2206", "room": "OL", "professor_name": "J. Opeña", "course_name": ""},
@@ -156,8 +164,8 @@ def _dedupe_tasks_and_quizzes(conn):
     for old_id, keep_id in dup_task_map:
         try:
             conn.execute(
-                "INSERT OR IGNORE INTO task_completions (user_id, task_external_id, done_at) "
-                "SELECT user_id, ?, done_at FROM task_completions WHERE task_external_id = ?",
+                "INSERT OR IGNORE INTO task_completions (user_id, task_external_id, done_at, state) "
+                "SELECT user_id, ?, done_at, state FROM task_completions WHERE task_external_id = ?",
                 (keep_id, old_id),
             )
             conn.execute("DELETE FROM task_completions WHERE task_external_id = ?", (old_id,))
@@ -611,6 +619,10 @@ def init_db():
 
         _sync_hardcoded_schedule(conn)
 
+        # Existing check marks mean done, never evidence of an official submission.
+        if "state" not in {r["name"] for r in conn.execute("PRAGMA table_info(task_completions)")}:
+            conn.execute("ALTER TABLE task_completions ADD COLUMN state TEXT NOT NULL DEFAULT 'done'")
+
         push_cols = [r["name"] for r in conn.execute("PRAGMA table_info(push_subscriptions)").fetchall()]
         if "user_id" not in push_cols:
             conn.execute("ALTER TABLE push_subscriptions ADD COLUMN user_id TEXT DEFAULT ''")
@@ -1054,7 +1066,7 @@ def get_leaderboard():
             """SELECT u.display_name AS member_name, u.username, u.id AS user_id,
                       COUNT(*) AS attempts_count, SUM(score) AS total_score,
                       SUM(total) AS total_questions, MAX(score) AS best_score,
-                      MAX(submitted_at) AS last_played
+                      MAX(submitted_at) AS last_played, MAX(score) AS best
                FROM attempts a JOIN users u ON u.id=a.user_id
                WHERE (?='' OR a.quiz_id=?) GROUP BY u.id""",
             (quiz_id, quiz_id),
@@ -1830,7 +1842,7 @@ def get_user_messages():
             """,
             (user_id,),
         ).fetchall()
-    return jsonify({"messages": [dict(r) for r in rows]})
+    return jsonify({"owner_id": user_id, "messages": [dict(r) for r in rows]})
 
 
 @app.route("/api/admin/tasks/<path:external_id>", methods=["DELETE"])
@@ -1880,6 +1892,8 @@ def normalize_course_code(course_code):
     base = re.sub(r"\s*\(.+\)\s*$", "", raw).strip()
     m = re.match(r"^([A-Za-z]{2,})[-\s]*(\d+[A-Za-z0-9]*)", base)
     code = f"{m.group(1).upper()} {m.group(2).upper()}" if m else base.upper()
+    if code in ("JAVA", "OOP"):
+        return "IT 2207"
     if re.match(r"^(HCI|PC 2211|IT 2210)\b", code):
         return "IT 2210"
     if re.match(r"^(INTEG|IT 2211)\b", code) or "INTEG" in raw.upper():
@@ -2244,7 +2258,7 @@ def sync_pull():
                 norm_code = (
                     re.sub(r"\s+", " ", (item.get("course_code") or "")).strip().upper()
                 )
-                item["course_name"] = course_names.get(norm_code, "")
+                item["course_name"] = course_names.get(norm_code) or IT_SUBJECTS.get(norm_code, "")
             schedule.append(item)
         schedule.sort(
             key=lambda s: (
@@ -2300,6 +2314,13 @@ def sync_pull():
             "SELECT DISTINCT date(submitted_at, '+8 hours') FROM attempts WHERE user_id=?",
             (g.user["id"],),
         ) if r[0]]
+        # Class activity is paged. Personal totals must not fall as classmates play.
+        progress = [dict(r) for r in conn.execute("""
+            SELECT quiz_id, COUNT(*) AS runs, SUM(score) AS score, SUM(total) AS total,
+                   MAX(submitted_at) AS last_played, MAX(score) AS best
+              FROM attempts WHERE user_id=? GROUP BY quiz_id ORDER BY last_played DESC
+        """, (g.user["id"],))]
+        task_states = _personal_task_states(conn, g.user["id"])
         attempts = [dict(r) for r in conn.execute("""
                 SELECT a.client_attempt_id, a.quiz_id, a.user_id, u.username,
                        COALESCE(u.display_name, a.member_name) AS member_name, a.score, a.total, a.submitted_at,
@@ -2314,6 +2335,9 @@ def sync_pull():
     return jsonify(
         {
             "synced_at": now_iso(),
+            "owner_id": g.user["id"],
+            "task_states": task_states,
+            "progress": progress,
             "tasks": tasks,
             "schedule": schedule,
             "modules": modules,
@@ -2560,41 +2584,57 @@ def ingest_from_scraper():
     )
 
 
+def _personal_task_states(conn, user_id):
+    return dict(conn.execute(
+        "SELECT task_external_id, state FROM task_completions WHERE user_id=?", (user_id,)
+    ))
+
+
 @app.route("/api/tasks/completed", methods=["GET"])
 def get_completed_tasks():
     user = g.user
     with get_db() as conn:
-        rows = conn.execute(
-            "SELECT task_external_id FROM task_completions WHERE user_id = ?",
-            (user["id"],),
-        ).fetchall()
-    return jsonify({"completed_ids": [r["task_external_id"] for r in rows]})
+        states = _personal_task_states(conn, user["id"])
+    return jsonify(owner_id=user["id"], task_states=states,
+                   completed_ids=[key for key, value in states.items() if value in ("done", "submitted")])
 
 
 @app.route("/api/tasks/completed", methods=["POST"])
 def toggle_completed_task():
     user = g.user
     data = get_json_body()
+    if data.get("owner_id", user["id"]) != user["id"]:
+        return jsonify({"error": "Account changed. Reload first."}), 409
     ext_id = str(data.get("external_id") or "").strip()
     if not ext_id:
         return jsonify({"error": "Missing external_id."}), 400
-    done = bool(data.get("done"))
+    # Remain compatible with previously installed clients that post only a boolean.
+    if "state" in data:
+        state = data["state"]
+        if state not in ("pending", "prepared", "done", "submitted"):
+            return jsonify(error="Unknown task state."), 400
+    elif isinstance(data.get("done"), bool):
+        state = "done" if data["done"] else "pending"
+    else:
+        return jsonify(error="Missing task state."), 400
     with get_db() as conn:
-        if done:
+        if state != "pending":
             conn.execute(
                 """
-                INSERT INTO task_completions (user_id, task_external_id, done_at)
-                VALUES (?, ?, ?)
-                ON CONFLICT(user_id, task_external_id) DO UPDATE SET done_at = excluded.done_at
+                INSERT INTO task_completions (user_id, task_external_id, done_at, state)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT(user_id, task_external_id) DO UPDATE SET
+                    done_at = excluded.done_at, state = excluded.state
                 """,
-                (user["id"], ext_id, now_iso()),
+                (user["id"], ext_id, now_iso(), state),
             )
         else:
             conn.execute(
                 "DELETE FROM task_completions WHERE user_id = ? AND task_external_id = ?",
                 (user["id"], ext_id),
             )
-    return jsonify({"status": "ok", "external_id": ext_id, "done": done})
+    return jsonify(status="ok", owner_id=user["id"], external_id=ext_id,
+                   state=state, done=state in ("done", "submitted"))
 
 
 def _check_and_send_class_reminders():

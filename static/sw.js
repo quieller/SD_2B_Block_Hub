@@ -1,10 +1,13 @@
-const CACHE_NAME = "sd2b-shell-v30";
+const CACHE_NAME = "sd2b-shell-v32";
 const OCR_CACHE = "sd2b-ocr-v1";
-const MODULE_CACHE = "sd2b-modules-v1";
 const SHELL_ASSETS = [
   "/",
   "/static/app.css",
   "/static/app.js",
+  "/static/calendar.js",
+  "/static/tracker.js",
+  "/static/library.js",
+  "/static/planner.js",
   "/static/lecture.js",
   "/static/manifest.json",
   "/static/logo.png",
@@ -24,7 +27,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((k) => k !== CACHE_NAME && k !== MODULE_CACHE && k !== OCR_CACHE)
+          .filter((k) => k.startsWith("sd2b-shell-") && k !== CACHE_NAME)
           .map((k) => caches.delete(k))
       )
     )
@@ -45,40 +48,17 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/modules/")) {
-    if (url.searchParams.has("online")) return;
-    event.respondWith(
-      caches.open(MODULE_CACHE).then((cache) =>
-        cache.match(event.request).then(
-          (cached) =>
-            cached ||
-            fetch(event.request).then((res) => {
-              if (res.ok) cache.put(event.request, res.clone());
-              return res;
-            })
-        )
-      )
-    );
-    return;
-  }
-
-  // Network-first for shell/navigation so updates appear promptly while staying offline-ready
+  // No authenticated responses in the shared shell. The app handles class
+  // downloads itself, with a per-account manifest and revision checks.
+  if (!SHELL_ASSETS.includes(url.pathname)) return;
   event.respondWith(
-    fetch(event.request)
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        }
-        return res;
-      })
-      .catch(() =>
-        caches.match(event.request).then((cached) => {
-          if (cached) return cached;
-          if (event.request.mode === "navigate") return caches.match("/");
-          return new Response("Offline", { status: 503, statusText: "Offline" });
-        })
-      )
+    fetch(event.request).then(response => {
+      if (response.status >= 500) throw new Error("Service unavailable");
+      return response;
+    }).catch(async () => {
+      const saved = await caches.match(url.pathname,{cacheName:CACHE_NAME});
+      return saved || new Response("Offline",{status:503});
+    })
   );
 });
 

@@ -5,7 +5,6 @@ const MEMBER_ID_KEY = "sd2b_member_id";
 const USER_KEY = "sd2b_user";
 const DISMISSED_MSGS_KEY = "sd2b_dismissed_msgs";
 const THEME_KEY = "sd2b_theme";
-const MODULE_CACHE = "sd2b-modules-v1";
 
 const TAB_TITLES = {
   home: "Updates",
@@ -66,85 +65,10 @@ let activeQuiz = null;
 let currentFilter = "all";
 let hideDoneTasks = false;
 let hideOverdueTasks = false;
-const DONE_TASKS_KEY_PREFIX = "sd2b_done_tasks_v1_";
-const CLASS_NOTIFIED_KEY = "sd2b_class_notified_v1";
-let completedTaskIds = new Set();
-
-function _doneTasksStorageKey() {
-  const user = getCachedUser();
-  return `${DONE_TASKS_KEY_PREFIX}${user && user.id ? user.id : "guest"}`;
-}
-
-function loadLocalDoneTasks() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(_doneTasksStorageKey()) || "[]");
-    completedTaskIds = new Set(Array.isArray(raw) ? raw : []);
-  } catch (_) {
-    completedTaskIds = new Set();
-  }
-}
-
-function saveLocalDoneTasks() {
-  try {
-    localStorage.setItem(_doneTasksStorageKey(), JSON.stringify([...completedTaskIds]));
-  } catch (_) {}
-}
-
-async function fetchCompletedTasks() {
-  loadLocalDoneTasks();
-  if (!navigator.onLine || !getCachedUser()) return;
-  try {
-    const res = await fetch("/api/tasks/completed");
-    if (!res.ok) return;
-    const data = await res.json();
-    const serverIds = Array.isArray(data.completed_ids) ? data.completed_ids : [];
-    completedTaskIds = new Set([...completedTaskIds, ...serverIds]);
-    saveLocalDoneTasks();
-    renderTasks();
-  } catch (_) {}
-}
-
-async function toggleTaskDone(extId) {
-  if (!extId) return;
-  const done = !completedTaskIds.has(extId);
-  if (done) completedTaskIds.add(extId);
-  else completedTaskIds.delete(extId);
-  saveLocalDoneTasks();
-  renderTasks();
-  renderSubjects();
-  if (navigator.onLine && getCachedUser()) {
-    try {
-      await fetch("/api/tasks/completed", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ external_id: extId, done }),
-      });
-    } catch (_) {}
-  }
-}
-
-function parseDueDate(dueStr) {
-  if (!dueStr) return null;
-  const s = String(dueStr).trim();
-  if (!s) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return new Date(s + "T23:59:59");
-  const direct = Date.parse(s.replace(/\s+at\s+/i, " "));
-  if (!Number.isNaN(direct)) return new Date(direct);
-  const now = new Date();
-  const m = s.match(/([A-Za-z]{3,9})\s+(\d{1,2})(?:,?\s*(\d{4}))?(?:\s*(?:at|@)?\s*(\d{1,2}):(\d{2})\s*(AM|PM)?)?/i);
-  if (m) {
-    const year = m[3] ? Number(m[3]) : now.getFullYear();
-    const hourRaw = m[4] ? Number(m[4]) : 23;
-    const min = m[5] ? Number(m[5]) : 59;
-    const ampm = (m[6] || "").toUpperCase();
-    let hour = hourRaw;
-    if (ampm === "PM" && hour < 12) hour += 12;
-    if (ampm === "AM" && hour === 12) hour = 0;
-    const parsed = new Date(`${m[1]} ${m[2]}, ${year} ${String(hour).padStart(2, "0")}:${String(min).padStart(2, "0")}:00`);
-    if (!Number.isNaN(parsed.getTime())) return parsed;
-  }
-  return null;
-}
+const CLASS_NOTIFIED_KEY = accountKey("sd2b_class_notified_v1");
+const tracker = createTracker();
+const {taskChanges, completedTaskIds, setTaskState, taskLabel, flushTasks} = tracker;
+const parseDueDate = campus.parse;
 
 function getDueBadge(t) {
   const kind = String(t.kind || "task").toLowerCase();
@@ -157,7 +81,7 @@ function getDueBadge(t) {
   if (diffMs < 0) return { label: "Overdue", cls: "pill-due-overdue", isOverdue: true };
   if (diffMins < 60) return { label: `Due in ${Math.max(1, diffMins)}m`, cls: "pill-due-urgent", isOverdue: false };
   if (diffHours < 24) return { label: `Due in ${Math.ceil(diffHours)}h`, cls: "pill-due-urgent", isOverdue: false };
-  if (diffHours <= 48) return { label: "Due Tomorrow", cls: "pill-due-soon", isOverdue: false };
+  if (campus.key(due) === campus.key()+1) return { label: "Due tomorrow", cls: "pill-due-soon", isOverdue: false };
   return null;
 }
 
@@ -169,37 +93,40 @@ function _parseTimeToMinutes(str) {
   return h * 60 + Number(m[2]);
 }
 
-function renderToday() {
-  const day = DAY_NAMES[new Date().getDay()];
-  const classes = (cache.schedule || []).filter(s => s.day_of_week.toUpperCase().startsWith(day))
-    .sort((a, b) => _parseTimeToMinutes(a.start_time) - _parseTimeToMinutes(b.start_time));
-  const deadlines = (cache.tasks || [])
-    .filter(t => t.kind !== "announcement" && !completedTaskIds.has(t.external_id))
+function renderToday(laterClasses = []) {
+  const clock = document.getElementById("home-date");
+  clock.textContent = campus.date(campus.key(),{weekday:"long", month:"long", day:"numeric"})+" · PHT";
+  const other = (cache.tasks || []).filter(t => t.kind !== "announcement" &&
+    !isHiddenCourse(t.course_code) && !completedTaskIds.has(t.external_id));
+  const deadlines = other
     .map(t => ({ ...t, due: parseDueDate(t.due_at) }))
     .filter(t => t.due && t.due.getTime() >= Date.now())
     .sort((a, b) => a.due - b.due).slice(0, 3);
-  const rows = classes.map(s => `<li><b>${escapeHtml(s.course_code)}</b> · ${escapeHtml(s.start_time)}–${escapeHtml(s.end_time)}<span class="class-room"> · ${escapeHtml(s.room || "TBA")}</span></li>`);
+  const rows = laterClasses.map(s => `<li><button type="button" data-open-subject="${escapeHtml(getSubjectCode(s.course_code))}"><b>${escapeHtml(s.course_code)}</b> ${escapeHtml(s.start_time)}–${escapeHtml(s.end_time)}<span class="class-room">${escapeHtml(s.room || "TBA")}</span></button></li>`);
   const tasks = deadlines.map(t => {
-    const date = t.due.toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    return `<li><b>${escapeHtml(date)}</b> · ${copyHtml(t.title)}</li>`;
+    const date = campus.format(t.due, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    return `<li><button type="button" data-task-link="${escapeHtml(t.external_id)}"><b>${escapeHtml(date)}</b> ${copyHtml(t.title)}</button></li>`;
   });
+  const overdue = other.filter(t=>getDueBadge(t)?.isOverdue).length;
+  const undated = other.filter(t=>!parseDueDate(t.due_at)).length;
+  const reminders = [overdue && overdue+" overdue",undated && undated+" without a due date"].filter(Boolean);
+  const summary = reminders.length ? '<button type="button" class="work-link" data-work-list>'+reminders.join(" · ")+'</button>' : "";
   document.getElementById("today-strip").innerHTML = `
-    <div><strong>Today’s classes</strong><ul>${rows.join("") || "<li>No classes scheduled today.</li>"}</ul></div>
-    <div><strong>Next deadlines</strong><ul>${tasks.join("") || "<li>No upcoming deadlines.</li>"}</ul></div>`;
+    ${rows.length ? '<div><strong>Later today</strong><ul>'+rows.join("")+'</ul></div>' : ""}
+    <div><strong>Next deadlines</strong><ul>${tasks.join("") || "<li>No upcoming deadlines.</li>"}</ul>${summary}</div>`;
 }
 
 function renderNextClassBanner() {
-  renderToday();
   const banner = document.getElementById("next-class-banner");
   if (!banner) return;
   const list = (cache.schedule || []).filter((s) => !isHiddenCourse(s.course_code));
   if (!list.length) {
+    renderToday();
     banner.classList.add("hidden");
     return;
   }
-  const now = new Date();
-  const todayKey = DAY_NAMES[now.getDay()];
-  const nowMins = now.getHours() * 60 + now.getMinutes();
+  const todayKey = DAY_NAMES[campus.weekday(campus.key())];
+  const nowMins = campus.minute();
   const todays = list
     .filter((s) => String(s.day_of_week || "").trim().toUpperCase().startsWith(todayKey))
     .map((s) => ({
@@ -213,33 +140,26 @@ function renderNextClassBanner() {
   const next = todays.find((s) => s.startMins > nowMins);
 
   banner.classList.remove("hidden");
-  if (current) {
-    const roomLabel = current.room === "OL" ? "Online" : current.room || "Room TBA";
-    banner.classList.add("is-live");
-    banner.innerHTML = `<span class="next-class-dot" aria-hidden="true"></span>
-      <div class="next-class-text">
-        <strong>Now: ${escapeHtml(current.course_code)}</strong>
-        <span class="meta" style="margin:0;">${escapeHtml(current.start_time)}–${escapeHtml(current.end_time)}<span class="class-room"> · ${escapeHtml(roomLabel)}</span>${current.professor_name ? ` · ${escapeHtml(current.professor_name)}` : ""}</span>
-      </div>
-      <span class="pill pill-online">In Progress</span>`;
-    return;
-  }
-
-  banner.classList.remove("is-live");
-  if (next) {
-    const diff = next.startMins - nowMins;
-    const roomLabel = next.room === "OL" ? "Online" : next.room || "Room TBA";
-    const countdown = diff < 60 ? `in ${diff}m` : `in ${Math.floor(diff / 60)}h ${diff % 60}m`;
-    banner.innerHTML = `<span class="next-class-icon" aria-hidden="true"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18"/></svg></span>
-      <div class="next-class-text">
-        <strong>Next: ${escapeHtml(next.course_code)} · ${escapeHtml(next.start_time)}<span class="class-room"> · ${escapeHtml(roomLabel)}</span></strong>
-        <span class="meta" style="margin:0;">Starts ${escapeHtml(countdown)}${next.professor_name ? ` · ${escapeHtml(next.professor_name)}` : ""}</span>
-      </div>
-      ${diff <= 15 ? `<span class="pill pill-due-urgent">Soon</span>` : ""}`;
-
+  banner.classList.toggle("is-live",Boolean(current));
+  const lesson=current||next;
+  renderToday(todays.filter(s=>s!==lesson && s.startMins>nowMins));
+  if (lesson) {
+    const diff = lesson.startMins-nowMins;
+    const room = lesson.room==="OL" ? "Online" : lesson.room || "Room TBA";
+    const countdown = diff < 60 ? diff+" min" : Math.floor(diff/60)+"h "+(diff%60)+"m";
+    const subject = getSubjectCode(lesson.course_code);
+    const title = lesson.course_name || getSubjectName((cache.tasks||[]).find(t=>getSubjectCode(t.course_code)===subject)?.course_code) || (lesson.room==="OL"?"Online class":"Class in "+(lesson.room || "person"));
+    banner.innerHTML=`<button type="button" class="lesson" data-open-subject="${escapeHtml(subject)}">
+      <span class="lesson-head"><b>${current?"In class":"Up next"} · ${escapeHtml(subject)}</b>
+      <span>${current?"Ends in "+(lesson.endMins-nowMins)+" min":"In "+countdown}</span></span>
+      <strong>${copyHtml(title || lesson.course_code)}</strong>
+      <span class="lesson-meta">${escapeHtml([lesson.start_time+" – "+lesson.end_time,room,lesson.professor_name].filter(Boolean).join(" · "))}</span>
+    </button>`;
+    if (current) return;
+    const roomLabel=room;
     // In-app alert when a class is 15 minutes or less away (deduplicated per day)
     if (diff >= 1 && diff <= 15) {
-      const dateStr = now.toISOString().slice(0, 10);
+      const dateStr = campus.token(campus.key());
       const notifyKey = `${dateStr}|${next.course_code}|${next.start_time}`;
       let seen = {};
       try {
@@ -257,11 +177,7 @@ function renderNextClassBanner() {
     return;
   }
 
-  banner.innerHTML = `<span class="next-class-icon" aria-hidden="true"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM8 12l3 3 5-6"/></svg></span>
-    <div class="next-class-text">
-      <strong>No more classes today</strong>
-      <span class="meta" style="margin:0;">You're all clear for the rest of ${escapeHtml(DAY_LABELS[todayKey] || "today")}.</span>
-    </div>`;
+  banner.innerHTML = '<div class="day-finished">'+(todays.length?'No more classes today':'No classes today')+'</div>';
 }
 let selectedSubjectCode = null;
 let subjectSubTab = "all";
@@ -269,32 +185,9 @@ let isSyncing = false;
 let syncFailed = false;
 let toastTimer = null;
 let toastHideTimer = null;
-let cachedModuleUrls = new Set();
-const excludedFiles = new Set(readJson("sd2b_online_only", []));
-
-async function toggleModule(url) {
-  try {
-    const store = await caches.open(MODULE_CACHE);
-    if (cachedModuleUrls.has(url)) {
-      excludedFiles.add(url);
-      await store.delete(url);
-    } else {
-      const response = await fetch(url + "?online=1", {cache: "no-store"});
-      if (!response.ok) throw new Error();
-      await store.put(url, response);
-      excludedFiles.delete(url);
-    }
-    localStorage.setItem("sd2b_online_only", JSON.stringify([...excludedFiles]));
-    await refreshCachedModuleSet();
-    renderModules();
-    renderSubjects();
-  } catch (_) {
-    toast("Could not change offline storage. Check connectivity and free space.", true);
-  }
-}
-
+const cachedModuleUrls = library.saved;
 function moduleLink(url) {
-  return escapeHtml(excludedFiles.has(url) ? url + "?online=1" : url);
+  return escapeHtml(url);
 }
 let isAdmin = false;
 async function loadManagement() {
@@ -342,7 +235,7 @@ let quizFolderCourse = null;
 let quizFolderModule = null;
 let arenaPickerCourse = "ALL";
 let arenaPickerQuery = "";
-let inboxMessages = [];
+let inboxMessages = readJson(accountKey("hub_inbox"), []);
 let currentTab = "home";
 let onlineUsers = [];
 let presenceTimer = null;
@@ -500,7 +393,7 @@ function formatShortTime(iso) {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return campus.format(d, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 function toast(msg, isError = false) {
@@ -523,8 +416,8 @@ function toast(msg, isError = false) {
 
 function saveLocal() {
   try {
-    localStorage.setItem(accountKey(STATE_KEY), JSON.stringify(cache));
     localStorage.setItem(accountKey(OUTBOX_KEY), JSON.stringify(outbox));
+    localStorage.setItem(accountKey(STATE_KEY), JSON.stringify(cache));
     return true;
   } catch (err) {
     toast("Could not save offline. Check your device storage.", true);
@@ -544,7 +437,8 @@ function setSyncingUI(active) {
 function updateStatus() {
   const el = document.getElementById("status-badge");
   const textEl = document.getElementById("status-text");
-  const pending = (outbox.attempts || []).length + (outbox.quizzes || []).length + outbox.notes.length;
+  planner.storage();
+  const pending = taskChanges.size + (outbox.attempts || []).length + (outbox.quizzes || []).length + outbox.notes.length;
 
   let label = "Online";
   let stateClass = "online";
@@ -566,7 +460,7 @@ function updateStatus() {
   const syncedEl = document.getElementById("last-synced");
   if (syncedEl) {
     const formatted = formatShortTime(cache.synced_at);
-    syncedEl.textContent = formatted ? `Last synced ${formatted}` : "Ready offline";
+    syncedEl.textContent = formatted ? `Last synced ${formatted}` : "Waiting for first sync";
   }
 
   const banner = document.getElementById("offline-sync-banner");
@@ -590,10 +484,8 @@ function updateStatus() {
 function renderProfileStats() {
   const grid = document.getElementById("profile-stats-grid");
   if (!grid) return;
-  const mine = (cache.attempts || []).filter(
-    (a) => ownerId && a.user_id === ownerId
-  );
-  const completed = mine.length;
+  const mine = personalProgress();
+  const completed = mine.reduce((n,row)=>n+row.runs,0);
   const totalScore = mine.reduce((s, a) => s + (Number(a.score) || 0), 0);
   const totalQs = mine.reduce((s, a) => s + (Number(a.total) || 0), 0);
   const avgPct = totalQs > 0 ? Math.round((totalScore / totalQs) * 100) : 0;
@@ -617,7 +509,7 @@ function renderProfileStats() {
       strongest = `${code} (${pct}%)`;
     }
   }
-  const { streak } = computeDailyStreak(mine);
+  const { streak } = computeDailyStreak((cache.attempts || []).filter(a => a.user_id === ownerId));
 
   grid.innerHTML = [
     ["Quizzes Done", completed],
@@ -727,41 +619,6 @@ async function enablePush() {
   }
 }
 
-async function refreshCachedModuleSet() {
-  if (!("caches" in window)) return;
-  try {
-    const modCache = await caches.open(MODULE_CACHE);
-    const reqs = await modCache.keys();
-    cachedModuleUrls = new Set(reqs.map((r) => new URL(r.url).pathname));
-  } catch (_) {}
-}
-
-async function autoCacheModules() {
-  if (!navigator.onLine || !("caches" in window)) return;
-  try {
-    const modCache = await caches.open(MODULE_CACHE);
-    let updated = false;
-    for (const m of cache.modules || []) {
-      const url = `/modules/${encodeURIComponent(m.file_name)}`;
-      if (excludedFiles.has(url)) continue;
-      const existing = await modCache.match(url);
-      if (!existing) {
-        try {
-          const res = await fetch(url + "?online=1");
-          if (res.ok && !excludedFiles.has(url)) {
-            await modCache.put(url, res);
-            cachedModuleUrls.add(url);
-            updated = true;
-          }
-        } catch (_) {}
-      } else {
-        cachedModuleUrls.add(url);
-      }
-    }
-    if (updated) renderModules();
-  } catch (_) {}
-}
-
 async function syncNow(manual = false) {
   if (!ownerId || ownerId !== getCachedUser()?.id || isSyncing) return;
   if (!navigator.onLine) {
@@ -776,11 +633,10 @@ async function syncNow(manual = false) {
   updateStatus();
 
   try {
+    await flushTasks();
     if ((outbox.attempts || []).length || (outbox.quizzes || []).length || outbox.notes.length) {
       const batchAttempts = [...(outbox.attempts || [])];
       const batchQuizzes = [...(outbox.quizzes || [])];
-      const sentAttemptIds = new Set(batchAttempts.map((a) => a.client_attempt_id));
-      const sentQuizIds = new Set(batchQuizzes.map((q) => q.id));
 
       const pushRes = await fetch("/api/sync/push", {
         method: "POST",
@@ -790,8 +646,8 @@ async function syncNow(manual = false) {
 
       if (pushRes.ok) {
         const pushData = await pushRes.json().catch(() => ({}));
-        const ackedAttempts = new Set(pushData.accepted_attempt_ids || [...sentAttemptIds]);
-        const ackedQuizzes = new Set(pushData.accepted_quiz_ids || [...sentQuizIds]);
+        const ackedAttempts = new Set(pushData.accepted_attempt_ids || []);
+        const ackedQuizzes = new Set(pushData.accepted_quiz_ids || []);
         const ackedNotes = new Set(pushData.accepted_note_ids || []);
         outbox = {
           notes: outbox.notes.filter(note => !ackedNotes.has(note.id)),
@@ -802,11 +658,17 @@ async function syncNow(manual = false) {
       }
     }
 
+    const trackerVersion = tracker.revision;
     const pullRes = await fetch("/api/sync");
     if (pullRes.status === 401) return checkNameGate();
     syncFailed = !pullRes.ok;
     if (pullRes.ok) {
       const serverData = await pullRes.json();
+      if (serverData.owner_id !== ownerId || getCachedUser()?.id !== ownerId) {
+        syncFailed=true;
+        return checkNameGate();
+      }
+      tracker.mergeTaskStates(serverData.task_states, trackerVersion);
       const serverQuizIds = new Set((serverData.quizzes || []).map((q) => q.id));
       const pendingQuizzes = (outbox.quizzes || []).filter((q) => !serverQuizIds.has(q.id));
       const serverAttemptIds = new Set((serverData.attempts || []).map((a) => a.client_attempt_id));
@@ -817,11 +679,14 @@ async function syncNow(manual = false) {
         quizzes: [...pendingQuizzes, ...(serverData.quizzes || [])],
         attempts: [...pendingAttempts, ...(serverData.attempts || [])],
       };
-      saveLocal();
-      await refreshCachedModuleSet();
+      const cached = saveLocal();
+      await library.refresh();
       renderAll();
-      autoCacheModules();
-      if (manual) toast("Synced with SD - 2B hub.");
+      library.saveAll();
+      if (manual && cached) {
+        const pending = taskChanges.size + outbox.attempts.length + outbox.notes.length + outbox.quizzes.length;
+        toast(pending ? "Updates loaded. " + pending + " changes still waiting to sync." : "Synced with SD - 2B hub.", pending > 0);
+      }
     } else if (manual) {
       toast("Sync failed. Server returned an error.", true);
     }
@@ -842,6 +707,7 @@ function scrollBehavior() {
 
 function showTab(tab) {
   currentTab = tab;
+  planner.navigate(tab);
   if (tab === "quizzes") refreshArenaActivity();
   ["home", "subjects", "schedule", "modules", "quizzes", "quiz-create", "profile"].forEach((t) => {
     const panel = document.getElementById(`tab-${t}`);
@@ -889,6 +755,7 @@ function getSubjectCode(raw) {
   const base = stripped.replace(/\s*\(.+\)\s*$/, "").trim();
   const m = base.match(/^([A-Za-z]{2,})[-\s]*(\d+[A-Za-z0-9]*)/);
   const code = m ? `${m[1].toUpperCase()} ${m[2].toUpperCase()}` : (base.toUpperCase() || "General");
+  if (/^(JAVA|OOP)$/i.test(code)) return "IT 2207";
   if (/^(HCI|PC 2211|IT 2210)\b/i.test(code)) return "IT 2210";
   if (/^(INTEG|IT 2211)\b/i.test(code) || /\bINTEG\b/i.test(stripped)) return "IT 2211";
   return code;
@@ -920,7 +787,8 @@ function renderTaskCard(t, idx, compactSubject = false) {
   const dueBadge = !isDone ? getDueBadge(t) : null;
   const code = getSubjectCode(t.course_code);
   const metaBits = compactSubject ? [] : [code];
-  if (t.due_at) metaBits.push(`Due ${t.due_at}`);
+  const due = parseDueDate(t.due_at);
+  if (t.due_at) metaBits.push("Due " + (due ? campus.format(due,{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})+" PHT" : t.due_at));
   else if (t.posted_at) metaBits.push(t.posted_at);
 
   const href = safeHref(t.source_url);
@@ -928,17 +796,9 @@ function renderTaskCard(t, idx, compactSubject = false) {
   const cleaned = uiText(cleanTaskBody(t.body));
   const isLong = cleaned.length > 155 || cleaned.split("\n").length > 3;
 
-  return `<article class="card card-animate task-card ${isDone ? "is-done" : ""}" style="--i:${idx}">
+  return `<article data-post-id="${escapeHtml(t.external_id)}" class="card card-animate task-card ${isDone ? "is-done" : ""}" style="--i:${idx}">
     <div class="card-top">
       <div class="card-actions-inline">
-        ${
-          !isAnn
-            ? `<label class="task-done-toggle" title="${isDone ? "Mark as not done" : "Mark as done"}">
-                 <input type="checkbox" class="task-done-checkbox" data-toggle-done="${escapeHtml(t.external_id)}" ${isDone ? "checked" : ""} />
-                 <span class="task-done-label">${isDone ? "Done" : "Mark done"}</span>
-               </label>`
-            : ""
-        }
         <span class="pill ${isAnn ? "pill-ann" : "pill-task"}">${isAnn ? "Announcement" : "Task"}</span>
         ${dueBadge ? `<span class="pill ${dueBadge.cls}">${escapeHtml(dueBadge.label)}</span>` : ""}
         ${!compactSubject ? `<button type="button" class="subject-link-pill" data-open-subject="${escapeHtml(code)}">${escapeHtml(code)}</button>` : ""}
@@ -957,6 +817,12 @@ function renderTaskCard(t, idx, compactSubject = false) {
            ${isLong ? `<button type="button" class="read-more-btn" aria-expanded="false">Read more</button>` : ""}`
         : ""
     }
+    ${isAnn ? "" : `<div class="tracker-row">
+      <span>Personal status<small>Doesn’t submit to iLearnU</small></span>
+      <select class="task-state" data-task-state="${escapeHtml(t.external_id)}" aria-label="Personal status for ${escapeHtml(t.title)}">
+        ${tracker.options(t.external_id)}
+      </select>
+    </div>`}
   </article>`;
 }
 
@@ -979,8 +845,7 @@ function renderTasks() {
       const badge = getDueBadge(t);
       if (badge && badge.isOverdue) return false;
     }
-    const dedupeKey = JSON.stringify([kind, String(t.course_code || "").trim().toLowerCase(),
-      String(t.title || "").trim().toLowerCase(), t.source_url || ""]);
+    const dedupeKey = JSON.stringify([kind, t.external_id || t.source_url || [t.title,t.course_code,t.posted_at]]);
     if (seenKeys.has(dedupeKey)) return false;
     seenKeys.add(dedupeKey);
     return true;
@@ -1122,14 +987,14 @@ function renderSubjects() {
   const modulesHtml = subj.modules.length
     ? `<div class="grid-modules">${subj.modules
         .map((m, idx) => {
-          const href = `/modules/${encodeURIComponent(m.file_name)}`;
+          const href = library.path(m);
           const isCached = cachedModuleUrls.has(href);
           return `<article class="card card-animate" style="--i:${idx}">
             <div class="card-top">
               <span class="pill ${isCached ? "pill-ann" : "pill-task"}">${isCached ? "Offline Ready" : "Online"}</span>
             </div>
             <h3>${copyHtml(m.title)}</h3>
-            <a class="link-btn" href="${moduleLink(href)}" download>Download / Open</a>
+            <a class="link-btn" href="${moduleLink(href)}" data-module="${moduleLink(href)}" download>Download / Open</a>
           </article>`;
         })
         .join("")}</div>`
@@ -1140,13 +1005,16 @@ function renderSubjects() {
       <button type="button" id="back-to-subjects-btn" class="secondary back-btn">← All Subjects</button>
       <h2 class="subject-hero-title">${escapeHtml(subj.code)}${subj.name ? ` — ${escapeHtml(subj.name)}` : ""}</h2>
       <div class="meta" style="margin:0;">${escapeHtml(
-        [subj.professor, `${subj.tasks.length} updates`, `${subj.quizzes.length} quizzes`, `${subj.modules.length} files`]
+        [subj.professor, `${subj.tasks.length} update${subj.tasks.length===1?"":"s"}`,
+         `${subj.quizzes.length} quiz${subj.quizzes.length===1?"":"zes"}`,
+         `${subj.modules.length} file${subj.modules.length===1?"":"s"}`]
           .filter(Boolean)
           .join(" · ")
       )}</div>
+      ${planner.subject(subj)}
       <div class="chips" style="margin-top:12px;">
         <button type="button" class="chip ${subjectSubTab === "all" ? "active" : ""}" data-subj-tab="all">All</button>
-        <button type="button" class="chip ${subjectSubTab === "updates" ? "active" : ""}" data-subj-tab="updates">Tasks & Ann (${subj.tasks.length})</button>
+        <button type="button" class="chip ${subjectSubTab === "updates" ? "active" : ""}" data-subj-tab="updates">Updates (${subj.tasks.length})</button>
         <button type="button" class="chip ${subjectSubTab === "quizzes" ? "active" : ""}" data-subj-tab="quizzes">Quizzes (${subj.quizzes.length})</button>
         <button type="button" class="chip ${subjectSubTab === "modules" ? "active" : ""}" data-subj-tab="modules">Modules (${subj.modules.length})</button>
       </div>
@@ -1157,64 +1025,27 @@ function renderSubjects() {
   `;
 }
 
-function renderSchedule() {
-  const list = (cache.schedule || []).filter((s) => !isHiddenCourse(s.course_code));
-  const el = document.getElementById("schedule-list");
-  if (!list.length) {
-    el.innerHTML = `<div class="empty-state">No schedule synced yet.</div>`;
-    return;
-  }
-
-  const today = DAY_NAMES[new Date().getDay()];
-  const groups = new Map();
-  for (const s of list) {
-    const key = String(s.day_of_week || "TBA").trim().toUpperCase();
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(s);
-  }
-
-  el.innerHTML = [...groups.entries()]
-    .map(([dayKey, items], idx) => {
-      const isToday = dayKey.startsWith(today);
-      const dayTitle = DAY_LABELS[dayKey] || dayKey;
-      const rows = items
-        .map((s) => {
-          const timeStr =
-            s.start_time && s.end_time
-              ? `${s.start_time}–${s.end_time}`
-              : s.start_time || s.end_time || "Time TBA";
-          const roomLabel = s.room === "OL" ? "Online" : s.room || "Room TBA";
-          const details = [timeStr, roomLabel];
-          if (s.professor_name) details.push(s.professor_name);
-          return `<div class="sched-row">
-            <div class="sched-main">
-              <h3>${escapeHtml(s.course_code)}${s.course_name ? `<span class="course-sub">${escapeHtml(s.course_name)}</span>` : ""}</h3>
-              <div class="meta">${escapeHtml(details.join(" · "))}</div>
-            </div>
-            <span class="pill ${s.room === "OL" ? "pill-ann" : "pill-task"}">${escapeHtml(s.room || "TBA")}</span>
-          </div>`;
-        })
-        .join("");
-      return `<section class="day-group ${isToday ? "is-today" : ""}" style="--i:${idx}">
-        <div class="day-header">
-          <span>${escapeHtml(dayTitle)}</span>
-          ${isToday ? `<span class="pill pill-today">Today</span>` : `<span class="count-label">${items.length}</span>`}
-        </div>
-        ${rows}
-      </section>`;
-    })
-    .join("");
-}
+function renderSchedule() { agenda.render(); }
 
 function renderModules() {
+  planner.storage();
   const pending = outbox.notes.map(n => ({ ...n, course_code: n.course, pending: true }));
-  const modules = [...pending, ...(cache.modules || [])].filter((m) => !isHiddenCourse(m.course_code));
+  const files = [...pending,...cache.modules].filter(m=>!isHiddenCourse(m.course_code))
+    .map(m=>({...m, course_code:m.course_code?getSubjectCode(m.course_code):"General"}));
+  const picker=document.getElementById("module-course");
+  const selected=picker.value;
+  const codes=[...new Set(files.map(m=>m.course_code))].sort();
+  picker.innerHTML='<option value="">All subjects</option>'+codes.map(code=>'<option>'+escapeHtml(code)+'</option>').join("");
+  if (codes.includes(selected)) picker.value=selected;
+  const termFilter=document.getElementById("module-term").value;
+  const modules=files.filter(m=>(!picker.value||m.course_code===picker.value)&&
+    (!termFilter||(m.term||"Unassigned")===termFilter));
   const countEl = document.getElementById("modules-count");
   if (countEl) countEl.textContent = `${modules.length} file${modules.length === 1 ? "" : "s"}`;
 
   const el = document.getElementById("modules-list");
   if (!modules.length) {
-    el.innerHTML = `<div class="empty-state">No modules available yet.</div>`;
+    el.innerHTML = `<div class="empty-state">${files.length?"No files match these filters.":"No modules available yet."}</div>`;
     return;
   }
 
@@ -1230,7 +1061,7 @@ function renderModules() {
         <h3>${copyHtml(m.title)}</h3>
         <details><summary>Read notes</summary><div class="body-text">${escapeHtml(m.text)}</div></details>
       </article>`;
-      const href = `/modules/${encodeURIComponent(m.file_name)}`;
+      const href = library.path(m);
       const isCached = cachedModuleUrls.has(href);
       const metaBits = [m.course_code || "SD-2B"];
       if (m.note_author) metaBits.push("Notes by @" + m.note_author);
@@ -1246,11 +1077,11 @@ function renderModules() {
         ${isAdmin ? `<select aria-label="Term for ${copyHtml(m.title)}" data-term="${escapeHtml(m.id)}">
           ${terms.map(t => `<option value="${t}" ${term === t ? "selected" : ""}>${t || "Unassigned"}</option>`).join("")}
         </select>` : ""}
-        ${m.note_author ? `<details class="module-note" data-note-url="${escapeHtml(moduleLink(href))}"><summary>Read notes</summary><div class="body-text"></div></details>` : ""}
-        <button type="button" class="secondary" aria-pressed="${isCached}" data-cache-file="${escapeHtml(href)}">
+        ${m.note_author ? `<details class="module-note" data-note-url="${moduleLink(href)}"><summary>Read notes</summary><div class="body-text"></div></details>` : ""}
+        <button type="button" class="secondary" aria-pressed="${isCached}" data-cache-file="${escapeHtml(href)}" ${library.busy || (!isCached && !navigator.onLine) ? "disabled" : ""}>
           ${isCached ? "Remove offline copy" : "Save offline"}
         </button>
-        <a class="link-btn" href="${moduleLink(href)}" download>Download / Open</a>
+        <a class="link-btn" href="${moduleLink(href)}" data-module="${moduleLink(href)}" download>Download / Open</a>
       </article>`;
       }).join("")}</div></section>`;
   }).join("")).join("");
@@ -1263,7 +1094,7 @@ function parseQuizModule(title) {
 }
 
 const MISSED_QS_KEY = accountKey("sd2b_missed_qs_v1");
-const FLASHCARD_CACHE_KEY = "sd2b_flashcards_v1";
+const FLASHCARD_CACHE_KEY = accountKey("sd2b_flashcards_v2");
 let quizSearchQuery = "";
 let quizCourseFilter = "";
 let flashcardState = null;
@@ -1335,8 +1166,7 @@ function startRetryMissedQuiz(quizId, customQuestions = null) {
 async function openFlashcards(quizId) {
   const base = (cache.quizzes || []).find((q) => q.id === quizId);
   if (!base) return;
-  const cacheMap = _loadJsonMap(FLASHCARD_CACHE_KEY);
-  let cards = Array.isArray(cacheMap[quizId]) ? cacheMap[quizId] : null;
+  let cards = planner.savedCards(base);
   if (navigator.onLine) {
     try {
       const res = await fetch(`/api/quizzes/${encodeURIComponent(quizId)}/flashcards`);
@@ -1344,8 +1174,9 @@ async function openFlashcards(quizId) {
         const data = await res.json();
         if (Array.isArray(data.cards) && data.cards.length) {
           cards = data.cards;
-          cacheMap[quizId] = cards;
-          _saveJsonMap(FLASHCARD_CACHE_KEY, cacheMap);
+          planner.keepDeck(base,cards);
+          renderQuizzes();
+          renderSubjects();
         }
       }
     } catch (_) {}
@@ -1411,13 +1242,7 @@ function renderFlashcard() {
 function renderQuizStageCard(q, idx, showCourse = true) {
   const count = (q.questions || []).length;
   const author = q.source === "bot" ? "2Byte Quiz Bank" : q.created_by || "Classmate";
-  const myBest = (cache.attempts || [])
-    .filter(
-      (a) =>
-        a.quiz_id === q.id &&
-        a.user_id === ownerId
-    )
-    .reduce((best, a) => Math.max(best, Number(a.score) || 0), -1);
+  const myBest = planner.best(q.id);
   const badgeBest = myBest >= 0 ? `<span class="best-pill">BEST ${myBest}/${count}</span>` : "";
   const { shortTitle } = parseQuizModule(q.title);
   return `<article class="card card-animate stage-card" style="--i:${idx}">
@@ -1425,6 +1250,7 @@ function renderQuizStageCard(q, idx, showCourse = true) {
       <span class="pill ${q.source === "bot" ? "pill-ann" : "pill-task"}">${copyHtml(author)}</span>
       <div class="card-actions-inline">
         ${badgeBest}
+        ${planner.hasDeck(q.id)?'<span class="pill pill-task">Saved offline</span>':""}
         <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
         ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="quiz" data-id="${escapeHtml(q.id)}">Delete</button>` : ""}
       </div>
@@ -1432,7 +1258,7 @@ function renderQuizStageCard(q, idx, showCourse = true) {
     <h3>${copyHtml(showCourse ? q.title : shortTitle)}</h3>
     ${showCourse ? `<div class="meta">${escapeHtml(q.course_code || "SD-2B")}</div>` : ""}
     <div class="stage-actions">
-      <button type="button" class="game-btn game-btn-maroon start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l12-8Z"/></svg> Play Solo</button>
+      <button type="button" class="game-btn game-btn-maroon start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l12-8Z"/></svg> ${navigator.onLine?"Play Solo":planner.hasDeck(q.id)?"Practice offline":"Online only"}</button>
       <button type="button" class="game-btn game-btn-mint host-stage-btn" data-host-quiz-id="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12h.01M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg> Host Now</button>
       <button type="button" class="secondary flashcard-open-btn" data-flashcards-id="${escapeHtml(q.id)}" title="Quick-flip Flashcard Mode">Cards</button>
     </div>
@@ -1569,6 +1395,7 @@ function closeArenaQuizPicker() {
 }
 
 function renderQuizzes() {
+  planner.study();
   const quizzes = getAvailableQuizzes();
   const qCountEl = document.getElementById("quizzes-count");
   const breadcrumbEl = document.getElementById("quiz-breadcrumb");
@@ -1751,7 +1578,7 @@ function renderQuizzes() {
         .map((a) => {
           const qTitle = a.quiz_title || (cache.quizzes.find((q) => q.id === a.quiz_id) || {}).title || "Quiz";
           const when = formatShortTime(a.submitted_at);
-          const missedCount = getMissedQuestions(a.quiz_id).length;
+          const missedCount = a.user_id === ownerId ? getMissedQuestions(a.quiz_id).length : 0;
           return `<div class="score-row">
             <div>
               <strong>${playerLabel(a)}</strong>
@@ -1778,14 +1605,16 @@ function updateArcadeHud() {
   if (!lvlEl || !txtEl || !barEl) return;
 
   const mine = (cache.attempts || []).filter((a) => ownerId && a.user_id === ownerId);
-  const totalCorrect = mine.reduce((acc, a) => acc + (Number(a.score) || 0), 0);
-  const xp = totalCorrect * 100 + mine.length * 20;
+  const progress = personalProgress();
+  const runs = progress.reduce((n,row)=>n+row.runs,0);
+  const totalCorrect = progress.reduce((acc, a) => acc + (Number(a.score) || 0), 0);
+  const xp = totalCorrect * 100 + runs * 20;
   const level = Math.max(1, Math.floor(xp / 500) + 1);
   const intoLevel = xp % 500;
   const pct = Math.min(100, Math.round((intoLevel / 500) * 100));
 
   lvlEl.textContent = `LVL ${level}`;
-  txtEl.textContent = `${xp} XP · ${500 - intoLevel} XP to Level ${level + 1} · ${mine.length} run${mine.length === 1 ? "" : "s"}`;
+  txtEl.textContent = `${xp} XP · ${500 - intoLevel} XP to Level ${level + 1} · ${runs} run${runs === 1 ? "" : "s"}`;
   barEl.style.width = `${pct}%`;
 
   const { streak, todayDone, frozen } = computeDailyStreak(mine);
@@ -2322,10 +2151,10 @@ async function triggerInstall() {
 
 function renderAll() {
   renderTasks();
+  renderQuizzes();
   renderSubjects();
   renderSchedule();
   renderModules();
-  renderQuizzes();
 
   const name = localStorage.getItem(NAME_KEY) || "";
   let username = "";
@@ -2371,7 +2200,7 @@ function getCurrentActivity() {
     return `In Live Battle${code}`;
   }
   if (activeQuiz && soloState) {
-    if (soloState.practice) return "Practicing a private draft";
+    if (soloState.practice) return "Private practice";
     const title = String(activeQuiz.title || "Quiz").slice(0, 44);
     return `Taking quiz: ${title}`;
   }
@@ -2485,14 +2314,15 @@ function renderAdminMessagesBar() {
   if (!bar) return;
   const dismissed = new Set(getDismissedMsgIds());
   const visible = (inboxMessages || []).filter((m) => !dismissed.has(m.id));
-  if (!visible.length) {
+  const inbox = planner.messages(visible);
+  if (inbox === null) return;
+  if (!inbox) {
     bar.classList.add("hidden");
     bar.innerHTML = "";
     return;
   }
   bar.classList.remove("hidden");
   bar.innerHTML = visible
-    .slice(0, 3)
     .map((m) => {
       const isDirect = Boolean(m.target_user_id);
       const when = formatShortTime(m.created_at);
@@ -2520,6 +2350,7 @@ async function fetchUserMessages() {
     const res = await fetch("/api/messages");
     if (!res.ok) return;
     const data = await res.json();
+    if (data.owner_id !== ownerId || getCachedUser()?.id !== ownerId) return;
     const next = Array.isArray(data.messages) ? data.messages : [];
     if (_msgsInitialized) {
       const hasNew = next.some((m) => m && m.id && !_seenMsgIds.has(m.id));
@@ -2528,6 +2359,7 @@ async function fetchUserMessages() {
     _seenMsgIds = new Set(next.map((m) => m && m.id).filter(Boolean));
     _msgsInitialized = true;
     inboxMessages = next;
+    try {localStorage.setItem(accountKey("hub_inbox"),JSON.stringify(next));} catch { /* Memory only */ }
     renderAdminMessagesBar();
   } catch (_) {}
 }
@@ -2748,9 +2580,11 @@ function updateQuizProgress() {
 }
 
 function startQuiz(quizId) {
+  if (!navigator.onLine) return planner.offlinePractice(quizId);
   if (outbox.quizzes.some(q => q.id === quizId)) return toast("Sync this quiz before playing.", true);
-  activeQuiz = (cache.quizzes || []).find((q) => q.id === quizId);
-  if (!activeQuiz || !(activeQuiz.questions || []).length) return;
+  const source = cache.quizzes.find(q=>q.id===quizId);
+  if (!source?.questions?.length) return;
+  activeQuiz = {...source,questions:source.questions.map(q=>({...q}))};
   beginSoloRun();
 }
 
@@ -2851,10 +2685,7 @@ async function answerSoloChoice(choiceIdx) {
       ? normalize(choiceIdx) === normalize(q.answer) : choiceIdx === q.correct_index;
     return recordSoloAnswer(q, choiceIdx, correct);
   }
-  if (!navigator.onLine) {
-    toast("Connect to the internet to check answers.", true);
-    return;
-  }
+  if (!navigator.onLine) return planner.offerPractice();
   arcadeAudio.prepare();
   const run = soloState;
   soloState.checking = true;
@@ -2868,7 +2699,8 @@ async function answerSoloChoice(choiceIdx) {
     const data = await res.json().catch(() => ({}));
     if (soloState !== run) return;
     if (!res.ok) {
-      toast(data.error || "Unable to verify answer.", true);
+      if (res.status>=500) planner.offerPractice();
+      else toast(data.error || "Unable to verify answer.", true);
       soloState.checking = false;
       return;
     }
@@ -2878,8 +2710,8 @@ async function answerSoloChoice(choiceIdx) {
     q.explanation = data.explanation || "";
   } catch (_) {
     if (soloState !== run) return;
-    toast("Unable to reach server.", true);
     soloState.checking = false;
+    planner.offerPractice();
     return;
   }
   soloState.checking = false;
@@ -2944,6 +2776,7 @@ function finishSoloQuiz() {
   const xpBonus = score * 100 + 20;
   const missedQuestions = review.filter((r) => !r.isCorrect).map((r) => r.q);
   if (!practice) saveSoloAttempt(score, total, missedQuestions);
+  else if (review.some(r=>r.q.reviewKey)) planner.recordReview(review);
   const retryQuizId = activeQuiz.id;
 
   const runner = document.getElementById("quiz-runner");
@@ -2983,7 +2816,11 @@ function finishSoloQuiz() {
   </div>`;
 
   const scoreEl = document.getElementById("score-num");
-  runner.querySelector("#practice-again")?.addEventListener("click", practiceDraft);
+  const replay = activeQuiz;
+  runner.querySelector("#practice-again")?.addEventListener("click", () => {
+    activeQuiz = replay;
+    beginSoloRun(true);
+  });
   if (scoreEl) animateScoreValue(scoreEl, score);
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
@@ -3457,7 +3294,7 @@ function bindEvents() {
     const body = details.querySelector(".body-text");
     body.textContent = "Loading notes…";
     try {
-      const response = await fetch(details.dataset.noteUrl);
+      const response = await library.read(details.dataset.noteUrl);
       if (!response.ok) throw new Error();
       body.textContent = await response.text();
     } catch (_) {
@@ -3467,7 +3304,7 @@ function bindEvents() {
   document.addEventListener("keydown", quizShortcut);
   document.getElementById("modules-list").addEventListener("click", e => {
     const button = e.target.closest("[data-cache-file]");
-    if (button) toggleModule(button.dataset.cacheFile);
+    if (button) library.toggle(button.dataset.cacheFile);
   });
   document.addEventListener("submit", e => {
     if (!e.target.matches(".short-answer")) return;
@@ -3566,8 +3403,8 @@ function bindEvents() {
   }
 
   document.addEventListener("change", (e) => {
-    const cb = e.target.closest(".task-done-checkbox[data-toggle-done]");
-    if (cb) toggleTaskDone(cb.dataset.toggleDone);
+    const cb = e.target.closest("[data-task-state]");
+    if (cb) setTaskState(cb.dataset.taskState, cb.value);
   });
 
   const quizSearchEl = document.getElementById("quiz-library-search");
@@ -3592,6 +3429,7 @@ function bindEvents() {
     }
     const retryBtn = e.target.closest("[data-retry-quiz-id]");
     if (retryBtn) {
+      if (!navigator.onLine) return planner.offlinePractice(retryBtn.dataset.retryQuizId, true);
       startRetryMissedQuiz(retryBtn.dataset.retryQuizId);
       return;
     }
@@ -3707,6 +3545,13 @@ function bindEvents() {
       location.assign("intent://" + href.slice("https://".length) +
         "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" +
         encodeURIComponent(href) + ";end");
+      return;
+    }
+    if (e.target.closest("[data-work-list]")) {
+      if (!hideDoneTasks) document.getElementById("hide-done-btn").click();
+      if (hideOverdueTasks) document.getElementById("hide-overdue-btn").click();
+      document.querySelector('[data-filter="task"]').click();
+      document.querySelector("#tab-home .toolbar").scrollIntoView({block:"start"});
       return;
     }
     const moreBtn = e.target.closest(".read-more-btn");
@@ -3845,8 +3690,12 @@ function bindEvents() {
     if (choiceBtn) answerSoloChoice(Number(choiceBtn.dataset.soloChoice));
   });
 
-  window.addEventListener("online", async () => { await checkNameGate(); syncNow(false); });
+  window.addEventListener("online", async () => { await checkNameGate(); if(ownerId) fetchUserMessages(); syncNow(false); });
   window.addEventListener("storage", (e) => {
+    if (e.key === tracker.storageKey && e.newValue === localStorage.getItem(e.key)) {
+      tracker.reload();
+      renderAll();
+    }
     if (e.key === USER_KEY && ownerId !== (getCachedUser()?.id || "")) location.reload();
   });
   window.addEventListener("offline", () => { clearManagement(); renderAll(); });
@@ -3867,15 +3716,21 @@ if ("serviceWorker" in navigator) {
 }
 
 initTheme();
+library.init();
+planner.init();
 bindEvents();
 checkNameGate();
-refreshCachedModuleSet().then(() => {
+library.refresh().then(() => {
   renderAll();
   if (!ownerId) return;
+  renderAdminMessagesBar();
   fetchUserMessages();
-  fetchCompletedTasks();
   syncPushSubscriptionIfGranted();
-  setInterval(renderNextClassBanner, 60000);
+  setInterval(() => {
+    renderNextClassBanner();
+    if (currentTab === "schedule" && !document.activeElement.closest("#month-grid")) renderSchedule();
+    if (taskChanges.size && !isSyncing) flushTasks();
+  },60000);
   sendPresenceHeartbeat();
   startPresenceLoop();
   fetchLanInfo();

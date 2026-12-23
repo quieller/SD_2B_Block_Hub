@@ -39,6 +39,69 @@ class HubTests(unittest.TestCase):
         self.assertEqual(res.status_code, 201, res.data)
         return client, res.json["user"]["id"]
 
+    def test_task_queue_ownership(self):
+        change = dict(external_id="queued-test", done=True, owner_id=self.aid)
+        self.assertEqual(self.student.post("/api/tasks/completed", json=change).status_code, 409)
+        change["owner_id"] = self.sid
+        for done in [True, False]:
+            change["done"] = done
+            result = self.student.post("/api/tasks/completed", json=change)
+            self.assertEqual(result.status_code, 200)
+            ids = self.student.get("/api/tasks/completed").get_json()["completed_ids"]
+            self.assertEqual("queued-test" in ids, done)
+
+    def test_upgrade_preserves_existing_check_marks(self):
+        with patch.object(hub, "DB_PATH", hub.DB_PATH.with_name("old-schema.db")):
+            with hub.get_db() as conn:
+                conn.execute("""CREATE TABLE task_completions (
+                    user_id TEXT NOT NULL, task_external_id TEXT NOT NULL, done_at TEXT NOT NULL,
+                    PRIMARY KEY (user_id, task_external_id))""")
+                conn.execute("INSERT INTO task_completions VALUES ('a', 'legacy', '2026-12-21')")
+            hub.init_db()
+            with hub.get_db() as conn:
+                self.assertEqual(hub._personal_task_states(conn, "a"), {"legacy": "done"})
+                conn.execute("UPDATE task_completions SET state='prepared'")
+            hub.init_db()
+            with hub.get_db() as conn:
+                self.assertEqual(hub._personal_task_states(conn, "a"), {"legacy": "prepared"})
+                self.assertEqual(hub._personal_task_states(conn, "b"), {})
+
+    def test_personal_states_and_legacy_client(self):
+        def changes():
+            return self.student.get("/api/sync").json["task_states"]
+
+        for state in ("prepared", "submitted", "done", "pending"):
+            body = dict(external_id="one", owner_id=self.sid, state=state)
+            for _ in range(2):
+                result = self.student.post("/api/tasks/completed", json=body)
+                self.assertEqual(result.json["state"], state)
+            self.assertEqual(changes().get("one", "pending"), state)
+            self.assertNotIn("one", self.admin.get("/api/sync").json["task_states"])
+            ids = self.student.get("/api/tasks/completed").json["completed_ids"]
+            self.assertEqual("one" in ids, state in ("submitted", "done"))
+        for bad in (dict(state="official"), dict(done="false"), dict(state=[]), {}):
+            self.assertEqual(self.student.post("/api/tasks/completed",
+                             json=dict(external_id="one", **bad)).status_code, 400)
+        self.student.post("/api/tasks/completed", json=dict(external_id="old", done=True))
+        self.assertEqual(changes()["old"], "done")
+
+    def test_personal_progress_outlives_recent_class_scores(self):
+        with hub.get_db() as db:
+            db.executemany("""INSERT INTO attempts
+                (client_attempt_id, user_id, quiz_id, member_name, score, total, submitted_at)
+                VALUES (?, ?, 'quiz', 'Example', ?, 10, ?)""",
+                [(str(i), self.sid if i < 2 else self.aid, 4 if i == 0 else 8,
+                  "2026-12-01T10:%02d:%02dZ" % divmod(i, 60)) for i in range(105)])
+        snapshot = self.student.get("/api/sync").json
+        self.assertEqual(snapshot["owner_id"], self.sid)
+        self.assertEqual(len(snapshot["attempts"]), 100)
+        self.assertFalse(any(a["user_id"] == self.sid for a in snapshot["attempts"]))
+        row, = snapshot["progress"]
+        self.assertEqual((row["runs"], row["score"], row["total"], row["best"]), (2, 12, 20, 8))
+        self.assertEqual(self.admin.get("/api/sync").json["progress"][0]["runs"], 103)
+        self.assertEqual({s["course_code"] for s in snapshot["schedule"]}, set(hub.IT_SUBJECTS))
+        self.assertTrue(all(s["course_name"] for s in snapshot["schedule"]))
+
     def test_permissions(self):
         self.assertEqual(self.guest.post("/api/auth/register", json={}).status_code, 403)
         self.assertNotIn(b"admin-panel", self.student.get("/").data)

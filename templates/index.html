@@ -156,18 +156,17 @@
       <div id="offline-sync-banner" class="offline-sync-banner hidden" role="status" aria-live="polite"></div>
 
       <main>
+        <div class="hub-tools">
+          <input type="search" id="hub-search" class="quiz-search-input" placeholder="Search Block Hub" aria-label="Search Block Hub">
+          <button type="button" id="inbox-toggle" class="secondary" aria-expanded="false" aria-controls="admin-messages-bar">Inbox <span id="inbox-count"></span></button>
+        </div>
+        <div id="hub-results" class="card-surface" hidden></div>
         <div id="admin-messages-bar" class="admin-messages-bar hidden" role="status" aria-live="polite"></div>
         <section id="tab-home" class="tab-panel">
+          <div id="home-date"></div>
           <div id="next-class-banner" class="card-surface next-class-banner hidden" role="status" aria-live="polite"></div>
           <section id="today-strip" class="card-surface today-strip" aria-label="Today"></section>
-          <div id="online-now-card" class="card-surface online-now-card hidden">
-            <div class="online-now-head">
-              <span class="online-live-dot" aria-hidden="true"></span>
-              <strong id="online-now-title">Online Now</strong>
-              <span id="online-now-count" class="pill pill-ann">0</span>
-            </div>
-            <div id="online-now-list" class="online-now-list"></div>
-          </div>
+          <div id="study-shortcut" class="hub-tools"></div>
           <div class="toolbar">
             <div class="chips" role="tablist" aria-label="Filter updates">
               <button type="button" class="chip active" data-filter="all">All</button>
@@ -185,6 +184,14 @@
             </div>
           </div>
           <div id="tasks-list" class="grid-updates"></div>
+          <div id="online-now-card" class="card-surface online-now-card hidden">
+            <div class="online-now-head">
+              <span class="online-live-dot" aria-hidden="true"></span>
+              <strong id="online-now-title">Online Now</strong>
+              <span id="online-now-count" class="pill pill-ann">0</span>
+            </div>
+            <div id="online-now-list" class="online-now-list"></div>
+          </div>
         </section>
 
         <section id="tab-subjects" class="tab-panel hidden">
@@ -199,15 +206,47 @@
         </section>
 
         <section id="tab-schedule" class="tab-panel hidden">
-          <div id="schedule-list" class="grid-schedule"></div>
+          <div class="hub-tools hub-wrap">
+            <div class="chips" id="plan-modes" aria-label="Schedule view">
+              <button class="chip active" data-view="week" aria-pressed="true">Week</button>
+              <button class="chip" data-view="month" aria-pressed="false">Month</button>
+              <button class="chip" data-view="day" aria-pressed="false">Day</button>
+            </div>
+            <button class="secondary" id="plan-export">Export week (.ics)</button>
+          </div>
+          <div class="hub-tools" id="plan-dates">
+            <button class="secondary" id="plan-prev" aria-label="Previous period">‹</button>
+            <strong id="plan-date" aria-live="polite"></strong>
+            <button class="secondary" id="plan-next" aria-label="Next period">›</button>
+            <button class="secondary" id="plan-today">Today</button>
+          </div>
+          <div class="calendar-columns">
+            <div id="month-grid"></div>
+            <div id="schedule-list" class="grid-schedule"></div>
+          </div>
         </section>
 
         <section id="tab-modules" class="tab-panel hidden">
+          <section class="card-surface hub-storage">
+            <div class="hub-tools hub-wrap"><strong>Offline library</strong>
+              <button class="secondary" id="save-library">Save all files</button></div>
+            <div class="meta">Includes files you previously set to online only.</div>
+            <div id="storage-info" class="meta" role="status"></div>
+            <div id="save-progress" class="meta" role="status"></div>
+            <progress id="storage-meter" max="1" value="0" aria-label="Files saved"></progress>
+            <div id="queue-info" class="meta"></div>
+          </section>
           <div class="modules-layout">
             <div>
               <div class="section-header-row">
                 <h2 class="section-title">Modules</h2>
                 <span id="modules-count" class="meta count-label"></span>
+              </div>
+              <div class="file-filters">
+                <select id="module-course" aria-label="Filter files by subject"><option value="">All subjects</option></select>
+                <select id="module-term" aria-label="Filter files by term">
+                  <option value="">All terms</option><option>Prelim</option><option>Midterm</option><option>Finals</option><option>Unassigned</option>
+                </select>
               </div>
               <div id="modules-list"></div>
             </div>
@@ -215,6 +254,11 @@
         </section>
 
         <section id="tab-quizzes" class="tab-panel hidden gamey-zone">
+          <div class="chips" id="study-modes" aria-label="Quiz section">
+            <button class="chip active" data-mode="solo" aria-pressed="true">Solo practice</button>
+            <button class="chip" data-mode="live" aria-pressed="false">Live battle</button>
+            <button class="chip" data-mode="rank" aria-pressed="false">Rankings</button>
+          </div>
           <div id="arcade-hud" class="arcade-hud">
             <div class="hud-left">
               <div class="hud-lvl-badge" id="hud-level">LVL 1</div>
@@ -290,6 +334,21 @@
           </div>
 
           <div class="quiz-browser-section">
+            <details class="card-surface study-report">
+              <summary>Offline practice &amp; my progress</summary>
+              <div class="hub-tools hub-wrap">
+                <select id="deck-course" class="task-state" aria-label="Practice subject"></select>
+                <button class="secondary" id="save-decks">Save subject decks</button>
+              </div>
+              <div class="meta" role="status" id="practice-ready"></div>
+              <div class="meta" role="status" id="deck-status"></div>
+              <div class="hub-tools hub-wrap">
+                <button class="secondary" id="daily-run">Daily review</button>
+                <button class="secondary" id="mock-run">Mock exam</button>
+              </div>
+              <p class="meta">Practice privately with saved decks. Review up to 10 new or due cards, or try up to 30 random questions.</p>
+              <div id="study-report"></div>
+            </details>
             <div class="section-header-row quiz-browser-head">
               <div>
                 <h2 class="section-title">Quizzes</h2>
@@ -580,6 +639,10 @@
   <div id="quiz-runner" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Quiz Runner"></div>
 
   <script src="/static/lecture.js"></script>
+  <script src="/static/calendar.js"></script>
+  <script src="/static/tracker.js"></script>
+  <script src="/static/library.js"></script>
+  <script src="/static/planner.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

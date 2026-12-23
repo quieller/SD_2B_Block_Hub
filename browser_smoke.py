@@ -104,9 +104,118 @@ def check_offline_lecture(page, context):
     print("Offline lecture scan, blank selection, draft recovery and private practice passed")
 
 
+def check_planner(page, context):
+    page.wait_for_function("() => !isSyncing")
+    # Run the same clock code on a non-Philippine device. Include year rollover,
+    # the LMS weekday format, explicit offsets, invalid dates and untimed tasks.
+    assert page.evaluate("""() => {
+      const iso = s => campus.parse(s)?.toISOString();
+      return iso("December 23, 2026 (Wednesday) at 11:59 pm")==="2026-12-23T15:59:00.000Z"
+          && iso("2026-12-23")==="2026-12-23T15:59:59.000Z"
+          && iso("2026-12-23T01:00:00+08:00")==="2026-12-22T17:00:00.000Z"
+          && iso("2026-02-29")===undefined && iso("Next meeting")===undefined
+          && campus.token(campus.key(campus.parse("2026-12-31T16:00:00Z")))==="2027-01-01";
+    }""")
+    page.evaluate("""() => {
+      inboxMessages = [{id:'msg', title:'News', body:'Check in'}];
+      renderAdminMessagesBar();
+      cache.tasks = [{external_id:'planner-test', kind:'task', title:'SQL test', body:'Bring a printout',
+          course_code:'IT 2206', due_at: campus.token(campus.key())+'T18:30:00+08:00'}];
+      renderAll();
+    }""")
+    assert page.is_hidden("#admin-messages-bar")
+    page.click("#inbox-toggle")
+    assert "Check in" in page.inner_text("#admin-messages-bar")
+    page.click("#inbox-toggle")
+    page.fill("#hub-search", "printout")
+    page.click("#hub-results button")
+    assert "SQL test" in page.inner_text("#subject-detail")
+    page.click('[data-tab="schedule"]:visible')
+    page.click('[data-view="month"]')
+    assert page.locator("#month-grid button").count() >= 28
+    assert "SQL test" in page.inner_text("#schedule-list")
+    page.click('[data-view="day"]')
+    page.click("#plan-next")
+    assert "SQL test" not in page.inner_text("#schedule-list")
+    page.click("#plan-today")
+    with page.expect_download() as export:
+        page.click("#plan-export")
+    data = export.value.path().read_text(encoding="utf8")
+    assert "SQL test" in data and "BEGIN:VALARM" in data
+    assert "T103000Z" in data and "LOCATION:AV 402a" in data
+    assert max(len(line.encode()) for line in data.splitlines()) <= 75
+    page.click('[data-view="month"]')
+    page.click('[data-day][aria-current="date"]')
+    page.click('#schedule-list [data-task-link]')
+    assert page.is_visible('#subject-detail [data-post-id="planner-test"]')
+    page.click('[data-tab="quizzes"]:visible')
+    page.click('#study-modes [data-mode="live"]')
+    assert page.is_visible(".arena-hub")
+    page.click('#study-modes [data-mode="rank"]')
+    assert page.is_visible(".leaderboard-card")
+    page.click('#study-modes [data-mode="solo"]')
+    page.click(".study-report summary")
+    page.select_option("#deck-course","IT 2206")
+    page.click("#save-decks")
+    page.locator("#deck-status",has_text="19/19 decks saved").wait_for(timeout=20000)
+    page.click("#daily-run")
+    assert page.evaluate("soloState.practice && activeQuiz.questions.length === 10")
+    page.click("#cancel-quiz-btn")
+    page.click("#mock-run")
+    assert page.evaluate("soloState.practice && activeQuiz.questions.length === 30")
+    page.click("#cancel-quiz-btn")
+    page.click(".study-report summary")
+    quiz = page.evaluate("cache.quizzes.find(q=>q.questions.length && q.questions[0].kind !== 'identification')")
+    page.evaluate("id=>openFlashcards(id)",quiz["id"])
+    page.click("#fc-close-btn")
+    # A scored quiz cannot continue awarding XP if answer verification drops.
+    page.evaluate("id=>startQuiz(id)", quiz["id"])
+    context.set_offline(True)
+    page.wait_for_function("() => !navigator.onLine")
+    page.click("[data-solo-choice='0']")
+    page.click("#practice-fallback button")
+    assert page.evaluate("soloState.practice && soloState.index === 0")
+    page.click("[data-solo-choice='0']")
+    assert page.evaluate("soloState.answered && !outbox.attempts.length")
+    page.click("#cancel-quiz-btn")
+    page.click('[data-tab="home"]:visible')
+    page.select_option("#tasks-list .task-state","prepared")
+    page.select_option("#tasks-list .task-state","done")
+    assert page.evaluate("taskChanges.size") == 1
+    page.reload()
+    page.wait_for_function("() => typeof taskChanges !== 'undefined' && taskChanges.size === 1")
+    page.evaluate("id=>startQuiz(id)", quiz["id"])
+    assert "Private practice" in page.inner_text("#quiz-runner")
+    page.click("#quiz-runner .arcade-opt:first-child")
+    assert page.evaluate("soloState.answered && !outbox.attempts.length")
+    page.click("#cancel-quiz-btn")
+    context.set_offline(False)
+    page.wait_for_function("() => navigator.onLine && !isSyncing && !taskChanges.size")
+    assert page.evaluate("completedTaskIds.has('planner-test')")
+    # Start a second edit before the first POST can resolve. A late pull from
+    # before the edit must also leave the final state in place.
+    assert page.evaluate("""async () => {
+      setTaskState('planner-test','submitted');
+      const stale = tracker.revision;
+      setTaskState('planner-test','prepared');
+      await flushTasks();
+      tracker.mergeTaskStates({'planner-test':'submitted'}, stale);
+      const server = await (await fetch('/api/tasks/completed')).json();
+      return taskLabel('planner-test')==='Prepared' &&
+        server.task_states['planner-test']==='prepared' && !taskChanges.size;
+    }""")
+    page.wait_for_function("() => !taskChanges.size")
+    page.reload()
+    page.wait_for_function("() => typeof tracker !== 'undefined' && taskLabel('planner-test')==='Prepared'")
+    assert page.evaluate("!completedTaskIds.has('planner-test')")
+    assert page.evaluate("getSubjectCode('JAVA') === 'IT 2207' && isHiddenCourse('PE 4') && isHiddenCourse('GEM')")
+    print("Inbox, global search, calendar export, offline practice and reconnect passed")
+
+
+
 def check(browser, url, app):
     errors = []
-    context = browser.new_context(viewport=dict(width=390, height=844))
+    context = browser.new_context(viewport=dict(width=390, height=844), timezone_id="America/Los_Angeles")
     page = context.new_page()
     page.set_default_timeout(6500)
     page.on("pageerror", lambda e: (errors.append(e), print(e)))
@@ -136,9 +245,10 @@ def check(browser, url, app):
     assert page.evaluate("""() => computeDailyStreak([0,2,3].map(d =>
         ({ submitted_at: new Date(Date.now() - d*86400000).toISOString() }))).streak""") == 3
     print("Registered, synced, checked deadlines and streak forgiveness")
+    check_planner(page, context)
     for width in [320, 390, 1280]:
         page.set_viewport_size(dict(width=width, height=840))
-        for tab in ["home", "modules", "quizzes", "profile"]:
+        for tab in ["home", "schedule", "subjects", "modules", "quizzes", "profile"]:
             page.click(f'[data-tab="{tab}"]:visible')
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (tab, width)
         print("Layout checked", width)
@@ -148,8 +258,19 @@ def check(browser, url, app):
     page.wait_for_selector('[data-cache-file][aria-pressed=false]')
     page.evaluate("syncNow()")
     assert page.locator("[data-cache-file]").get_attribute("aria-pressed") == "false"
-    page.click("[data-cache-file]")
+    page.click("#save-library")
     page.wait_for_selector('[data-cache-file][aria-pressed=true]')
+    context.set_offline(True)
+    page.reload()
+    page.click('[data-tab="modules"]:visible')
+    with page.expect_download() as saved_file:
+        page.click("[data-module]")
+    assert saved_file.value.path().read_bytes() == b"Example file"
+    page.evaluate("cache.modules[0].version++")
+    page.evaluate("library.refresh()")
+    assert page.evaluate("!library.saved.size")
+    context.set_offline(False)
+    page.wait_for_function("() => navigator.onLine && !isSyncing && library.saved.size>0")
     print("Offline module toggle passed")
     check_offline_lecture(page, context)
     page.click('[data-tab="quizzes"]:visible')
@@ -201,6 +322,12 @@ def check(browser, url, app):
     assert page.evaluate("cache.attempts[0].score") == 2
     page.click("#cancel-quiz-btn")
     print("Offline draft, reconnect and keyboard quiz passed")
+    page.click('[data-tab="modules"]:visible')
+    file_button = '[data-cache-file="/modules/example.txt"]'
+    page.wait_for_selector(file_button+'[aria-pressed=true]')
+    page.click(file_button)
+    page.wait_for_selector(file_button+'[aria-pressed=false]')
+    first_store = page.evaluate("accountKey('sd2b-files-v2')")
     page.click('[data-tab="profile"]:visible')
     page.click("#logout-btn")
     page.wait_for_selector("#auth-login-form")
@@ -261,6 +388,25 @@ def check(browser, url, app):
     page.click("#logout-btn")
     page.wait_for_selector("#auth-login-form")
     assert not page.locator("#admin-panel").count()
+    page.click("#auth-tab-register")
+    for key, value in (("name", "Second student"), ("username", "second"),
+                       ("password", "test-password"), ("password-confirm", "test-password"),
+                       ("invite", "test-invite")):
+        page.fill("#reg-" + key, value)
+    page.click("#auth-register-btn")
+    page.wait_for_function("""() => typeof cache!=='undefined' && cache.quizzes.length &&
+        getCachedUser()?.username==='second' && cache.owner_id===ownerId""")
+    assert page.evaluate("""() => !personalProgress().length && !taskChanges.size &&
+        taskLabel('planner-test')==='Pending' && !Object.keys(_loadJsonMap(FLASHCARD_CACHE_KEY)).length &&
+        !Object.keys(_loadJsonMap(MISSED_QS_KEY)).length""")
+    page.wait_for_function("() => !library.busy && library.saved.has('/modules/example.txt')")
+    assert page.evaluate("""async first => {
+      const second = accountKey("sd2b-files-v2");
+      const hasCopy = async name => (await (await caches.open(name)).keys())
+        .some(r => new URL(r.url).pathname === "/modules/example.txt");
+      return first !== second && !(await hasCopy(first)) && await hasCopy(second);
+    }""", first_store)
+    print("Second account has independent downloads, study decks, progress and task states")
     assert not errors, errors
     print("Admin panel, theme and logout passed")
     context.close()

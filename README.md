@@ -13,6 +13,17 @@ Offline-first Progressive Web App (PWA) for SD - 2B class updates, weekly schedu
 - **Responsive & Formal UI:** Desktop sidebar layout, tablet grids, and mobile bottom navigation with subtle animations and reduced-motion support.
 - **Web Push Alerts:** VAPID push notifications for new updates and uploaded modules (requires HTTPS or `localhost`).
 
+## Student planner
+
+Sign in and sync online on the device you will use for offline study. Block Hub keeps the SD-2B IT timetable. It excludes PE and GEM.
+
+- **Updates** shows the current or next class, later classes, the next three open deadlines and a shortcut to overdue or undated work. Search covers saved course names, posts, file titles and quizzes. Open Inbox for admin notices and direct messages.
+- **Schedule** uses Philippine time even when the device is in another time zone. Select a day, week or month. Dots mark classes and diamonds mark open deadlines. Export week saves Monday through Sunday as an iCalendar file with reminders 15 minutes before classes and one hour before open deadlines. A date without a time is treated as the end of that day. Check the original post for exceptions and deadlines written only in the body.
+- **Personal status** can be Pending, Prepared, Done or Submitted. Changes are queued offline and sync to the signed-in Block Hub account. Done and Submitted hide a task from open reminders. All four states are personal records. They never submit work to iLearnU or verify receipt.
+- **Modules** shows saved files, their combined known size and pending changes. Use the subject and term filters to find a file. Removing a copy leaves that file online only for your account on this device. Save all files includes these files. A changed file needs a new download before it counts as ready again.
+- **Quizzes** has separate solo practice, live battle and rankings views. Open Offline practice & my progress, select a subject and save its decks. Keep the tab open until the saved count finishes. Opening Cards online also saves a single deck. Save decks again after a quiz changes.
+- **Private practice** works with saved decks. Daily review selects up to 10 due or new cards. A missed card is due immediately and a correct answer doubles the interval from one day up to 30 days. Mock exams draw up to 30 questions. If answer checking loses its connection mid-quiz, a saved deck lets you continue privately from the current question. Private runs earn no XP and stay out of synced scores.
+
 ## Make a quiz from a lecture offline
 
 1. Sign in online on the device you plan to use. Open **Quizzes** and tap the camera beside **Create Quiz**. Wait for **Ready offline**. The app saves about 7 MB of English text recognition files over HTTPS or localhost. If the browser clears site storage, reconnect to download them again.
@@ -87,8 +98,10 @@ py sync_from_scraper.py
 - Back up the SQLite volume before deploying. Startup adds account roles, recovery fields, attempt ownership, question types and module terms. Existing accounts start as students. Promote the verified officer separately in each database.
 - The old session key is retired. Users may need to sign in again. Removing a tracked file does not remove it from Git history.
 - Older name-only scores remain in Recent Runs as legacy scores. Only account-linked scores count toward the leaderboard. If the device has a legacy queue, Profile offers recovery after confirmation of ownership.
-- Each account has a private local draft and queue. Downloaded module files are shared by the browser profile. Use separate device profiles for private offline storage.
-- Checking answers for published quizzes and joining matches require a connection. The app shell, cached study material, lecture scanner and private draft practice work offline after setup.
+- Startup adds the state column to task_completions. Existing check marks become Done. A previous check mark cannot establish an official submission.
+- Drafts, queues, module copies, saved decks and review history are separated by account in the app. Older shared file and deck caches are left untouched and ignored. Eligible modules download again on the next online sync. Save your study decks again before going offline.
+- Browser storage can be cleared or evicted. Anyone with access to a browser profile may be able to inspect its stored data. Use separate device profiles on shared computers.
+- Scored answer checks and live matches require a connection. The app shell, cached study material, lecture scanner and private draft practice work offline after setup.
 - A service worker update refreshes the cached shell. Reopen already running tabs after deployment.
 
 ## Notes

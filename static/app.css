@@ -2144,7 +2144,7 @@ body.gate-locked {
 
   #tab-quizzes {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
   #tab-quizzes > :is(.arcade-hud, .quiz-browser-section, .scores-panel) {
     grid-column: 1 / -1;
@@ -2903,64 +2903,6 @@ body.modal-open {
   flex: 1;
 }
 
-/* Next Class Banner */
-.next-class-banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  margin-bottom: 12px;
-}
-
-.next-class-banner.is-live {
-  border-color: var(--duo-green);
-}
-
-.next-class-icon {
-  display: inline-flex;
-  color: var(--blue-fg);
-}
-
-.next-class-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--duo-green);
-  flex-shrink: 0;
-  box-shadow: 0 0 0 4px var(--green-bg);
-}
-
-.next-class-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  flex: 1;
-}
-
-/* Personal Done Checkboxes & Countdown Badges */
-.task-done-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-  font-size: 11.5px;
-  font-weight: 800;
-  color: var(--muted);
-  user-select: none;
-}
-
-.task-done-checkbox {
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  cursor: pointer;
-  accent-color: var(--duo-green);
-}
-
-.task-card.is-done {
-  opacity: 0.62;
-}
 
 .task-card.is-done h3 {
   text-decoration: line-through;
@@ -3374,13 +3316,10 @@ body.modal-open {
     font-size: 12px;
   }
   #tasks-count { justify-self: end; }
-  #tab-home .next-class-banner { padding: 14px; gap: 10px; }
-  .next-class-text { gap: 5px; }
-  .next-class-text strong { line-height: 1.4; text-wrap: balance; }
   .class-room { display: inline-block; max-width: 100%; }
   .today-strip { gap: 12px; padding: 14px; }
   .today-strip > div + div { border-top: 1px solid var(--border); padding-top: 12px; }
-  .today-strip li + li { margin-top: 7px; }
+  .today-strip li + li { margin-top: 0; }
   #tasks-list .card-top { flex-wrap: wrap; row-gap: 8px; }
   #tasks-list .card h3 { line-height: 1.4; margin-block: 10px 6px; }
   main { padding: 14px 12px calc(92px + env(safe-area-inset-bottom)); }
@@ -3440,3 +3379,157 @@ body.modal-open {
 #scan-result:placeholder-shown + #scan-question { display: none; }
 #scan-question { margin-bottom: 14px; }
 #scan-question label { margin-top: 0; }
+
+/* Student planner */
+.hub-tools, .hub-report { display:flex; align-items:center; gap:10px; margin-bottom:14px; min-width:0 }
+.hub-tools .secondary, #plan-modes, #study-modes { margin:0; width:auto; min-height:40px }
+.hub-wrap, .hub-report, #study-shortcut, #study-modes, #plan-dates { flex-wrap:wrap; justify-content:space-between }
+#hub-search { flex:1; min-width:0; margin:0; font-size:16px; width:100% }
+#inbox-count { color:var(--blue-fg) }
+#hub-results { padding:8px; max-height:46vh; overflow:auto; margin-bottom:14px }
+#hub-results button { display:block; width:100%; padding:11px; background:var(--surface); color:var(--fg); border:0; border-radius:8px; box-shadow:none; text-align:left; overflow-wrap:anywhere }
+#hub-results button:hover, #hub-results button:focus { background:var(--surface-subtle) }
+#hub-results small { display:block; color:var(--blue-fg); margin-bottom:3px }
+#study-shortcut button, .study-report button { max-width:100%; text-align:left; white-space:normal; overflow-wrap:anywhere }
+#study-shortcut button:first-child { flex:1 1 170px; color:var(--blue-fg) }
+#study-modes { display:flex; margin-bottom:0; gap:6px; justify-content:flex-start }
+#study-modes .chip { flex:1; min-height:42px; padding:7px 6px; white-space:normal }
+#tab-quizzes > [hidden], #hub-results[hidden], #month-grid[hidden] { display:none!important }
+.study-report,.hub-storage { padding:14px; margin-bottom:14px }
+.study-report summary { cursor:pointer; font-weight:700; color:var(--fg-strong) }
+.study-report .hub-tools { margin:12px 0; justify-content:flex-start }
+.study-report button { margin-top:8px }
+.hub-report { padding:12px 0; border-bottom:1px solid var(--border); margin:0 }
+.hub-report small { color:var(--fg-secondary) }
+.hub-subject { margin-top:10px; font-size:14px; line-height:1.65 }
+.hub-link { display:inline-block; font-size:14px; margin:10px 12px 0 0; color:var(--blue-fg); overflow-wrap:anywhere }
+#storage-meter { width:100%; height:9px; accent-color:var(--duo-green) }
+#plan-date { flex:1; text-align:center; font-size:14px }
+#plan-dates button { min-width:40px; padding:7px 10px }
+#month-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); text-align:center; gap:4px; margin-bottom:16px }
+#month-grid b { color:var(--muted); font-size:12px }
+#month-grid button { display:grid; width:100%; min-width:0; padding:6px 0; gap:3px; border-radius:10px; background:var(--surface); border:1px solid var(--border); box-shadow:none; color:var(--fg); min-height:48px }
+#month-grid button span { font-size:9px; min-height:11px; color:var(--blue-fg) }
+#month-grid button[aria-pressed=true] { background:var(--duo-blue-soft); border:2px solid var(--blue-fg); font-weight:800 }
+#month-grid small { grid-column:1/-1; text-align:left; padding-top:5px; color:var(--fg-secondary) }
+.task-state { width:auto; max-width:100%; min-height:36px; padding:6px; font-size:13px; background:var(--surface-subtle); border:1px solid var(--border-strong); color:var(--fg); border-radius:9px }
+.task-card .card-top, .task-card .card-actions-inline { flex-wrap:wrap; min-width:0 }
+#schedule-list .sched-main { min-width:0; overflow-wrap:anywhere }
+@media(max-width:480px) {
+  #hub-search { padding-inline:10px }
+  #study-modes .chip { font-size:12px }
+  #month-grid { gap:2px }
+  .hub-tools { gap:6px }
+}
+
+/* The student's day and the academic calendar share a compact action style. */
+#home-date { font-weight:800; color:var(--fg-secondary); font-size:13px; margin:0 0 9px }
+#tab-home .next-class-banner { border:0; box-shadow:none; background:none; padding:0; margin:0 0 12px }
+#tab-home .lesson, #today-strip button, .event-row {
+  background:none; border:0; box-shadow:none; min-width:0; margin:0; padding:0;
+  display:block; width:100%; text-transform:none; letter-spacing:normal; text-align:left;
+  font-size:14px; color:var(--fg); line-height:1.4; overflow-wrap:anywhere;
+}
+#tab-home .lesson {
+  color:#fff9f6; padding:16px 18px; border-radius:18px;
+  background:
+    repeating-radial-gradient(circle at right 125%, transparent 0 21px,#ffffff0b 22px 23px,transparent 24px 28px) right bottom / 45% 100% no-repeat,
+    linear-gradient(117deg, #681723, #99313c);
+}
+.lesson-head { display:flex; align-items:center; gap:8px; justify-content:space-between; font-size:12px }
+.lesson-head b { text-transform:uppercase; font-weight:900; letter-spacing:.08em }
+.lesson-head span { background:#ffffff23; padding:4px 10px; font-size:12px; border-radius:16px }
+.lesson strong { display:block; margin:7px 0 5px; font-size:clamp(18px,2vw,24px); font-weight:900; line-height:1.18; text-wrap:balance }
+.lesson-meta { font-size:13px; font-weight:600 }
+.day-finished { padding:10px 14px; background:var(--green-bg); border-radius:12px; color:var(--green-fg); font-size:14px; font-weight:800 }
+#today-strip { color:var(--fg-strong); font-size:14px; padding:14px 16px; gap:10px }
+#today-strip strong { display:block; font-size:14px }
+#today-strip ul { margin:4px 0 0 }
+#today-strip button { font-size:13px; font-weight:600; min-height:32px; color:var(--fg-secondary) }
+#today-strip button b { margin-right:6px; color:var(--fg-strong); font-weight:800 }
+#today-strip button .class-room { margin-left:5px; color:var(--blue-fg); font-weight:800 }
+#today-strip .work-link { color:var(--amber-fg); font-weight:800; text-decoration:underline; text-underline-offset:3px }
+#today-strip button:hover, #study-shortcut button:hover { color:var(--blue-fg); text-decoration:underline }
+#study-shortcut { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px }
+#study-shortcut .secondary { text-align:center; justify-content:center; min-height:42px; font-size:13px; padding:7px 10px }
+#study-shortcut button:first-child { background:var(--blue-bg); border-color:var(--blue-border) }
+#hub-results button { margin:0; text-transform:none; letter-spacing:normal }
+#inbox-toggle { gap:4px }
+#inbox-count:not(:empty) { margin-left:3px; font-weight:900 }
+#admin-messages-bar { max-height:45vh; overflow:auto; padding:2px }
+.tracker-row { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-top:12px; border-top:1px solid var(--border); padding-top:10px }
+.tracker-row > span { color:var(--fg); font-weight:800; font-size:13px; flex:1 1 110px }
+.tracker-row small { display:block; color:var(--muted); font-size:12px; font-weight:500 }
+.tracker-row select, #deck-course { min-height:42px; font-size:14px; margin:0; color-scheme:light }
+:root[data-theme="dark"] select { color-scheme:dark }
+#tab-home .toolbar, .task-card { scroll-margin-top:100px }
+.task-card:focus { outline:3px solid var(--blue-fg) }
+.task-card .meta { overflow-wrap:anywhere }
+#tab-quizzes { gap:12px }
+#tab-quizzes .study-report { margin-bottom:0 }
+#tab-quizzes .quiz-browser-section { min-width:0 }
+.hub-storage, .study-report, .hub-subject, #month-grid, #plan-date { color:var(--fg-strong) }
+#month-grid em { color:var(--red-fg); font-style:normal }
+#month-grid button { margin:0; align-items:center; letter-spacing:0; font-size:14px; gap:1px }
+#month-grid button[aria-current="date"] { box-shadow:inset 0 -3px var(--brand-maroon) }
+#month-grid button:hover, .event-row:hover { background:var(--surface-subtle) }
+#month-grid small { margin-top:6px }
+#tab-schedule:not([data-period="week"]) #schedule-list { grid-template-columns:minmax(0,1fr) }
+#schedule-list { align-items:start }
+.event-row { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding:14px 15px }
+.event-row + .event-row { border-top:1px solid var(--border) }
+.event-time { display:flex; align-items:center; flex-wrap:wrap; gap:7px; color:var(--fg-secondary); font-size:13px; font-weight:700 }
+.event-row > span:last-child { grid-column:2; grid-row:1/3; color:var(--blue-fg); font-size:20px }
+.event-kind { font-size:11px; font-weight:800; background:var(--blue-bg); color:var(--blue-fg); padding:3px 6px; border-radius:6px }
+.event-kind.open-work { background:var(--red-bg); color:var(--red-fg) }
+.event-main { grid-row:2; grid-column:1 }
+.event-main b { font-weight:900 }
+.event-main small { display:block; color:var(--fg-secondary); font-weight:500; font-size:13px }
+@media (min-width:760px) {
+  #tab-schedule[data-period="month"] .calendar-columns { display:grid; align-items:start; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:20px }
+  #month-grid button { min-height:56px }
+  #today-strip > div + div { border-left:1px solid var(--border); padding-left:18px }
+  #today-strip, #study-shortcut { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #today-strip > div:only-child { grid-column:1 / -1 }
+  #study-modes { max-width:530px }
+}
+@media (max-width:480px) {
+  #plan-dates button, #plan-export { font-size:12px }
+  #plan-modes .chip { padding-inline:10px }
+  #today-strip { padding:12px 14px }
+  .lesson-head { font-size:11px }
+  .lesson-meta { font-size:12px }
+  #tab-home .lesson { padding:13px 15px }
+  #today-strip > div + div { padding-top:9px }
+  .hub-tools { margin-bottom:11px }
+  #study-shortcut .secondary { padding:7px; font-size:12px }
+}
+
+.subject-hero .chips { flex-wrap:wrap; overflow:visible }
+.subject-hero .course-practice { color:var(--blue-fg); margin:12px 10px 0 0; white-space:normal }
+.file-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:6px 0 14px }
+.file-filters select { font-size:14px; padding-inline:9px }
+#practice-fallback { margin:0 0 14px; padding:12px; border-radius:10px; background:var(--amber-bg); color:var(--amber-fg); font-weight:700; font-size:14px }
+.study-report { scroll-margin-top:94px }
+#practice-ready { color:var(--fg-secondary) }
+#deck-status { color:var(--green-fg) }
+#tab-quizzes .quiz-search-input { margin-top:0 }
+#tab-quizzes .arcade-hud { margin:0 }
+#tab-quizzes .quiz-browser-head { margin-block:0 }
+#plan-dates button { font-size:18px }
+#plan-dates #plan-today { font-size:13px }
+@media(max-width:540px) {
+  #tab-quizzes .arcade-hud { padding:10px 12px; gap:8px; position:relative }
+  #tab-quizzes .hud-left { padding-right:36px; align-items:flex-start }
+  #tab-quizzes .hud-right { min-height:0; width:100%; gap:0 }
+  #tab-quizzes .hud-right .battery-bar { height:6px; margin:0 }
+  #arcade-sound { position:absolute; top:8px; right:8px }
+  #tab-quizzes .hud-streak-row { gap:4px; margin-top:6px }
+  #tab-quizzes .hud-mini-pill { font-size:11px; padding:3px 6px }
+  #tab-quizzes .hud-title { font-size:15px }
+  #tab-quizzes .hud-sub { font-size:12px }
+  #tab-quizzes .quiz-browser-head { gap:6px }
+  #tab-quizzes .create-quiz-cta { padding:8px; font-size:12px }
+  .subject-hero .chips { display:grid; grid-template-columns:1fr 1fr }
+  .subject-hero .chips .chip { white-space:normal; padding:6px; min-height:41px }
+}
