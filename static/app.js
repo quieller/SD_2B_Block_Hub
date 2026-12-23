@@ -112,7 +112,7 @@ function renderToday(laterClasses = []) {
   const undated = other.filter(t=>!parseDueDate(t.due_at)).length;
   const todayCount = deadlines.filter(t => campus.key(t.due) === campus.key()).length;
   const next = todayCount ? todayCount+" due today" : deadlines.length && deadlines.length+" upcoming";
-  const highlights = [next, overdue && overdue+" overdue", undated && undated+" without a due date"].filter(Boolean);
+  const highlights = [next, overdue && overdue+" overdue", undated && undated+" undated"].filter(Boolean);
   document.getElementById("today-summary").textContent = highlights.join(" · ") || (laterClasses.length ? "Later today" : "No open tasks");
   const reminders = [overdue && overdue+" overdue",undated && undated+" without a due date"].filter(Boolean);
   const summary = reminders.length ? '<button type="button" class="work-link" data-work-list>'+reminders.join(" · ")+'</button>' : "";
@@ -463,14 +463,12 @@ function updateStatus() {
   if (textEl) textEl.textContent = label;
   else el.textContent = label;
 
-  const syncedEl = document.getElementById("last-synced");
-  if (syncedEl) {
-    const formatted = formatShortTime(cache.synced_at);
-    syncedEl.textContent = formatted ? `Last synced ${formatted}` : "Waiting for first sync";
-  }
-
+  const formatted = formatShortTime(cache.synced_at);
+  const lastSync = formatted ? `Last synced ${formatted}` : "Waiting for first sync";
+  document.getElementById("last-synced").textContent =
+    compactScreen.matches && formatted ? `Synced ${formatted}` : lastSync;
   document.getElementById("profile-status").textContent = label;
-  document.getElementById("profile-sync-time").textContent = syncedEl.textContent;
+  document.getElementById("profile-sync-time").textContent = lastSync;
   const profile = document.getElementById("nav-profile");
   profile.dataset.connection = stateClass;
   profile.setAttribute("aria-label", "Profile and settings, "+label);
@@ -859,14 +857,16 @@ function renderTaskCard(t, idx, compactSubject, expandedPosts) {
   if (compactScreen.matches) {
     const state = taskLabel(t.external_id);
     const status = !isAnn && state !== "Pending" ? state : "";
-    const tag = [!compactSubject && code, isAnn ? "Announcement" : "Task"].filter(Boolean).join(" · ");
+    const subject = compactSubject ? "" : `<span class="post-code">${escapeHtml(code)}</span>`;
     const idKey = String(t.external_id);
-    return `<details class="task-card post-row ${isDone ? "is-done" : ""}" data-post-id="${escapeHtml(idKey)}"
+    return `<details class="card task-card post-row ${isDone ? "is-done" : ""}" data-post-id="${escapeHtml(idKey)}"
         ${expandedPosts.has(idKey) ? "open" : ""}>
       <summary>
-        <span class="post-info">${escapeHtml(tag)}
-          ${status ? `<b>${status}</b>` : ""}
-          ${dueBadge ? `<b class="${dueBadge.cls}">${escapeHtml(dueBadge.label)}</b>` : ""}
+        <span class="post-info">
+          <span class="pill ${isAnn ? "pill-ann" : "pill-task"}">${isAnn ? "Announcement" : "Task"}</span>
+          ${subject}
+          ${status ? `<b class="pill ${isDone ? "pill-online" : "pill-ann"}">${escapeHtml(status)}</b>` : ""}
+          ${dueBadge ? `<b class="pill ${dueBadge.cls}">${escapeHtml(dueBadge.label)}</b>` : ""}
         </span>
         <strong>${copyHtml(t.title)}</strong>
         ${note ? `<span class="post-time">${escapeHtml(note)}</span>` : ""}
@@ -1009,10 +1009,11 @@ function renderSubjects() {
             return `<button type="button" class="card card-animate subject-card" style="--i:${idx}" data-open-subject="${escapeHtml(s.code)}">
               <div class="subject-card-top">
                 <span class="subject-code">${escapeHtml(s.code)}</span>
+                ${compactScreen.matches && s.quizzes.length ? `<span class="pill pill-ann">${s.quizzes.length} quiz${s.quizzes.length === 1 ? "" : "zes"}</span>` : ""}
                 <span class="subject-arrow" aria-hidden="true">→</span>
               </div>
               <div class="subject-name">${escapeHtml(s.name || "Class Subject")}</div>
-              ${s.professor ? `<div class="meta" style="margin:0 0 10px;">${escapeHtml(s.professor)}</div>` : ""}
+              ${s.professor ? `<div class="meta">${escapeHtml(s.professor)}</div>` : ""}
               <div class="subject-stats">
                 <span class="pill pill-task">${taskCount} Task${taskCount === 1 ? "" : "s"}</span>
                 <span class="pill pill-task">${annCount} Ann</span>
@@ -1149,7 +1150,6 @@ function renderModules() {
       if (m.note_author) metaBits.push("Notes by @" + m.note_author);
       const sizeStr = formatBytes(m.size_bytes);
       if (sizeStr) metaBits.push(sizeStr);
-      if (compactScreen.matches) metaBits.push(isCached ? "Saved offline" : "Online only");
       return `<article class="card card-animate file-row" style="--i:${idx}">
         <div class="card-top">
           <span class="pill ${isCached ? "pill-ann" : "pill-task"}">${isCached ? "Offline Ready" : "Online"}</span>
@@ -1702,6 +1702,8 @@ function updateArcadeHud() {
   const pct = Math.min(100, Math.round((intoLevel / 500) * 100));
 
   lvlEl.textContent = `LVL ${level}`;
+  const compactLevel = document.getElementById("compact-level");
+  if (compactLevel) compactLevel.textContent = lvlEl.textContent;
   txtEl.textContent = `${xp} XP · ${500 - intoLevel} XP to Level ${level + 1} · ${runs} run${runs === 1 ? "" : "s"}`;
   barEl.style.width = `${pct}%`;
 
@@ -3796,6 +3798,7 @@ function bindEvents() {
     if (choiceBtn) answerSoloChoice(Number(choiceBtn.dataset.soloChoice));
   });
 
+  compactScreen.addEventListener("change", updateStatus);
   window.addEventListener("online", async () => { await checkNameGate(); if(ownerId) fetchUserMessages(); syncNow(false); });
   window.addEventListener("storage", (e) => {
     if (e.key === tracker.storageKey && e.newValue === localStorage.getItem(e.key)) {

@@ -210,11 +210,14 @@ def check_planner(page, context):
     assert page.is_visible(".leaderboard-card")
     page.click('#study-modes [data-mode="solo"]')
     assert page.is_hidden("#arcade-hud")
+    assert page.is_visible("#compact-level")
+    assert page.inner_text("#compact-level") == page.text_content("#hud-level")
     page.select_option("#quiz-course-select","IT 2206")
     assert page.locator("#quizzes-list .start-quiz-btn").count() > 0
     page.select_option("#quiz-course-select","")
     page.click(".study-report summary")
     page.locator("#arcade-hud").wait_for(state="visible")
+    assert page.is_hidden("#compact-level")
     page.select_option("#deck-course","IT 2206")
     page.click("#save-decks")
     page.locator("#deck-status",has_text="19/19 decks saved").wait_for(timeout=20000)
@@ -316,6 +319,7 @@ def check(browser, url, app):
     print("Registered, synced, checked deadlines and streak forgiveness")
     check_mobile_motion(page)
     check_planner(page, context)
+    palettes = set()
     for width in [320, 390, 759, 768, 1280]:
         page.set_viewport_size(dict(width=width, height=840))
         page.wait_for_function("small => !!document.querySelector('.study-report #arcade-hud') === small", arg=width < 760)
@@ -324,6 +328,14 @@ def check(browser, url, app):
         for tab in ["home", "schedule", "subjects", "modules", "quizzes", "profile"]:
             page.click(f'[data-tab="{tab}"]:visible')
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (tab, width)
+            if tab == "subjects":
+                assert page.locator(".subject-card").first.evaluate("""card => {
+                    const style = getComputedStyle(card);
+                    return parseFloat(style.borderBottomWidth) > parseFloat(style.borderTopWidth);
+                }"""), width
+            if tab == "quizzes":
+                palettes.add(tuple(page.evaluate("""() => ["body", ".folder-card", "#study-modes .active"]
+                    .map(selector => getComputedStyle(document.querySelector(selector)).backgroundColor)""")))
         if width < 760:
             assert page.is_visible("#sync-btn")
             page.click("#edit-name summary")
@@ -335,6 +347,7 @@ def check(browser, url, app):
             page.locator("#save-library").wait_for(state="visible")
             page.click(".hub-storage summary")
         print("Layout checked", width)
+    assert len(palettes) == 1, palettes
     page.click('[data-tab="modules"]:visible')
     page.wait_for_selector('[data-cache-file][aria-pressed=true]')
     page.click("[data-cache-file]")
