@@ -67,7 +67,8 @@ def check_offline_lecture(page, context):
     assert page.evaluate("draftQuestions.map(q => q.answer)") == ["primary key", "database", "primary key"]
     page.click("#share-lecture summary")
     page.fill("#note-title", "Database notes")
-    page.fill("#note-course", "IT 2206")
+    assert page.evaluate("Array.from(document.querySelector('#note-course').options).slice(1).map(o => o.value)") == page.evaluate("buildSubjectsData().map(s => s.code)")
+    page.select_option("#note-course", "IT 2206")
     page.select_option("#note-term", "Prelim")
     page.once("dialog", lambda dialog: dialog.accept())
     page.click("#send-lecture")

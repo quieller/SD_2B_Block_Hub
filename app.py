@@ -2326,8 +2326,18 @@ def sync_pull():
 
 def save_lecture_notes(conn, notes):
     accepted = []
-    if not isinstance(notes, list):
+    if not isinstance(notes, list) or not notes:
         return accepted
+    # Match the sources used by buildSubjectsData, without trusting the submitted label.
+    subjects = set()
+    for row in conn.execute("""
+        SELECT course_code FROM schedule UNION SELECT course_code FROM tasks
+        UNION SELECT course_code FROM quizzes UNION SELECT course_code FROM modules
+    """):
+        raw = row["course_code"]
+        code = normalize_course_code(raw) if raw else "General"
+        if not is_hidden_course(raw) and not is_hidden_course(code):
+            subjects.add(code)
     for note in notes[:20]:
         if not isinstance(note, dict):
             continue
@@ -2339,8 +2349,7 @@ def save_lecture_notes(conn, notes):
                 or term not in ("", "Prelim", "Midterm", "Finals") or is_hidden_course(course)
                 or not 0 < len(text) <= 50000 or "\x00" in text):
             continue
-        course = normalize_course_code(course)
-        if is_hidden_course(course):
+        if course not in subjects:
             continue
         # Retries, including a lost acknowledgement, must not create duplicate files.
         key = json.dumps([g.user["id"], title, course, term, text]).encode()

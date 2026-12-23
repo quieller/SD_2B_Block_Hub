@@ -114,6 +114,9 @@ class HubTests(unittest.TestCase):
         note = dict(id="client-note", title="Networks", course="IT 2206", term="Prelim",
                     text="First line\nSecond line with ñ", author="fake")
         batch = dict(owner_id=self.sid, notes=[note])
+        for invalid in ("", "FAKE 9999", "IT 2206 fake", "PE 4"):
+            rejected = self.student.post("/api/sync/push", json=dict(owner_id=self.sid, notes=[dict(note, course=invalid)]))
+            self.assertEqual(rejected.json["accepted_note_ids"], [])
         self.assertEqual(self.admin.post("/api/sync/push", json=batch).status_code, 409)
         for _ in range(2):
             result = self.student.post("/api/sync/push", json=batch)

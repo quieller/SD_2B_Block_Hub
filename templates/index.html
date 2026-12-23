@@ -389,8 +389,10 @@
                   <p class="meta">Everyone in the block can read the text above and see your username. Your photo and quiz stay private.</p>
                   <label class="field-label" for="note-title">Module title</label>
                   <input id="note-title" maxlength="140" placeholder="Lecture notes" />
-                  <label class="field-label" for="note-course">Course</label>
-                  <input id="note-course" maxlength="40" placeholder="e.g., IT 2206" />
+                  <label class="field-label" for="note-course">Subject</label>
+                  <select id="note-course" required>
+                    <option value="">Choose a subject</option>
+                  </select>
                   <label class="field-label" for="note-term">Term</label>
                   <select id="note-term">
                     <option value="">Unassigned</option><option>Prelim</option><option>Midterm</option><option>Finals</option>

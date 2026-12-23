@@ -1032,8 +1032,18 @@ function openSubject(code, subTab = "all") {
   renderSubjects();
 }
 
+function populateModuleSubjects(subjects) {
+  const picker = document.getElementById("note-course");
+  const selected = picker.value;
+  const options = subjects.map(({ code, name }) =>
+    new Option(name && name !== code ? code + " · " + name : code, code));
+  picker.replaceChildren(new Option(options.length ? "Choose a subject" : "Sync to load subjects", ""), ...options);
+  if (options.some(option => option.value === selected)) picker.value = selected;
+}
+
 function renderSubjects() {
   const subjects = buildSubjectsData();
+  populateModuleSubjects(subjects);
   const indexEl = document.getElementById("subjects-index");
   const detailEl = document.getElementById("subject-detail");
   const countEl = document.getElementById("subjects-count");
@@ -3461,6 +3471,7 @@ function bindEvents() {
     else answerSoloChoice(answer);
   });
   restoreLegacyQueue();
+  populateModuleSubjects(buildSubjectsData());
   if (savedDraft.fields) {
     draftFields.forEach(id => { document.getElementById(id).value = savedDraft.fields[id] || ""; });
     const radio = document.querySelectorAll('input[name="q-correct"]')[Number(savedDraft.correct)];

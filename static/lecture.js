@@ -391,11 +391,14 @@ const lectureBuilder = (() => {
   async function shareNote() {
     const text = notes.value.trim();
     const title = el("note-title").value.trim() || "Lecture notes";
-    const course = el("note-course").value.trim() || "General";
+    const course = el("note-course").value;
     const term = el("note-term").value;
     if (!text) return toast("Scan or enter lecture text first.", true);
     if (text.length > 50000 || text.includes("\0")) return toast("Use up to 50,000 characters of plain text.", true);
-    if (isHiddenCourse(course) || isHiddenCourse(getSubjectCode(course))) return toast("Choose a visible course.", true);
+    if (!course || !buildSubjectsData().some(s => s.code === course)) {
+      el("note-course").focus();
+      return toast("Choose a subject before sharing.", true);
+    }
     if (scan) return toast("Wait for the scan to finish.", true);
     if (outbox.notes.length >= 20) return toast("Sync your queued notes first.", true);
     if (outbox.notes.some(n => n.title === title && n.course === course && n.text === text && n.term === term)) {
@@ -446,7 +449,11 @@ const lectureBuilder = (() => {
     el("share-lecture").ontoggle = event => {
       if (!event.target.open) return;
       el("note-title").value ||= el("quiz-title").value;
-      el("note-course").value ||= el("quiz-course").value;
+      const course = el("quiz-course").value.trim();
+      const picker = el("note-course");
+      if (!picker.value && course) {
+        picker.value = Array.from(picker.options).find(o => o.value === getSubjectCode(course))?.value || "";
+      }
     };
     el("send-lecture").onclick = shareNote;
     if (ownerId) {
