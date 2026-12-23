@@ -1004,7 +1004,7 @@ function renderTasks() {
 function buildSubjectsData() {
   const map = new Map();
   const ensure = (rawCode, rawName = "", prof = "") => {
-    if (isHiddenCourse(rawCode)) return null;
+    if (!String(rawCode || "").trim() || isHiddenCourse(rawCode)) return null;
     const code = getSubjectCode(rawCode);
     if (isHiddenCourse(code)) return null;
     if (!map.has(code)) {
@@ -1019,8 +1019,9 @@ function buildSubjectsData() {
 
   (cache.schedule || []).forEach((s) => { const e = ensure(s.course_code, s.course_name, s.professor_name); if (e) e.schedule.push(s); });
   (cache.tasks || []).forEach((t) => { const e = ensure(t.course_code, "", ""); if (e) e.tasks.push(t); });
-  (cache.quizzes || []).forEach((q) => { const e = ensure(q.course_code, "", ""); if (e) e.quizzes.push(q); });
-  (cache.modules || []).forEach((m) => { const e = ensure(m.course_code, "", ""); if (e) e.modules.push(m); });
+  // Quiz and module labels can link to subjects, never create them.
+  for (const q of cache.quizzes || []) map.get(getSubjectCode(q.course_code))?.quizzes.push(q);
+  for (const m of cache.modules || []) map.get(getSubjectCode(m.course_code))?.modules.push(m);
 
   return [...map.values()].sort((a, b) => a.code.localeCompare(b.code));
 }
@@ -1032,18 +1033,20 @@ function openSubject(code, subTab = "all") {
   renderSubjects();
 }
 
-function populateModuleSubjects(subjects) {
-  const picker = document.getElementById("note-course");
-  const selected = picker.value;
-  const options = subjects.map(({ code, name }) =>
-    new Option(name && name !== code ? code + " · " + name : code, code));
-  picker.replaceChildren(new Option(options.length ? "Choose a subject" : "Sync to load subjects", ""), ...options);
-  if (options.some(option => option.value === selected)) picker.value = selected;
+function populateSubjectPickers(subjects) {
+  for (const id of ["quiz-course", "note-course"]) {
+    const picker = document.getElementById(id);
+    const selected = picker.value;
+    const options = subjects.map(({ code, name }) =>
+      new Option(name && name !== code ? code + " · " + name : code, code));
+    picker.replaceChildren(new Option(options.length ? "Choose a subject" : "Sync to load subjects", ""), ...options);
+    if (options.some(option => option.value === selected)) picker.value = selected;
+  }
 }
 
 function renderSubjects() {
   const subjects = buildSubjectsData();
-  populateModuleSubjects(subjects);
+  populateSubjectPickers(subjects);
   const indexEl = document.getElementById("subjects-index");
   const detailEl = document.getElementById("subject-detail");
   const countEl = document.getElementById("subjects-count");
@@ -2686,10 +2689,14 @@ function saveQuizBuilder() {
     return toast("Add or clear the unfinished question before publishing.", true);
   }
   const title = document.getElementById("quiz-title").value.trim();
-  const course = document.getElementById("quiz-course").value.trim() || "SD-2B";
+  const course = document.getElementById("quiz-course").value;
   if (!title) {
     toast("Enter a quiz title.", true);
     return;
+  }
+  if (!course || !buildSubjectsData().some(s => s.code === course)) {
+    document.getElementById("quiz-course").focus();
+    return toast("Choose a subject before publishing.", true);
   }
   if (!draftQuestions.length) {
     toast("Add at least one question.", true);
@@ -3471,7 +3478,7 @@ function bindEvents() {
     else answerSoloChoice(answer);
   });
   restoreLegacyQueue();
-  populateModuleSubjects(buildSubjectsData());
+  populateSubjectPickers(buildSubjectsData());
   if (savedDraft.fields) {
     draftFields.forEach(id => { document.getElementById(id).value = savedDraft.fields[id] || ""; });
     const radio = document.querySelectorAll('input[name="q-correct"]')[Number(savedDraft.correct)];

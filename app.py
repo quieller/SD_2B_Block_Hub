@@ -2324,20 +2324,23 @@ def sync_pull():
     )
 
 
-def save_lecture_notes(conn, notes):
-    accepted = []
-    if not isinstance(notes, list) or not notes:
-        return accepted
-    # Match the sources used by buildSubjectsData, without trusting the submitted label.
+def subject_codes(conn):
+    # Match buildSubjectsData. Student content cannot extend this list.
     subjects = set()
     for row in conn.execute("""
         SELECT course_code FROM schedule UNION SELECT course_code FROM tasks
-        UNION SELECT course_code FROM quizzes UNION SELECT course_code FROM modules
     """):
-        raw = row["course_code"]
-        code = normalize_course_code(raw) if raw else "General"
-        if not is_hidden_course(raw) and not is_hidden_course(code):
+        raw = (row["course_code"] or "").strip()
+        code = normalize_course_code(raw)
+        if raw and not is_hidden_course(raw) and not is_hidden_course(code):
             subjects.add(code)
+    return subjects
+
+
+def save_lecture_notes(conn, notes, subjects):
+    accepted = []
+    if not isinstance(notes, list) or not notes:
+        return accepted
     for note in notes[:20]:
         if not isinstance(note, dict):
             continue
@@ -2381,7 +2384,8 @@ def sync_push():
     accepted_quiz_ids = []
 
     with get_db() as conn:
-        accepted_note_ids = save_lecture_notes(conn, payload.get("notes"))
+        subjects = subject_codes(conn)
+        accepted_note_ids = save_lecture_notes(conn, payload.get("notes"), subjects)
         for att in incoming_attempts:
             if not isinstance(att, dict):
                 continue
@@ -2430,13 +2434,16 @@ def sync_push():
             if conn.execute("SELECT 1 FROM quizzes WHERE id = ?", (qid,)).fetchone():
                 accepted_quiz_ids.append(qid)
                 continue
+            course = str(q.get("course_code") or "").strip()
+            if course not in subjects:
+                continue
 
             conn.execute(
                 "INSERT INTO quizzes (id, title, course_code, source, created_by, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (
                     qid,
                     title[:140],
-                    (str(q.get("course_code") or "SD-2B")).strip()[:40] or "SD-2B",
+                    course,
                     "student",
                     g.user["display_name"],
                     now_iso(),

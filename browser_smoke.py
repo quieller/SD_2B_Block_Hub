@@ -155,6 +155,18 @@ def check(browser, url, app):
     page.click('[data-tab="quizzes"]:visible')
     page.click("#open-create-quiz-btn")
     page.fill("#quiz-title", "Browser Quiz")
+    assert page.evaluate("""() => {
+        const codes = () => buildSubjectsData().map(s => s.code);
+        const expected = JSON.stringify(codes());
+        cache.quizzes.push({course_code: "FAKE 9999"});
+        cache.modules.push({course_code: "FAKE 9999"});
+        const unchanged = JSON.stringify(codes()) === expected;
+        cache.quizzes.pop();
+        cache.modules.pop();
+        return unchanged && ["quiz-course", "note-course"].every(id =>
+          JSON.stringify(Array.from(document.getElementById(id).options).slice(1).map(o => o.value)) === expected);
+    }""")
+    page.select_option("#quiz-course", "IT 2206")
     assert not page.locator("#choice-fields").is_visible()
     page.click("#write-question > summary")
     assert page.locator("#choice-fields").is_visible()
@@ -169,6 +181,7 @@ def check(browser, url, app):
     page.click('[data-tab="quizzes"]:visible')
     page.click("#open-create-quiz-btn")
     assert page.input_value("#quiz-title") == "Browser Quiz"
+    assert page.input_value("#quiz-course") == "IT 2206"
     assert page.locator(".draft-item").count() == 2
     page.select_option("#quiz-visibility", "published")
     page.click("#save-quiz-btn")

@@ -83,11 +83,14 @@ class HubTests(unittest.TestCase):
         self.assertEqual(self.student.post(url, json=dict(player_id=self.aid)).status_code, 403)
 
     def test_mixed_quiz(self):
-        quiz = dict(id="mixed", title="Mixed quiz", questions=[
+        quiz = dict(id="mixed", title="Mixed quiz", course_code="IT 2206", questions=[
             dict(prompt="Capital?", kind="identification", answer="New Delhi"),
             dict(prompt="Boolean?", kind="boolean", correct_index=1),
             dict(prompt="Choice?", options=["A", "B"], correct_index=0),
         ])
+        for invalid in ("", "SD-2B", "FAKE 9999", "IT 2206 fake"):
+            result = self.student.post("/api/sync/push", json=dict(owner_id=self.sid, quizzes=[dict(quiz, course_code=invalid)]))
+            self.assertEqual(result.json["accepted_quiz_ids"], [])
         result = self.student.post("/api/sync/push", json=dict(owner_id=self.sid, quizzes=[quiz]))
         self.assertEqual(result.json["accepted_quiz_ids"], ["mixed"])
         saved = next(q for q in self.admin.get("/api/sync").json["quizzes"] if q["id"] == "mixed")
