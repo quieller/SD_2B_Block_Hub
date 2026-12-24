@@ -1218,20 +1218,20 @@ function getQuizFolderCode(raw) {
   return code === "General" ? "SD-2B" : code;
 }
 
-function updateArenaQuizPickerTrigger() {
-  const quizzes = getAvailableQuizzes();
-  const hiddenInput = document.getElementById("arena-quiz-select");
-  const triggerBtn = document.getElementById("arena-quiz-picker-btn");
-  const badgeEl = document.getElementById("arena-quiz-picker-badge");
-  const titleEl = document.getElementById("arena-quiz-picker-title");
-  const metaEl = document.getElementById("arena-quiz-picker-meta");
+let pickerMode="arena";
+function updateArenaQuizPickerTrigger(mode="arena",quizzes=getAvailableQuizzes()) {
+  const hiddenInput = document.getElementById(mode+"-quiz-select");
+  const triggerBtn = document.getElementById(mode+"-quiz-picker-btn");
+  const badgeEl = document.getElementById(mode+"-quiz-picker-badge");
+  const titleEl = document.getElementById(mode+"-quiz-picker-title");
+  const metaEl = document.getElementById(mode+"-quiz-picker-meta");
   if (!hiddenInput || !triggerBtn || !titleEl) return;
 
   if (!quizzes.length) {
     hiddenInput.value = "";
     if (badgeEl) badgeEl.classList.add("hidden");
     titleEl.textContent = "No quizzes yet";
-    if (metaEl) metaEl.textContent = "Create a quiz first to host a match.";
+    if (metaEl) metaEl.textContent = mode==="solo" ? "Connect to save quizzes for offline practice." : "Create a quiz first to host a match.";
     triggerBtn.disabled = true;
     return;
   }
@@ -1258,10 +1258,10 @@ function updateArenaQuizPickerTrigger() {
 function renderArenaQuizPickerModal() {
   const chipsEl = document.getElementById("arena-quiz-chips");
   const optionsEl = document.getElementById("arena-quiz-options");
-  const hiddenInput = document.getElementById("arena-quiz-select");
+  const hiddenInput = document.getElementById(pickerMode+"-quiz-select");
   if (!chipsEl || !optionsEl || !hiddenInput) return;
 
-  const quizzes = getAvailableQuizzes();
+  const quizzes = pickerMode==="solo" ? studio.choices : getAvailableQuizzes();
   const courses = [...new Set(quizzes.map((q) => getQuizFolderCode(q.course_code)))].sort((a, b) =>
     a.localeCompare(b)
   );
@@ -1309,26 +1309,32 @@ function renderArenaQuizPickerModal() {
     .join("");
 }
 
-function openArenaQuizPicker() {
+function openArenaQuizPicker(mode="arena") {
+  pickerMode=mode;
+  arenaPickerCourse="ALL";
+  document.querySelector("#arena-quiz-modal .game-tag").textContent=mode==="solo"?"Solo practice":"Step 1 of 2 · Select a quiz";
   const modal = document.getElementById("arena-quiz-modal");
-  const triggerBtn = document.getElementById("arena-quiz-picker-btn");
+  const triggerBtn = document.getElementById(pickerMode+"-quiz-picker-btn");
   const searchInput = document.getElementById("arena-quiz-search");
   if (!modal || !getAvailableQuizzes().length) return;
   arenaPickerQuery = "";
   if (searchInput) searchInput.value = "";
   renderArenaQuizPickerModal();
   modal.classList.remove("hidden");
+  document.getElementById("arena-quiz-options").scrollTop=0;
+  if (matchMedia("(pointer:fine)").matches) searchInput.focus();
   if (triggerBtn) triggerBtn.setAttribute("aria-expanded", "true");
   document.body.classList.add("modal-open");
 }
 
 function closeArenaQuizPicker() {
   const modal = document.getElementById("arena-quiz-modal");
-  const triggerBtn = document.getElementById("arena-quiz-picker-btn");
+  const triggerBtn = document.getElementById(pickerMode+"-quiz-picker-btn");
   if (!modal || modal.classList.contains("hidden")) return;
   modal.classList.add("hidden");
   if (triggerBtn) triggerBtn.setAttribute("aria-expanded", "false");
   document.body.classList.remove("modal-open");
+  triggerBtn?.focus({preventScroll:true});
 }
 
 function renderQuizzes() {
@@ -3436,7 +3442,7 @@ function bindEvents() {
   });
   document.getElementById("arena-create-btn").addEventListener("click", () => createArenaRoom());
   document.getElementById("arena-join-btn").addEventListener("click", joinArenaRoom);
-  document.getElementById("arena-quiz-picker-btn").addEventListener("click", openArenaQuizPicker);
+  document.getElementById("arena-quiz-picker-btn").addEventListener("click", () => openArenaQuizPicker());
   document.getElementById("arena-quiz-modal-close").addEventListener("click", closeArenaQuizPicker);
   document.getElementById("arena-quiz-search").addEventListener("input", (e) => {
     arenaPickerQuery = e.target.value;
@@ -3455,9 +3461,10 @@ function bindEvents() {
     }
     const opt = e.target.closest("[data-select-arena-quiz]");
     if (opt) {
-      const hiddenInput = document.getElementById("arena-quiz-select");
+      const hiddenInput = document.getElementById(pickerMode+"-quiz-select");
       if (hiddenInput) hiddenInput.value = opt.dataset.selectArenaQuiz;
-      updateArenaQuizPickerTrigger();
+      if (pickerMode==="solo") studio.describe();
+      else updateArenaQuizPickerTrigger();
       closeArenaQuizPicker();
     }
   });

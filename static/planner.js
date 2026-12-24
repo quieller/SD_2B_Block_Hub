@@ -248,6 +248,7 @@ const planner = (() => {
       pool=pool.filter(q=>!schedule[q.reviewKey]||next(q)<=now).sort((a,b)=>next(a)-next(b));
     }
     if (!pool.length) return toast("No cards due. Save a deck or try a mock exam.");
+    el("course-tools").close();
     activeQuiz={title:subject.code+(mock?" · Mock exam":" · Daily review"),questions:pool.slice(0,mock?30:10)};
     beginSoloRun(true);
   }
@@ -261,9 +262,6 @@ const planner = (() => {
     const available=quizzes.filter(q=>navigator.onLine||hasDeck(q.id));
     const last=mine.map(a=>available.find(q=>q.id===a.quiz_id)).find(Boolean);
     const subjects=buildSubjectsData();
-    const picker=el("deck-course"), selected=picker.value;
-    picker.innerHTML=subjects.filter(s=>s.quizzes.length).map(s=>'<option>'+esc(s.code)+'</option>').join("");
-    if ([...picker.options].some(o=>o.value===selected)) picker.value=selected;
     const review=quizzes.filter(q=>missed[q.id]?.length);
     const resume=review[0]||last;
     updatePractice();
@@ -272,17 +270,6 @@ const planner = (() => {
     el("study-shortcut").innerHTML=(resume?'<button class="secondary" data-resume="'+esc(resume.id)+'">'+
       (review.length?"Review mistakes":"Continue studying")+' · '+esc(resume.title)+'</button>':'<button class="secondary" data-practice>Practice quizzes</button>')+
       '<button class="secondary" data-library>Offline library</button>';
-    el("study-report").innerHTML=subjects.map(s=>{
-      const ids=new Set(s.quizzes.map(q=>q.id));
-      const runs=mine.filter(a=>ids.has(a.quiz_id));
-      const total=runs.reduce((n,a)=>n+Number(a.total),0);
-      const score=runs.reduce((n,a)=>n+Number(a.score),0);
-      const saved=s.quizzes.filter(q=>hasDeck(q.id)).length;
-      const count=runs.reduce((n,r)=>n+r.runs,0);
-      return '<div class="hub-report"><strong>'+esc(s.code)+'</strong><span>'+(total?Math.round(100*score/total)+"% · "+count+(count===1?" run":" runs"):"No runs")+
-        '</span><small>'+saved+'/'+s.quizzes.length+' decks saved</small></div>';
-    }).join("")+review.map(q=>'<button class="secondary" data-resume="'+esc(q.id)+'">Review '+missed[q.id].length+' missed · '+esc(q.title)+'</button>').join("")+
-      '<p class="meta">Open Cards online to save a deck. Offline runs are private and earn no XP.</p>';
   }
   function offlinePractice(id, mistakes=false) {
     const q=getAvailableQuizzes().find(q=>q.id===id);
@@ -314,15 +301,13 @@ const planner = (() => {
       if (!b) return;
       const d=b.dataset;
       if (d.studyCourse) {
-        switchMode("solo");
-        showTab("quizzes");
-        const panel=document.querySelector(".study-report");
-        panel.open=true;
-        if (!packing) {
-          el("deck-course").value=d.studyCourse;
-          el("deck-course").dispatchEvent(new Event("change"));
-        }
-        panel.scrollIntoView({block:"start"});
+        if (packing && el("deck-course").value!==d.studyCourse) return toast("Finish saving the current subject first.");
+        el("course-tools-title").textContent=d.studyCourse+" · Offline practice";
+        if (el("deck-course").value!==d.studyCourse) el("deck-status").textContent="";
+        el("deck-course").value=d.studyCourse;
+        updatePractice();
+        storage();
+        el("course-tools").showModal();
         return;
       }
       if (d.taskLink) return revealTask(d.taskLink);

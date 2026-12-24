@@ -359,22 +359,7 @@
           </div>
 
           <div class="quiz-browser-section">
-            <details class="card-surface study-report">
-              <summary>Offline practice &amp; my progress</summary>
-              {% include 'practice.html' %}
-              <div class="hub-tools hub-wrap">
-                <select id="deck-course" class="task-state" aria-label="Practice subject"></select>
-                <button class="secondary" id="save-decks">Save subject decks</button>
-              </div>
-              <div class="meta" role="status" id="practice-ready"></div>
-              <div class="meta" role="status" id="deck-status"></div>
-              <div class="hub-tools hub-wrap">
-                <button class="secondary" id="daily-run">Daily review</button>
-                <button class="secondary" id="mock-run">Mock exam</button>
-              </div>
-              <p class="meta">Practice privately with saved decks. Review up to 10 new or due cards, or try up to 30 random questions.</p>
-              <div id="study-report"></div>
-            </details>
+            {% include 'practice.html' %}
             <div class="section-header-row quiz-browser-head">
               <div>
                 <h2 class="section-title">Quiz library</h2>
@@ -665,6 +650,14 @@
   <div id="arena-stage" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Live Quiz Arena"></div>
   <div id="quiz-runner" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Quiz Runner"></div>
 
+  <dialog id="course-tools" aria-labelledby="course-tools-title">
+    <form method="dialog"><strong id="course-tools-title"></strong><button class="secondary" aria-label="Close">✕</button></form>
+    <input type="hidden" id="deck-course">
+    <p id="practice-ready" class="meta"></p>
+    <button id="save-decks">Save subject offline</button>
+    <p id="deck-status" class="meta" role="status"></p>
+    <div class="hub-tools hub-wrap"><button class="secondary" id="daily-run">Daily review</button><button class="secondary" id="mock-run">Mock exam</button></div>
+  </dialog>
   <dialog id="note-reader" aria-labelledby="note-heading">
     <header>
       <div><span id="note-info" class="meta"></span><h2 id="note-heading"></h2></div>

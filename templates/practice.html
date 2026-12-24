@@ -1,10 +1,13 @@
 <div class="quick-practice">
-  <label>Subject<select id="quick-course"></select></label>
-  <label>Quiz<select id="quick-quiz"></select></label>
-  <p class="meta" id="quick-description" aria-live="polite"></p>
-  <div class="hub-tools hub-wrap">
-    <button type="button" id="quick-start">Start quiz <span aria-hidden="true">→</span></button>
-    <button type="button" class="secondary" id="quick-cards">Study flashcards</button>
-  </div>
+                <input type="hidden" id="solo-quiz-select" value="" />
+                <button type="button" id="solo-quiz-picker-btn" class="quiz-picker-trigger" aria-haspopup="dialog" aria-expanded="false">
+                  <div class="quiz-picker-copy">
+                    <span id="solo-quiz-picker-badge" class="pill pill-ann quiz-picker-badge hidden"></span>
+                    <span id="solo-quiz-picker-title" class="quiz-picker-title">Choose a quiz…</span>
+                    <span id="solo-quiz-picker-meta" class="meta quiz-picker-meta"></span>
+                  </div>
+                  <span class="quiz-picker-chevron" aria-hidden="true"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                </button>
+  <button type="button" id="quick-start">Start quiz</button>
+  <button type="button" class="secondary" id="quick-cards">Study flashcards</button>
 </div>
-<strong>Saved decks</strong>

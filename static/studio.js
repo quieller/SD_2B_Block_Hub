@@ -51,31 +51,16 @@ const studio = (() => {
         '<svg viewBox="0 0 24 24" class="nav-icon" style="color:'+color+'" aria-hidden="true"><path d="'+path+'"/></svg>'+
         '<b>'+escapeHtml(title)+'</b><small>'+escapeHtml(s.code)+'</small></button>';
     }).join("") || '<p class="meta">Sync to load your subjects.</p>';
-    const courses=[...new Set(pool.map(q=>getSubjectCode(q.course_code)))].sort();
-    const picker=$("quick-course");
-    const previous=picker.value;
-    picker.replaceChildren(...courses.map(c=>new Option(c,c)));
-    if (courses.includes(previous)) picker.value=previous;
-    else if (daily) picker.value=getSubjectCode(daily.course_code);
-    populate();
-  }
-  function populate() {
-    const picker=$("quick-quiz");
-    const items=pool.filter(q=>getSubjectCode(q.course_code)===$("quick-course").value);
-    const previous=picker.value;
-    picker.replaceChildren(...items.map(q=>new Option(uiText(q.title),q.id)));
-    if (items.some(q=>q.id===previous)) picker.value=previous;
-    else if (items.includes(daily)) picker.value=daily.id;
+    if (!selected()) $("solo-quiz-select").value=daily?.id || "";
     describe();
   }
-  const selected=()=>pool.find(q=>q.id===$("quick-quiz").value);
+  const selected=()=>pool.find(q=>q.id===$("solo-quiz-select").value);
   function describe() {
+    updateArenaQuizPickerTrigger("solo",pool);
     const q=selected();
-    for (const id of ["quick-course","quick-quiz","quick-start","quick-cards"]) $(id).disabled=!q;
-    $("quick-description").textContent=q?
-      uiText(q.title)+" · "+q.questions.length+(q.questions.length===1?" question · ":" questions · ")+(saved.has(q.id)?"Saved offline":"Online"):
-      navigator.onLine?"Sync to check for quizzes.":"No saved decks yet. Connect to save a subject.";
-    $("quick-start").firstChild.textContent=navigator.onLine?"Start quiz ":"Practice offline ";
+    $("quick-start").disabled=$("quick-cards").disabled=!q;
+    $("quick-start").textContent=navigator.onLine?"Start quiz":"Practice offline";
+    if (q && saved.has(q.id)) $("solo-quiz-picker-meta").textContent+=" · Saved offline";
   }
   function navigate(tab) {
     $("page-title").classList.toggle("hidden",tab==="home" || tab==="subjects");
@@ -133,10 +118,9 @@ const studio = (() => {
       showTab("quizzes");
       one('[data-mode="solo"]').click();
     };
-    $("quick-course").onchange=populate;
-    $("quick-quiz").onchange=describe;
+    $("solo-quiz-picker-btn").onclick=()=>openArenaQuizPicker("solo");
     $("quick-start").onclick=()=>{if(selected()) startQuiz(selected().id);};
     $("quick-cards").onclick=()=>{if(selected()) openFlashcards(selected().id);};
   }
-  return {init,refresh,navigate,progress,greet};
+  return {init,refresh,navigate,progress,greet,describe,get choices(){return pool;}};
 })();

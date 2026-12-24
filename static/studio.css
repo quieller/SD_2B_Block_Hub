@@ -438,10 +438,14 @@ input,select,textarea,.quiz-search-input { font-weight:620; border-width:1px }
 #quiz-course-pills .chip:focus-visible { outline-offset:-3px }
 #tab-quizzes button.create-quiz-cta { margin:0; font-weight:900 }
 #arcade-sound,#open-lecture-btn { width:44px; min-height:42px; padding:8px }
-.quick-practice { display:grid; grid-template-columns:1fr 2fr; gap:10px; border-bottom:var(--card-line); padding:16px 0; margin-bottom:15px }
-.quick-practice label { font-weight:800; font-size:14px }
-.quick-practice select { display:block; width:100%; margin-top:5px }
-.quick-practice :is(p,div) { grid-column:1/-1; margin:0 }
+ .quick-practice { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:12px; align-items:center }
+.quick-practice #solo-quiz-picker-btn { min-width:0; margin:0; background:var(--surface-subtle); color:var(--fg); border:var(--card-line); box-shadow:var(--raised) }
+.quick-practice .quiz-picker-copy { min-width:0 }
+.quick-practice .quiz-picker-title { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100% }
+#course-tools { width:min(92vw,430px); margin:auto; background:var(--surface); color:var(--fg); padding:22px; border-radius:20px; border:var(--card-line) }
+#course-tools form { display:flex; align-items:center; justify-content:space-between }
+#course-tools::backdrop { background:#0009 }
+#course-tools p { margin:12px 0 }
 #tab-quizzes .quick-practice button { margin:0; padding:10px 14px }
 #quiz-runner .arcade-opt { border:2px solid var(--border-strong); box-shadow:var(--raised) }
 #quiz-runner .opt-text { font-weight:730 }
@@ -489,7 +493,10 @@ input,select,textarea,.quiz-search-input { font-weight:620; border-width:1px }
   .draft-panel { position:static }
 }
 @media(max-width:660px) {
-  .create-meta-grid,#choice-fields,.quick-practice { grid-template-columns:minmax(0,1fr) }
+  .quick-practice { grid-template-columns:1fr 1fr; gap:9px }
+  #solo-quiz-picker-btn { grid-column:1/-1 }
+  #tab-quizzes .quick-practice button { font-size:13px; padding:10px 5px }
+  .create-meta-grid,#choice-fields { grid-template-columns:minmax(0,1fr) }
   .create-quiz-wrap .card-surface { padding:15px }
   .method-switch { grid-template-columns:.88fr .88fr 1.25fr }
   #study-modes,#plan-modes,.method-switch { gap:6px }
