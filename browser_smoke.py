@@ -135,13 +135,14 @@ def check_planner(page, context):
     page.click("#hub-results button")
     assert "SQL test" in page.inner_text("#subject-detail")
     page.click('[data-tab="schedule"]:visible')
-    page.click('[data-view="month"]')
+    page.click("#show-deadlines")
     assert page.locator("#month-grid button").count() >= 28
     assert page.locator("#month-grid em").count() == 2  # one deadline and the legend
     assert not page.locator('#schedule-list [data-open-subject]').count()
     page.click('[data-view="timetable"]')
     assert "AV 402a" in page.inner_text("#schedule-list")
     assert page.is_hidden("#plan-export") and not page.locator("#schedule-list [data-task-link]").count()
+    page.click("#show-deadlines")
     page.click('[data-view="week"]')
     assert not page.locator('#schedule-list [data-open-subject]').count()
     assert "SQL test" in page.inner_text("#schedule-list")
@@ -159,6 +160,8 @@ def check_planner(page, context):
     page.click('[data-day][aria-current="date"]')
     page.click('#schedule-list [data-task-link]')
     assert page.is_visible('#subject-detail [data-post-id="planner-test"]')
+    page.click('#back-to-subjects-btn')
+    assert page.is_visible('#month-grid') and page.is_visible('#schedule-list [data-task-link]')
     page.click('[data-tab="quizzes"]:visible')
     page.click('#study-modes [data-mode="live"]')
     assert page.is_visible(".arena-hub")
@@ -229,10 +232,25 @@ def check_studio(page):
     page.wait_for_selector("#course-row button")
     assert page.locator("#course-row button").count() == 6
     assert page.evaluate('document.fonts.ready.then(()=>document.fonts.check("16px Geist"))')
-    assert page.evaluate("document.querySelector('.key-float').getAnimations().length > 0")
+    assert page.evaluate("document.querySelector('.coffee-steam').getAnimations().length > 0")
+    mug = page.get_by_role("button", name="Latte art on the coffee mug")
+    assert mug.get_attribute("aria-pressed") == "false"
+    mug.click()
+    assert mug.get_attribute("aria-pressed") == "true"
+    assert mug.locator(".mug-body").evaluate("el => el.getAnimations().length === 1")
+    mug.press("Space")
+    assert mug.get_attribute("aria-pressed") == "false"
+    mug.press("Enter")
+    assert mug.get_attribute("aria-pressed") == "true"
+    page.wait_for_function("() => getComputedStyle(document.querySelector('.mug-latte')).opacity === '1'")
+    assert not page.is_visible("#quiz-runner")
     page.emulate_media(reduced_motion="reduce")
     page.wait_for_function("""() => matchMedia('(prefers-reduced-motion: reduce)').matches &&
-        getComputedStyle(document.querySelector('.key-float')).animationName === 'none'""")
+        getComputedStyle(document.querySelector('.coffee-steam')).animationName === 'none'""")
+    mug.click()
+    assert mug.get_attribute("aria-pressed") == "false"
+    page.wait_for_function("() => getComputedStyle(document.querySelector('.mug-latte')).opacity === '0'")
+    page.wait_for_function("() => !document.querySelector('#coffee-mug').getAnimations({subtree:true}).length")
     page.click("#daily-start")
     page.wait_for_selector("#quiz-runner .arcade-prompt")
     page.click("#cancel-quiz-btn")
@@ -246,6 +264,12 @@ def check_studio(page):
     assert page.get_attribute('[data-view="timetable"]', 'aria-pressed') == 'true'
     page.click('[data-tab="quizzes"]:visible')
     assert page.is_visible("#quizzes-list") and not page.locator(".study-report").count()
+    page.click("#filter-quizzes")
+    page.click('[data-quiz-course-pill="IT 2207"]')
+    assert page.inner_text("#filter-quizzes")=="IT 2207"
+    page.click("#filter-quizzes")
+    page.click('[data-quiz-course-pill=""]')
+    assert page.is_visible("#quizzes-list [data-open-quiz-course]")
     live=page.input_value("#arena-quiz-select")
     page.click("#solo-quiz-picker-btn")
     page.click('[data-picker-course="IT 2207"]')
@@ -271,13 +295,23 @@ def check_studio(page):
     page.click("#quiz-library-search")
     assert page.evaluate("document.activeElement.id") == "quiz-library-search"
     page.set_viewport_size(dict(width=1280,height=840))
-    page.click("#rail-toggle")
-    page.wait_for_function("() => document.querySelector('.sidebar').offsetWidth < 100")
-    page.click("#rail-toggle")
+    assert page.locator(".nav-list [data-tab]:visible").count()==5
+    page.keyboard.press("Control+k")
+    assert page.evaluate("document.activeElement.id")=="hub-search"
+    page.fill("#hub-search","IT 2207")
+    page.keyboard.press("ArrowDown")
+    assert page.evaluate("document.activeElement.hasAttribute('data-hit')")
+    page.keyboard.press("Escape")
+    assert page.is_hidden("#hub-results")
+    page.click('[data-tab="home"]:visible')
+    page.click('#course-row [data-open-subject="IT 2207"]')
+    assert "Home" in page.inner_text("#back-to-subjects-btn")
+    page.click("#back-to-subjects-btn")
+    assert page.is_visible("#welcome")
     page.click('[data-tab="home"]:visible')
     page.set_viewport_size(dict(width=390,height=844))
     page.emulate_media(reduced_motion="no-preference")
-    print("Home, Practice, timetable, motion preferences, flashcards and sidebar passed")
+    print("Home, Practice, timetable, motion preferences, flashcards, search and desktop navigation passed")
 
 
 def check(browser, url, app):
@@ -307,7 +341,7 @@ def check(browser, url, app):
       completedTaskIds.add("1");
       renderToday();
     }""")
-    titles = page.locator("#today-strip div:last-child li").all_text_contents()
+    titles = page.locator("#today-strip .deadline-copy strong").all_text_contents()
     assert [s[-1] for s in titles] == ["2", "3", "4"], titles
     assert page.evaluate("""() => computeDailyStreak([0,2,3].map(d =>
         ({ submitted_at: new Date(Date.now() - d*86400000).toISOString() }))).streak""") == 3
@@ -536,6 +570,11 @@ def check_readers(browser, url, app):
     page.click("#note-next")
     page.wait_for_selector('#note-content [aria-label="Page 2"]')
     page.click("#note-close")
+    page.click('[data-tab="home"]:visible')
+    page.click('#study-shortcut [data-continue]')
+    page.wait_for_selector('#note-content [aria-label="Page 2"]')
+    page.click("#note-close")
+    page.click('[data-tab="modules"]:visible')
     for ext in ("docx","pptx"):
         page.click('.read-note:has-text("Lesson '+ext+'")')
         page.locator("#note-content",has_text="Basic & advanced").wait_for()
@@ -547,6 +586,10 @@ def check_readers(browser, url, app):
     page.click('#subjects-grid [data-open-subject="IT 2206"]')
     page.click('[data-subj-tab="modules"]')
     page.click('#subject-detail .read-note:has-text("Lesson docx")')
+    page.locator("#note-content",has_text="Basic & advanced").wait_for()
+    page.click("#note-close")
+    page.click('[data-tab="home"]:visible')
+    page.click('#study-shortcut [data-continue]')
     page.locator("#note-content",has_text="Basic & advanced").wait_for()
     assert not errors, errors
     context.close()

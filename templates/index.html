@@ -80,13 +80,9 @@
   </div>
 
   <div class="app-shell">
-    <aside class="sidebar" aria-label="Primary navigation">
-      <div class="sidebar-brand">
+    <div class="content-wrap">
+      <header class="topbar">
         <span class="wordmark"><svg aria-hidden="true" viewBox="0 0 28 28" fill="currentColor"><path d="M1 7L13 1L25 7L13 13ZM1 10L12 15.5V27L1 21.5ZM15 15.5L26 10V15L15 20.5ZM15 23L26 17.5V21.5L15 27Z"/></svg>2BYTE</span>
-        <button id="rail-toggle" aria-label="Collapse sidebar" aria-expanded="true" type="button">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg>
-        </button>
-      </div>
       <nav class="nav-list" aria-label="Main sections">
         <button type="button" class="nav-btn active" data-tab="home">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
@@ -108,37 +104,14 @@
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg>
           <span>Practice</span>
         </button>
-        <button type="button" class="nav-btn" data-tab="profile">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
-          <span>Profile</span>
-        </button>
       </nav>
-
-      <div class="sidebar-footer">
-        <button class="rail-create" type="button" data-create><span aria-hidden="true">＋</span> <span>Create quiz</span></button>
-        <button class="rail-link" type="button" data-updates>
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l13-5v15L7 14H3ZM7 14l2 7h3l-2-6"/></svg><span>Class updates</span>
-        </button>
-        <button class="rail-link" type="button" data-theme-switch>
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M20 4l-2 2M6 18l-2 2"/></svg>
-          <span>Theme</span><span class="theme-track" aria-hidden="true"></span>
-        </button>
-        <button type="button" class="student" data-profile><span class="avatar"></span><span class="student-info"><b class="student-name"></b><small id="rail-progress"></small></span></button>
-      </div>
-    </aside>
-    <div class="content-wrap">
-      <header class="topbar">
-        <span class="wordmark"><svg aria-hidden="true" viewBox="0 0 28 28" fill="currentColor"><path d="M1 7L13 1L25 7L13 13ZM1 10L12 15.5V27L1 21.5ZM15 15.5L26 10V15L15 20.5ZM15 23L26 17.5V21.5L15 27Z"/></svg>2BYTE</span>
         <div class="search-field">
           <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
-          <input type="search" id="hub-search" placeholder="Search" aria-label="Search Block Hub">
+          <input type="search" id="hub-search" placeholder="Search" aria-label="Search subjects, notes, updates and quizzes" aria-controls="hub-results" autocomplete="off">
+          <kbd aria-hidden="true">/</kbd>
         </div>
         <div class="header-actions">
-          <div class="sync-label">
-            <span id="status-badge" class="badge"><span class="status-dot" aria-hidden="true"></span><span id="status-text" aria-live="polite">Connecting…</span></span>
-            <span id="last-synced" class="meta header-meta"></span>
-          </div>
-          <button type="button" id="theme-toggle-btn" class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode">
+          <button type="button" id="theme-toggle-btn" data-theme-switch class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode">
             <span id="theme-icon" aria-hidden="true">
               <svg class="nav-icon theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/></svg>
               <svg class="nav-icon theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
@@ -148,11 +121,14 @@
             <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
             <span>Install</span>
           </button>
-          <button type="button" id="header-sync-btn" class="icon-btn" title="Sync now" aria-label="Sync now">
+          <button type="button" id="header-sync-btn" class="icon-btn" title="Sync now" aria-label="Sync now" aria-describedby="status-text last-synced"><span class="sync-label">
+            <span id="status-badge" class="badge"><span class="status-dot" aria-hidden="true"></span><span id="status-text" aria-live="polite">Connecting…</span></span>
+            <span id="last-synced" class="meta header-meta"></span>
+          </span>
             <svg class="sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5"/></svg>
           </button>
           <button type="button" id="inbox-toggle" class="icon-btn" aria-label="Inbox" aria-expanded="false" aria-controls="admin-messages-bar"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 10a6.5 6.5 0 0 0-13 0c0 6-3 6-3 8h19c0-2-3-2-3-8M10 21q2 3 4 0"/></svg><span id="inbox-count"></span></button>
-          <button type="button" class="student header-student" data-profile><span class="avatar"></span><b class="student-name"></b><span aria-hidden="true">⌄</span></button>
+          <button type="button" class="student header-student" data-tab="profile" title="Profile" aria-label="Profile"><span class="avatar"></span></button>
         </div>
       </header>
 
@@ -164,43 +140,59 @@
         <div id="admin-messages-bar" class="admin-messages-bar hidden" role="status" aria-live="polite"></div>
         <h1 id="page-title" class="hidden">Home</h1>
         <section id="tab-home" class="tab-panel">
-          <div id="home-date"></div>
-          <h1 id="welcome"><span></span> <b></b></h1>
-          <div class="home-pair">
+          <div class="intro">
+            <div><div id="home-date"></div><h1 id="welcome"><span></span> <b></b></h1></div>
+            <div class="home-actions">
+              <button type="button" class="achievement" title="View your progress" data-profile>
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ff8646" d="M4 13C5 9 9 8 10 2c5 1 7 6 7 9 1-1 2-2 2-4 6 8 1 16-7 16-6 0-10-5-8-10Z"/><path fill="#ffdc78" d="M9 17c1-2 3-3 3-6 6 6 4 10 0 10-3 0-4-2-3-4Z"/></svg><b id="home-streak"></b></span>
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffc74a" stroke="#dc9029" stroke-linejoin="round" stroke-width="1.3" d="M12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8Z"/></svg><b id="home-xp"></b></span>
+              </button>
+              <button class="create-shortcut" type="button" data-create><span aria-hidden="true">＋</span>Create quiz</button>
+            </div>
+          </div>
+          <div class="dashboard">
             <article class="challenge">
-              {% include 'keycaps.html' %}
               <div class="challenge-copy">
-                <div class="eyebrow" id="daily-code"></div>
+                <div class="challenge-tag" id="daily-code"></div>
                 <h2>Daily challenge</h2>
+                <strong id="daily-title"></strong>
                 <p id="daily-details"></p>
                 <button class="solid" id="daily-start" type="button"></button>
               </div>
-              <div class="class-line">
-                <div id="next-class-banner" class="next-class-banner hidden" role="status" aria-live="polite"></div>
-                <button type="button" data-timetable>Timetable ↗</button>
-              </div>
-              <details id="later-classes" hidden><summary>Later classes</summary><ul></ul></details>
+              {% include 'byte.html' %}
             </article>
             <aside class="day-box">
-              <div class="day-title"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18m-13 5 3 3 5-5"/></svg><div><span class="eyebrow">Coming up</span><h2>Task deadlines</h2></div></div>
-              <section id="today-strip" class="today-strip" aria-label="Today"></section>
-              <button class="solid" type="button" data-calendar>View calendar</button>
+              <div class="day-heading">
+                <h2><svg viewBox="0 0 24 24" class="nav-icon" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today’s classes</h2>
+                <button type="button" data-timetable>Timetable →</button>
+              </div>
+              <div id="next-class-banner" class="next-class-banner hidden" role="status" aria-live="polite"></div>
+              <details id="later-classes" hidden><summary>Later classes</summary><ul></ul></details>
+              <div class="day-heading due-heading">
+                <h2><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-13 5 3 3 5-5"/></svg>Deadlines</h2>
+                <button type="button" data-calendar>Calendar →</button>
+              </div>
+              <section id="today-strip" class="today-strip" aria-label="Open deadlines"></section>
             </aside>
+            <section class="home-subjects">
+              <div class="home-heading"><h2>My subjects</h2><button data-subjects type="button">View all →</button></div>
+              <div id="course-row"></div>
+            </section>
+            <section class="home-shortcuts">
+              <div class="home-heading"><h2>Quick access</h2><button type="button" data-updates>Updates ↓</button></div>
+              <div id="study-shortcut"></div>
+            </section>
           </div>
-          <div class="home-heading"><h2>My subjects</h2><button data-subjects type="button">View all →</button></div>
-          <div id="course-row"></div>
-          <div id="study-shortcut"></div>
-          <div class="home-heading" id="updates-heading"><h2>Class updates</h2></div>
+          <div class="home-heading" id="updates-heading"><h2>Class updates</h2><span id="tasks-count" class="meta count-label"></span></div>
           <div class="toolbar">
             <div class="chips" role="tablist" aria-label="Filter updates">
               <button type="button" class="chip active" data-filter="all">All</button>
               <button type="button" class="chip" data-filter="task">Tasks</button>
               <button type="button" class="chip" data-filter="announcement">Announcements</button>
-              <button type="button" class="chip chip-toggle" id="hide-done-btn" aria-pressed="false">Hide Done</button>
-              <button type="button" class="chip chip-toggle" id="hide-overdue-btn" aria-pressed="false">Hide Overdue</button>
+              <button type="button" class="chip chip-toggle" id="hide-done-btn" aria-pressed="false">Hide done</button>
+              <button type="button" class="chip chip-toggle" id="hide-overdue-btn" aria-pressed="false">Hide overdue</button>
             </div>
             <div class="toolbar-right">
-              <span id="tasks-count" class="meta count-label"></span>
               <button type="button" id="sync-btn" class="secondary">
                 <svg class="btn-icon sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5"/></svg>
                 <span>Sync</span>
@@ -230,16 +222,24 @@
         </section>
 
         <section id="tab-schedule" class="tab-panel hidden">
-          <div class="hub-tools hub-wrap">
-            <div class="chips" id="plan-modes" aria-label="Schedule view">
-              <button class="chip active" data-view="timetable" aria-pressed="true">Timetable</button>
+          <div id="plan-modes" role="group" aria-label="Schedule view">
+            <button class="chip active" data-view="timetable" aria-pressed="true">
+              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4m8-4v4M3 9h18m-12 0v12M3 15h18"/></svg>Timetable
+            </button>
+            <button class="chip" id="show-deadlines" aria-pressed="false">
+              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4m8-4v4M3 9h18m-13 5 3 3 5-5"/></svg>Deadlines
+            </button>
+          </div>
+          <h3 id="plan-heading" class="section-title">Weekly class timetable</h3>
+          <div id="weekday-links" role="group" aria-label="Jump to class day"></div>
+          <div id="deadline-tools" hidden>
+            <div class="chips" id="deadline-modes" role="group" aria-label="Deadline view">
               <button class="chip" data-view="month" aria-pressed="false">Month</button>
               <button class="chip" data-view="week" aria-pressed="false">Week</button>
               <button class="chip" data-view="day" aria-pressed="false">Day</button>
             </div>
-            <button class="secondary" id="plan-export">Export week (.ics)</button>
+            <button class="secondary" id="plan-export" title="Export this week’s deadlines to a calendar file">Export week</button>
           </div>
-          <h3 id="plan-heading" class="section-title">Timetable</h3>
           <div class="hub-tools" id="plan-dates">
             <button class="secondary" id="plan-prev" aria-label="Previous period">‹</button>
             <strong id="plan-date" aria-live="polite"></strong>
@@ -331,7 +331,7 @@
                     <span id="arena-quiz-picker-title" class="quiz-picker-title">Choose a quiz…</span>
                     <span id="arena-quiz-picker-meta" class="meta quiz-picker-meta"></span>
                   </div>
-                  <span class="quiz-picker-chevron" aria-hidden="true"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                  <span class="quiz-picker-chevron" aria-hidden="true"><span>Change</span><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
                 </button>
                 <button type="button" id="arena-create-btn" class="game-btn game-btn-mint full-btn">Create Room</button>
               </div>
@@ -373,7 +373,11 @@
               </div>
             </div>
             <div class="quiz-search-wrap">
-              <input id="quiz-library-search" class="quiz-search-input" type="search" placeholder="Search quizzes or lessons" aria-label="Search quizzes" />
+              <div class="quiz-find"><input id="quiz-library-search" class="quiz-search-input" type="search" placeholder="Search quizzes or lessons" aria-label="Search quizzes" />
+                <button type="button" class="secondary" id="filter-quizzes" aria-controls="quiz-course-pills" aria-expanded="false">
+                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h8m4 0h6M3 18h3m4 0h11"/><circle cx="13" cy="6" r="2.25"/><circle cx="8" cy="18" r="2.25"/></svg><span>Filter</span>
+                </button>
+              </div>
               <div id="quiz-course-pills" class="chips quiz-course-pills" role="group" aria-label="Filter quizzes by course"></div>
             </div>
             <div id="quiz-breadcrumb" class="breadcrumb-bar hidden"></div>
@@ -622,10 +626,6 @@
     <button type="button" id="nav-quizzes" data-tab="quizzes">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg>
       <span>Practice</span>
-    </button>
-    <button type="button" id="nav-profile" data-tab="profile">
-      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
-      <span>Profile</span>
     </button>
   </nav>
 

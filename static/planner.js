@@ -40,7 +40,7 @@ const planner = (() => {
     renderAdminMessagesBar();
     el("hub-search").value="";
     el("hub-results").hidden=true;
-    if (tab==="schedule") agenda.open(scheduleView);
+    if (tab==="schedule" && scheduleView!=="restore") agenda.open(scheduleView);
     if (tab==="quizzes") switchMode(arenaRoom?"live":mode);
     if (tab==="modules") storage();
   }
@@ -81,12 +81,18 @@ const planner = (() => {
     for (const q of getAvailableQuizzes()) add(getSubjectCode(q.course_code)+" · Quiz",q.title,"",()=>{
       switchMode("solo");
       showTab("quizzes");
-      quizCourseFilter=getQuizFolderCode(q.course_code); quizFolderCourse=quizFolderModule=null;
-      el("quiz-library-search").value=q.title;
-      el("quiz-library-search").dispatchEvent(new Event("input"));
-      const card=Array.from(el("quizzes-list").querySelectorAll("[data-quiz-id]")).find(b=>b.dataset.quizId===q.id);
-      card?.focus({preventScroll:true});
-      (card||el("quiz-library-search")).scrollIntoView({block:"center"});
+      if (studio.choices.some(item=>item.id===q.id)) {
+        el("solo-quiz-select").value=q.id;
+        studio.describe();
+        el("solo-quiz-picker-btn").focus({preventScroll:true});
+        el("solo-quiz-picker-btn").scrollIntoView({block:"center"});
+      } else {
+        quizCourseFilter=getQuizFolderCode(q.course_code);
+        quizFolderCourse=quizFolderModule=null;
+        el("quiz-library-search").value=q.title;
+        el("quiz-library-search").dispatchEvent(new Event("input"));
+        el("quiz-library-search").scrollIntoView({block:"center"});
+      }
     });
     box.innerHTML=results.map((r,i)=>'<button data-hit="'+i+'"><small>'+esc(r.label)+'</small>'+esc(r.title)+'</button>').join("")||
       '<p>No matches in saved content.</p>';
@@ -262,14 +268,12 @@ const planner = (() => {
     const available=quizzes.filter(q=>navigator.onLine||hasDeck(q.id));
     const last=mine.map(a=>available.find(q=>q.id===a.quiz_id)).find(Boolean);
     const subjects=buildSubjectsData();
-    const review=quizzes.filter(q=>missed[q.id]?.length);
+    const review=available.filter(q=>missed[q.id]?.length);
     const resume=review[0]||last;
     updatePractice();
     storage();
     studio.refresh(subjects,available,deckIds);
-    el("study-shortcut").innerHTML=(resume?'<button class="secondary" data-resume="'+esc(resume.id)+'">'+
-      (review.length?"Review mistakes":"Continue studying")+' · '+esc(resume.title)+'</button>':'<button class="secondary" data-practice>Practice quizzes</button>')+
-      '<button class="secondary" data-library>Offline library</button>';
+    studio.shortcut(resume,review.length>0);
   }
   function offlinePractice(id, mistakes=false) {
     const q=getAvailableQuizzes().find(q=>q.id===id);
@@ -279,11 +283,44 @@ const planner = (() => {
     beginSoloRun(true);
   }
   function init() {
-    el("hub-search").oninput=search;
-    el("hub-search").onkeydown=e=>{if(e.key==="Escape"){e.target.value="";search();}};
+    const input=el("hub-search"), box=el("hub-results");
+    function dismiss() {
+      input.value="";
+      search();
+    }
+    input.oninput=()=>{
+      if (inboxOpen) { inboxOpen=false; renderAdminMessagesBar(); }
+      search();
+    };
+    document.addEventListener("keydown",event=>{
+      if (document.querySelector("dialog[open],.quiz-picker-modal:not(.hidden)") ||
+          document.body.matches(".gate-locked,.quiz-focus-locked")) return;
+      if ((event.key==="/" && !event.target.closest("input,select,textarea,[contenteditable]")) ||
+          ((event.ctrlKey||event.metaKey) && event.key.toLowerCase()==="k")) {
+        event.preventDefault();
+        input.focus();
+        input.select();
+      }
+      if (box.hidden) return;
+      const hits=Array.from(box.querySelectorAll("button"));
+      const index=hits.indexOf(event.target);
+      if (event.key==="Escape") { dismiss(); input.focus(); }
+      if (event.key==="Enter" && event.target===input && hits.length) {
+        event.preventDefault();
+        hits[0].click();
+      }
+      if ((index>=0 || event.target===input) && ["ArrowDown","ArrowUp"].includes(event.key)) {
+        event.preventDefault();
+        const next=index+(event.key==="ArrowDown"?1:-1);
+        (next<0 ? input : hits[next] || hits.at(-1) || input).focus();
+      }
+    });
+    document.addEventListener("pointerdown",e=>{
+      if (!box.hidden && !e.target.closest("#hub-results,.search-field")) dismiss();
+    });
     el("hub-results").onclick=e=>{
       const hit=e.target.closest("[data-hit]");
-      if (hit) results[Number(hit.dataset.hit)].open();
+      if (hit) { input.blur(); results[Number(hit.dataset.hit)].open(); }
     };
     el("inbox-toggle").onclick=()=>{inboxOpen=!inboxOpen;renderAdminMessagesBar();};
     el("study-modes").querySelectorAll("button").forEach(b=>b.onclick=()=>switchMode(b.dataset.mode));
@@ -312,7 +349,7 @@ const planner = (() => {
       }
       if (d.taskLink) return revealTask(d.taskLink);
       if ("library" in d) showTab("modules");
-      if ("practice" in d || d.resume) {switchMode("solo");showTab("quizzes");}
+      if ("practice" in d) {switchMode("solo");showTab("quizzes");}
       if (d.resume) {
         if (getMissedQuestions(d.resume).length) offlinePractice(d.resume,true);
         else startQuiz(d.resume);

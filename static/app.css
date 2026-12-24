@@ -53,7 +53,6 @@
   --shadow-sm: 0 2px 0 #e3dbd4;
   --shadow-md: 0 4px 0 #e3dbd4;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --sidebar-w: 248px;
 }
 
 :root[data-theme="dark"] {
@@ -190,10 +189,6 @@ summary:focus-visible,
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-}
-
-.sidebar {
-  display: none;
 }
 
 .content-wrap {
@@ -2015,95 +2010,6 @@ body.gate-locked {
     flex-direction: row;
   }
 
-  .sidebar {
-    display: flex;
-    flex-direction: column;
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: var(--sidebar-w);
-    background: var(--surface);
-    border-right: 2px solid var(--border);
-    padding: 20px 14px;
-    z-index: 30;
-  }
-
-  .sidebar-brand {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    padding: 4px 6px 20px;
-    border-bottom: 2px solid var(--surface-subtle);
-    margin-bottom: 14px;
-  }
-
-  .sidebar-title {
-    font-size: 17px;
-    font-weight: 900;
-    color: var(--brand-maroon);
-    line-height: 1.15;
-  }
-
-  .sidebar-sub {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--muted);
-  }
-
-  .nav-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .nav-btn {
-    width: 100%;
-    justify-content: flex-start;
-    gap: 12px;
-    min-height: 46px;
-    margin: 0;
-    padding: 10px 14px;
-    border-radius: 14px;
-    border: 2px solid transparent;
-    background: transparent;
-    color: var(--muted);
-    font-size: 13.5px;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: none;
-  }
-
-  .nav-btn:hover {
-    background: var(--surface-subtle);
-    color: var(--fg-strong);
-  }
-
-  .nav-btn.active {
-    background: var(--peach-soft);
-    color: var(--brand-maroon);
-    border-color: var(--peach-border);
-    box-shadow: inset 4px 0 var(--cta-maroon);
-  }
-
-  .sidebar-footer {
-    margin-top: auto;
-    padding: 14px 8px 4px;
-    border-top: 2px solid var(--surface-subtle);
-  }
-
-  .sidebar-meta {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 700;
-  }
-
-  .content-wrap {
-    margin-left: var(--sidebar-w);
-  }
-
-  .mobile-block-tag,
-  .mobile-logo,
   .bottom-nav {
     display: none;
   }

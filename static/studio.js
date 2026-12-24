@@ -18,8 +18,7 @@ const studio = (() => {
     const hour=Math.floor(campus.minute()/60);
     one("#welcome span").textContent=hour<12?"Good morning,":hour<18?"Good afternoon,":"Good evening,";
     one("#welcome b").textContent=first+"!";
-    one(".sidebar .student-name").textContent=name;
-    one(".topbar .student-name").textContent=first;
+    one(".header-student").title="Profile · "+name;
     const initials=name.split(/[,\s]+/).filter(Boolean).slice(0,2).map(n=>Array.from(n)[0]).join("").toUpperCase();
     document.querySelectorAll(".avatar").forEach(a=>a.textContent=initials);
     if (featuredDay !== campus.key()) rotate();
@@ -30,6 +29,7 @@ const studio = (() => {
     const options=(seeds.length?seeds:pool).slice().sort((a,b)=>a.id.localeCompare(b.id));
     daily=options.length ? options[featuredDay%options.length] : null;
     $("daily-code").textContent=daily?getSubjectCode(daily.course_code)+" · "+(parseQuizModule(daily.title).modLabel||"Solo quiz"):"SD-2B · Practice";
+    $("daily-title").textContent=daily ? uiText(parseQuizModule(daily.title).shortTitle) : "";
     const count=daily?.questions.length;
     $("daily-details").textContent=daily?
       count+(count===1?" question":" questions")+"  ·  "+(navigator.onLine?"Up to "+(count*100+20).toLocaleString()+" XP":"Private practice"):
@@ -38,7 +38,8 @@ const studio = (() => {
     $("daily-start").title=daily?uiText(daily.title):"Open practice";
   }
   function progress(xp,streak) {
-    $("rail-progress").textContent=xp.toLocaleString()+" XP · "+streak+"-day streak";
+    $("home-xp").textContent=xp.toLocaleString()+" XP";
+    $("home-streak").textContent=streak+"-day streak";
   }
   function refresh(subjects,available,deckIds) {
     saved=deckIds;
@@ -47,12 +48,33 @@ const studio = (() => {
     rotate();
     $("course-row").innerHTML=subjects.map((s,i)=>{
       const [title,color,path]=icons[s.code] || [s.name||s.code,"#557fc8","M4 4h16v16H4Z"];
-      return '<button type="button" data-open-subject="'+escapeHtml(s.code)+'" title="'+escapeHtml(s.name||s.code)+'" style="--n:'+i+'">'+
-        '<svg viewBox="0 0 24 24" class="nav-icon" style="color:'+color+'" aria-hidden="true"><path d="'+path+'"/></svg>'+
+      return '<button type="button" data-open-subject="'+escapeHtml(s.code)+'" title="'+escapeHtml(s.name||s.code)+'" style="--n:'+i+';--course:'+color+'">'+
+        '<span class="course-icon"><svg viewBox="0 0 24 24" class="nav-icon" aria-hidden="true"><path d="'+path+'"/></svg></span>'+
         '<b>'+escapeHtml(title)+'</b><small>'+escapeHtml(s.code)+'</small></button>';
     }).join("") || '<p class="meta">Sync to load your subjects.</p>';
     if (!selected()) $("solo-quiz-select").value=daily?.id || "";
     describe();
+  }
+  let lastQuiz,hasMistakes;
+  function shortcut(resume,review) {
+    lastQuiz=resume;
+    hasMistakes=review;
+    refreshShortcut();
+  }
+  function refreshShortcut() {
+    const resume=lastQuiz,review=hasMistakes;
+    const last=readJson(accountKey("last-note"),null);
+    const note=cache.modules.find(m=>m.id===last?.id && !isHiddenCourse(m.course_code) && (navigator.onLine || cachedModuleUrls.has(library.path(m))));
+    const box=$("study-shortcut");
+    const row=(label,desc,action,path)=>`<button type="button" ${action}>
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>
+      <span><b>${label}</b><small>${copyHtml(desc)}</small></span><span aria-hidden="true">→</span></button>`;
+    box.innerHTML=row(resume?(review?"Review mistakes":"Try again"):"Practice quizzes",
+      resume?resume.title:"Quizzes and flashcards",resume?'data-resume="'+escapeHtml(resume.id)+'"':"data-practice",
+      "M13 2 4 14h7l-1 8 10-12h-8Z")+
+      row(note?"Continue reading":"Browse notes",note?note.title:"Class files and saved notes",note?"data-continue":"data-library",
+      "M5 3h14v18H5ZM9 8h6M9 12h6M9 16h3");
+    if (note) box.querySelector("[data-continue]").onclick=()=>notesReader.open(note);
   }
   const selected=()=>pool.find(q=>q.id===$("solo-quiz-select").value);
   function describe() {
@@ -78,41 +100,56 @@ const studio = (() => {
       else b.removeAttribute("aria-current");
     });
   }
-  function setRail(compact) {
-    document.documentElement.classList.toggle("compact-nav",compact);
-    $("rail-toggle").setAttribute("aria-expanded",String(!compact));
-    $("rail-toggle").setAttribute("aria-label",compact?"Expand sidebar":"Collapse sidebar");
+  function toggleCoffee(event) {
+    const mug = event.currentTarget;
+    const latte = mug.getAttribute("aria-pressed") !== "true";
+    mug.setAttribute("aria-pressed", String(latte));
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !mug.animate) return;
+
+    // Replay only the tap effects. The three wisps keep their idle rhythm.
+    function play(selector, frames, duration) {
+      const part = mug.querySelector(selector);
+      part.getAnimations().forEach(animation => animation.cancel());
+      part.animate(frames, {duration, easing: "ease-out"});
+    }
+    const tilt = latte ? -7 : 7;
+    play(".mug-body", [
+      {transform: "none"},
+      {transform: `translateY(-12px) rotate(${tilt}deg)`, offset: .32},
+      {transform: `translateY(-2px) rotate(${-tilt/3}deg)`, offset: .68},
+      {transform: "none"}
+    ], 620);
+    play(".mug-ripple", [
+      {opacity: 0, transform: "scale(.15)"},
+      {opacity: 1, transform: "scale(.6)"},
+      {opacity: 0, transform: "scale(1)"}
+    ], 680);
+    play(".mug-steam", [
+      {transform: "none"},
+      {transform: "translateY(-12px) scale(1.28, 1)", opacity: .9},
+      {transform: "translateY(-20px) scale(1.45, 1)", opacity: 0, offset: .64},
+      {transform: "translateY(6px)", opacity: 0, offset: .65},
+      {transform: "none", opacity: 1}
+    ], 900);
   }
   function init() {
     navigate("home");
-    setRail(readJson("sd2b_compact_nav",false));
-    document.querySelectorAll(".sidebar button:not(#rail-toggle)").forEach(b=>{
-      const label=b.hasAttribute("data-profile")?"Profile":b.textContent.trim();
-      b.title=label;
-      b.setAttribute("aria-label",label);
-    });
-    $("rail-toggle").onclick=()=>{
-      const compact=!document.documentElement.classList.contains("compact-nav");
-      setRail(compact);
-      try { localStorage.setItem("sd2b_compact_nav",JSON.stringify(compact)); } catch {}
-    };
     document.querySelectorAll("[data-profile]").forEach(b=>b.onclick=()=>showTab("profile"));
-    one("[data-theme-switch]").onclick=toggleTheme;
     one("[data-create]").onclick=()=>showTab("quiz-create");
+    one("[data-updates]").onclick=()=>{
+      $("updates-heading").scrollIntoView({behavior:scrollBehavior(),block:"start"});
+    };
     one("[data-subjects]").onclick=()=>{
       selectedSubjectCode=null;
       renderSubjects();
       showTab("subjects");
-    };
-    one("[data-updates]").onclick=()=>{
-      showTab("home");
-      $("updates-heading").scrollIntoView({behavior:scrollBehavior()});
     };
     for(const [selector,view] of [["[data-calendar]","month"],["[data-timetable]","timetable"]]) {
       one(selector).onclick=()=>{
         showTab("schedule",view);
       };
     }
+    $("coffee-mug").onclick=toggleCoffee;
     $("daily-start").onclick=()=>{
       if (daily) return startQuiz(daily.id);
       showTab("quizzes");
@@ -122,5 +159,5 @@ const studio = (() => {
     $("quick-start").onclick=()=>{if(selected()) startQuiz(selected().id);};
     $("quick-cards").onclick=()=>{if(selected()) openFlashcards(selected().id);};
   }
-  return {init,refresh,navigate,progress,greet,describe,get choices(){return pool;}};
+  return {init,refresh,navigate,progress,greet,describe,shortcut,refreshShortcut,color:code=>icons[code]?.[1]||"#5e9adf",get choices(){return pool;}};
 })();

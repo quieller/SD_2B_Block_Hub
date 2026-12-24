@@ -105,8 +105,14 @@ function renderToday(laterClasses = []) {
     .sort((a, b) => a.due - b.due).slice(0, 3);
   const rows = laterClasses.map(s => `<li><button type="button" data-open-subject="${escapeHtml(getSubjectCode(s.course_code))}"><b>${escapeHtml(s.course_code)}</b> ${escapeHtml(s.start_time)}–${escapeHtml(s.end_time)}<span class="class-room">${escapeHtml(s.room || "TBA")}</span></button></li>`);
   const tasks = deadlines.map(t => {
-    const date = campus.format(t.due, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-    return `<li><button type="button" data-task-link="${escapeHtml(t.external_id)}"><b>${escapeHtml(date)}</b> ${copyHtml(t.title)}</button></li>`;
+    const month = campus.format(t.due,{month:"short"});
+    const day = campus.format(t.due,{day:"numeric"});
+    const time = campus.format(t.due,{hour:"numeric",minute:"2-digit"});
+    const code = getSubjectCode(t.course_code);
+    return `<li><button type="button" data-task-link="${escapeHtml(t.external_id)}">
+      <span class="deadline-date">${month}<b>${day}</b></span>
+      <span class="deadline-copy"><strong>${copyHtml(t.title)}</strong><small>${escapeHtml(code)} · ${campus.key(t.due)===campus.key()?"Today, ":""}${time}</small></span>
+      <span aria-hidden="true">›</span></button></li>`;
   });
   const overdue = other.filter(t=>getDueBadge(t)?.isOverdue).length;
   const undated = other.filter(t=>!parseDueDate(t.due_at)).length;
@@ -114,6 +120,7 @@ function renderToday(laterClasses = []) {
   const summary = reminders.length ? '<button type="button" class="work-link" data-work-list>'+reminders.join(" · ")+'</button>' : "";
   const later=document.getElementById("later-classes");
   later.hidden=!rows.length;
+  later.querySelector("summary").textContent=rows.length+" more "+(rows.length===1?"class":"classes")+" today";
   later.querySelector("ul").innerHTML=rows.join("");
   document.getElementById("today-strip").innerHTML = `
     <div><ul>${tasks.join("") || "<li>No upcoming deadlines.</li>"}</ul>${summary}</div>`;
@@ -125,7 +132,8 @@ function renderNextClassBanner() {
   const list = (cache.schedule || []).filter((s) => !isHiddenCourse(s.course_code));
   if (!list.length) {
     renderToday();
-    banner.classList.add("hidden");
+    banner.classList.remove("hidden");
+    banner.innerHTML='<div class="day-finished">Sync to see your timetable.</div>';
     return;
   }
   const todayKey = DAY_NAMES[campus.weekday(campus.key())];
@@ -149,12 +157,13 @@ function renderNextClassBanner() {
   if (lesson) {
     const diff = lesson.startMins-nowMins;
     const room = lesson.room==="OL" ? "Online" : lesson.room || "Room TBA";
-    const countdown = diff < 60 ? diff+" min" : Math.floor(diff/60)+"h "+(diff%60)+"m";
+    const minutes = current ? lesson.endMins-nowMins : diff;
+    const countdown = minutes < 60 ? minutes+" min" : Math.floor(minutes/60)+"h"+(minutes%60 ? " "+(minutes%60)+"m":"");
     const subject = getSubjectCode(lesson.course_code);
     const title = lesson.course_name || getSubjectName((cache.tasks||[]).find(t=>getSubjectCode(t.course_code)===subject)?.course_code) || (lesson.room==="OL"?"Online class":"Class in "+(lesson.room || "person"));
     banner.innerHTML=`<button type="button" class="lesson" title="${escapeHtml(title)}" data-open-subject="${escapeHtml(subject)}">
       <span class="lesson-head"><b>${current?"In class":"Up next"} · ${escapeHtml(subject)}</b>
-      <span>${current?"Ends in "+(lesson.endMins-nowMins)+" min":"In "+countdown}</span></span>
+      <span>${(current?"Ends in ":"In ")+countdown}</span></span>
       <strong>${copyHtml(title || lesson.course_code)}</strong>
       <span class="lesson-meta">${escapeHtml([lesson.start_time+" – "+lesson.end_time,room,lesson.professor_name].filter(Boolean).join(" · "))}</span>
     </button>`;
@@ -183,6 +192,7 @@ function renderNextClassBanner() {
   banner.innerHTML = '<div class="day-finished">'+(todays.length?'No more classes today':'No classes today')+'</div>';
 }
 let selectedSubjectCode = null;
+let subjectOrigin = null;
 let subjectSubTab = "all";
 let isSyncing = false;
 let syncFailed = false;
@@ -240,6 +250,7 @@ let arenaPickerCourse = "ALL";
 let arenaPickerQuery = "";
 let inboxMessages = readJson(accountKey("hub_inbox"), []);
 let currentTab = "home";
+let builderOrigin="quizzes";
 let onlineUsers = [];
 let presenceTimer = null;
 
@@ -464,6 +475,7 @@ function updateStatus() {
   if (syncedEl) {
     const formatted = formatShortTime(cache.synced_at);
     syncedEl.textContent = formatted ? `Last synced ${formatted}` : "Waiting for first sync";
+    document.getElementById("header-sync-btn").title = label+" · "+syncedEl.textContent+" · Sync now";
   }
 
   const banner = document.getElementById("offline-sync-banner");
@@ -709,6 +721,10 @@ function scrollBehavior() {
 }
 
 function showTab(tab,scheduleView) {
+  if (tab==="quiz-create") {
+    builderOrigin=currentTab==="home"?"home":"quizzes";
+    document.getElementById("back-from-create-btn").textContent="← "+TAB_TITLES[builderOrigin];
+  }
   currentTab = tab;
   planner.navigate(tab,scheduleView);
   if (tab === "quizzes") refreshArenaActivity();
@@ -896,6 +912,7 @@ function buildSubjectsData() {
 }
 
 function openSubject(code, subTab = "all") {
+  subjectOrigin = {tab:currentTab, scroll:window.scrollY};
   selectedSubjectCode = code;
   subjectSubTab = subTab;
   showTab("subjects");
@@ -933,7 +950,7 @@ function renderSubjects() {
           .map((s, idx) => {
             const taskCount = s.tasks.filter((t) => String(t.kind || "").toLowerCase() !== "announcement").length;
             const annCount = s.tasks.length - taskCount;
-            return `<button type="button" class="card card-animate subject-card" style="--i:${idx}" data-open-subject="${escapeHtml(s.code)}">
+            return `<button type="button" class="card card-animate subject-card" style="--i:${idx};--course:${studio.color(s.code)}" data-open-subject="${escapeHtml(s.code)}">
               <div class="subject-card-top">
                 <span class="subject-code">${escapeHtml(s.code)}</span>
                 <span class="subject-arrow" aria-hidden="true">→</span>
@@ -994,7 +1011,7 @@ function renderSubjects() {
 
   detailEl.innerHTML = `
     <div class="subject-hero card-surface">
-      <button type="button" id="back-to-subjects-btn" class="secondary back-btn">← All Subjects</button>
+      <button type="button" id="back-to-subjects-btn" class="secondary back-btn">← ${subjectOrigin?.tab && subjectOrigin.tab!=="subjects" ? TAB_TITLES[subjectOrigin.tab] : "All subjects"}</button>
       <h2 class="subject-hero-title">${escapeHtml(subj.code)}${subj.name ? ` — ${escapeHtml(subj.name)}` : ""}</h2>
       <div class="meta" style="margin:0;">${escapeHtml(
         [subj.professor, `${subj.tasks.length} update${subj.tasks.length===1?"":"s"}`,
@@ -1319,6 +1336,7 @@ function openArenaQuizPicker(mode="arena") {
   if (!modal || !getAvailableQuizzes().length) return;
   arenaPickerQuery = "";
   if (searchInput) searchInput.value = "";
+  document.getElementById("arena-quiz-chips").scrollLeft=0;
   renderArenaQuizPickerModal();
   modal.classList.remove("hidden");
   document.getElementById("arena-quiz-options").scrollTop=0;
@@ -1335,6 +1353,14 @@ function closeArenaQuizPicker() {
   if (triggerBtn) triggerBtn.setAttribute("aria-expanded", "false");
   document.body.classList.remove("modal-open");
   triggerBtn?.focus({preventScroll:true});
+}
+
+function enterQuizFolder() {
+  renderQuizzes();
+  const path=document.getElementById("quiz-breadcrumb");
+  path.querySelector("button")?.focus({preventScroll:true});
+  if (path.getBoundingClientRect().top>innerHeight/2 || path.getBoundingClientRect().top<80)
+    path.scrollIntoView({block:"start",behavior:scrollBehavior()});
 }
 
 function renderQuizzes() {
@@ -1371,6 +1397,11 @@ function renderQuizzes() {
   }
   const courses = [...courseMap.keys()].sort((a, b) => a.localeCompare(b));
 
+  if (quizCourseFilter && !courseMap.has(quizCourseFilter)) quizCourseFilter = "";
+  const filterButton=document.getElementById("filter-quizzes");
+  filterButton.hidden=courses.length<=1;
+  filterButton.querySelector("span").textContent=quizCourseFilter||"Filter";
+  filterButton.classList.toggle("has-filter",Boolean(quizCourseFilter));
   const coursePillsEl = document.getElementById("quiz-course-pills");
   if (coursePillsEl) {
     const allBtn = `<button type="button" aria-pressed="${!quizCourseFilter}" class="chip ${!quizCourseFilter ? "active" : ""}" data-quiz-course-pill="">All</button>`;
@@ -1381,8 +1412,6 @@ function renderQuizzes() {
       .join("");
     coursePillsEl.innerHTML = courses.length > 1 ? allBtn + pillBtns : "";
   }
-
-  if (quizCourseFilter && !courseMap.has(quizCourseFilter)) quizCourseFilter = "";
 
   const searchTerm = quizSearchQuery.trim().toLowerCase();
   const isFiltering = Boolean(searchTerm || quizCourseFilter);
@@ -1424,7 +1453,7 @@ function renderQuizzes() {
         const subInfo = modSet.size
           ? `${modSet.size} module${modSet.size === 1 ? "" : "s"} · ${items.length} quiz${items.length === 1 ? "" : "zes"}`
           : `${items.length} quiz${items.length === 1 ? "" : "zes"} · ${totalQs} Qs`;
-        return `<div class="folder-card card-animate" role="button" tabindex="0" style="--i:${idx}" data-open-quiz-course="${escapeHtml(course)}">
+        return `<div class="folder-card card-animate" role="button" tabindex="0" style="--i:${idx};--course:${studio.color(course)}" data-open-quiz-course="${escapeHtml(course)}">
           <div class="folder-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4.1l2 2h6.9A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
           </div>
@@ -3315,7 +3344,14 @@ function bindEvents() {
   document.getElementById("logout-btn").addEventListener("click", handleAuthLogout);
   arcadeAudio.bindToggle();
   document.querySelectorAll("[data-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => showTab(btn.dataset.tab));
+    btn.addEventListener("click", () => {
+      if (btn.dataset.tab==="subjects") {
+        selectedSubjectCode=null;
+        subjectOrigin=null;
+        renderSubjects();
+      }
+      showTab(btn.dataset.tab);
+    });
   });
 
   document.querySelectorAll(".chip[data-filter]").forEach((btn) => {
@@ -3351,6 +3387,10 @@ function bindEvents() {
     if (cb) setTaskState(cb.dataset.taskState, cb.value);
   });
 
+  const filterButton=document.getElementById("filter-quizzes");
+  filterButton.onclick=()=>{
+    filterButton.setAttribute("aria-expanded",String(filterButton.getAttribute("aria-expanded")!=="true"));
+  };
   const quizSearchEl = document.getElementById("quiz-library-search");
   if (quizSearchEl) {
     quizSearchEl.addEventListener("input", (e) => {
@@ -3364,7 +3404,10 @@ function bindEvents() {
     if (coursePill) {
       quizCourseFilter = coursePill.dataset.quizCoursePill || "";
       renderQuizzes();
-      document.querySelector("#quiz-course-pills .active")?.focus({preventScroll:true});
+      if (filterButton.offsetWidth) {
+        filterButton.setAttribute("aria-expanded","false");
+        filterButton.focus({preventScroll:true});
+      } else document.querySelector("#quiz-course-pills .active")?.focus({preventScroll:true});
       return;
     }
     const fcOpen = e.target.closest("[data-flashcards-id]");
@@ -3446,6 +3489,7 @@ function bindEvents() {
   document.getElementById("arena-quiz-modal-close").addEventListener("click", closeArenaQuizPicker);
   document.getElementById("arena-quiz-search").addEventListener("input", (e) => {
     arenaPickerQuery = e.target.value;
+    document.getElementById("arena-quiz-options").scrollTop=0;
     renderArenaQuizPickerModal();
   });
   document.getElementById("arena-quiz-modal").addEventListener("click", (e) => {
@@ -3456,6 +3500,7 @@ function bindEvents() {
     const chip = e.target.closest("[data-picker-course]");
     if (chip) {
       arenaPickerCourse = chip.dataset.pickerCourse;
+      document.getElementById("arena-quiz-options").scrollTop=0;
       renderArenaQuizPickerModal();
       return;
     }
@@ -3525,9 +3570,12 @@ function bindEvents() {
     }
 
     if (e.target.closest("#back-to-subjects-btn")) {
-      selectedSubjectCode = null;
-      showTab("subjects");
+      const origin=subjectOrigin;
+      selectedSubjectCode=null;
+      subjectOrigin=null;
       renderSubjects();
+      showTab(origin?.tab || "subjects","restore");
+      window.scrollTo({top:origin?.scroll || 0,behavior:"instant"});
       return;
     }
 
@@ -3541,26 +3589,25 @@ function bindEvents() {
     // Allow starting quizzes directly from a Subject Detail Page
     const subjQuizBtn = e.target.closest("#subject-detail .start-quiz-btn");
     if (subjQuizBtn) {
-      showTab("quizzes");
       startQuiz(subjQuizBtn.dataset.quizId);
     }
   });
 
   document.getElementById("open-create-quiz-btn").addEventListener("click", () => showTab("quiz-create"));
-  document.getElementById("back-from-create-btn").addEventListener("click", () => showTab("quizzes"));
+  document.getElementById("back-from-create-btn").addEventListener("click", () => showTab(builderOrigin));
   document.getElementById("quizzes-list").addEventListener("click", (e) => {
     if (e.target.closest(".admin-delete-btn")) return;
     const courseBtn = e.target.closest("[data-open-quiz-course]");
     if (courseBtn) {
       quizFolderCourse = courseBtn.dataset.openQuizCourse;
       quizFolderModule = null;
-      renderQuizzes();
+      enterQuizFolder();
       return;
     }
     const modBtn = e.target.closest("[data-open-quiz-module]");
     if (modBtn) {
       quizFolderModule = modBtn.dataset.openQuizModule;
-      renderQuizzes();
+      enterQuizFolder();
       return;
     }
     const startBtn = e.target.closest(".start-quiz-btn");
@@ -3580,14 +3627,14 @@ function bindEvents() {
       e.preventDefault();
       quizFolderCourse = courseBtn.dataset.openQuizCourse;
       quizFolderModule = null;
-      renderQuizzes();
+      enterQuizFolder();
       return;
     }
     const modBtn = e.target.closest("[data-open-quiz-module]");
     if (modBtn) {
       e.preventDefault();
       quizFolderModule = modBtn.dataset.openQuizModule;
-      renderQuizzes();
+      enterQuizFolder();
     }
   });
 

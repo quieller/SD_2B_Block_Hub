@@ -93,7 +93,22 @@ const notesReader = (() => {
   }
 
   let revision=0, resource, pdf, pdfPage=1, rendering;
+  // Only remember the most recently opened note, and only for this account and revision.
+  let reading=null;
+  function remember() {
+    if (!reading || !ownerId) return;
+    try { localStorage.setItem(accountKey("last-note"),JSON.stringify(reading)); } catch {}
+  }
+  function resume(m) {
+    const last=readJson(accountKey("last-note"),null);
+    const version=JSON.stringify([m.version,m.updated_at]);
+    const same=last?.id===m.id && last.version===version;
+    reading={id:m.id,version,page:same ? Number(last.page)||1 : 1,scroll:same ? Number(last.scroll)||0 : 0};
+    pdfPage=reading.page;
+    remember();
+  }
   function release() {
+    reading=null;
     revision++;
     if (resource) URL.revokeObjectURL(resource);
     rendering?.cancel();
@@ -130,6 +145,8 @@ const notesReader = (() => {
       $("note-zoom").hidden=false;
       content.replaceChildren(canvas);
       content.scrollTop=0;
+      content.scrollLeft=0;
+      if (reading) { reading.page=pdfPage; remember(); }
       p.cleanup();
     } catch {
       if(current===revision) content.textContent="This page couldn’t be displayed. Download the PDF to open it on your device.";
@@ -163,6 +180,7 @@ const notesReader = (() => {
     try {
       const response=await library.read(url);
       if (current!==revision) return;
+      resume(m);
       if (format==="Image") {
         const blob=await response.blob();
         if (current!==revision) return;
@@ -182,7 +200,10 @@ const notesReader = (() => {
       } else {
         const text=["DOCX","PPTX"].includes(format)
           ? await officeText(new Uint8Array(await response.arrayBuffer())) : await response.text();
-        if (current===revision) content.textContent=text || "This note is empty.";
+        if (current===revision) {
+          content.textContent=text || "This note is empty.";
+          content.scrollTop=reading.scroll;
+        }
       }
     } catch {
       if (current===revision) content.textContent=navigator.onLine || cachedModuleUrls.has(url)
@@ -216,11 +237,17 @@ const notesReader = (() => {
     $("note-previous").onclick=()=>displayPage(-1);
     $("note-next").onclick=()=>displayPage(1);
     const dialog=$("note-reader");
+    $("note-content").addEventListener("scroll",()=>{
+      if (reading && dialog.open && !pdf) reading.scroll=$("note-content").scrollTop;
+    },{passive:true});
+    window.addEventListener("pagehide",remember);
     $("note-close").onclick=()=>dialog.close();
     dialog.onclick=e=>{if(e.target===dialog) dialog.close();};
     dialog.onclose=()=>{
       if (dialog.open) return;
+      remember();
       release();
+      studio.refreshShortcut();
       $("note-content").replaceChildren();
       delete $("note-download").dataset.module;
     };

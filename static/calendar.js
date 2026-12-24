@@ -101,7 +101,7 @@ const agenda = (() => {
     const label = r.task ? (complete ? taskLabel(id) : r.due < Date.now() ? "Overdue" : "Due") : "Class";
     const attr = r.task ? 'data-task-link="'+escapeHtml(id)+'"' :
       'data-open-subject="'+escapeHtml(getSubjectCode(r.subject))+'"';
-    return '<button type="button" class="event-row" '+attr+'><span class="event-time">'+escapeHtml(r.time)+
+    return '<button type="button" class="event-row" style="--course:'+studio.color(getSubjectCode(r.subject||r.task?.course_code))+'" '+attr+'><span class="event-time">'+escapeHtml(r.time)+
       '<span class="event-kind '+(r.task&&!complete?"open-work":"")+'">'+label+'</span></span>'+
       '<span class="event-main"><b>'+copyHtml(r.name)+'</b><small>'+copyHtml(r.detail)+'</small></span>'+
       '<span aria-hidden="true">›</span></button>';
@@ -114,7 +114,10 @@ const agenda = (() => {
     const fullWeek=timetable || view==="week";
     const days=week(), events=eventIndex(timetable);
     $("plan-dates").hidden=timetable;
-    $("plan-export").hidden=timetable;
+    $("deadline-tools").hidden=timetable;
+    $("weekday-links").hidden=!timetable;
+    $("show-deadlines").setAttribute("aria-pressed",String(!timetable));
+    $("show-deadlines").classList.toggle("active",!timetable);
     $("plan-heading").textContent=timetable?"Weekly class timetable":"Task deadlines";
     const grid=$("month-grid");
     grid.hidden=view!=="month";
@@ -122,18 +125,24 @@ const agenda = (() => {
     $("plan-date").textContent = view==="month" ? campus.date(cursor,{month:"long",year:"numeric"}) :
       view==="day" ? campus.date(cursor,{month:"short",day:"numeric",year:"numeric"}) :
       shortDate(days[0])+" – "+shortDate(days[6]);
-    for (const b of $("plan-modes").querySelectorAll("button")) {
+    for (const b of $("tab-schedule").querySelectorAll("[data-view]")) {
       b.setAttribute("aria-pressed",String(b.dataset.view===view));
       b.classList.toggle("active",b.dataset.view===view);
     }
     if (!grid.hidden) monthGrid(events,today);
+    const links=[];
     $("schedule-list").innerHTML=(fullWeek?days:[cursor]).map(day=>{
       const rows=events(day);
       if (!rows.length && fullWeek) return "";
-      return '<section class="day-group '+(day===today?"is-today":"")+'"><div class="day-header">'+
+      if (timetable) links.push('<button type="button" data-jump-day="'+day+'"'+(day===today?' aria-current="date"':'')+'>'+campus.date(day,{weekday:"short"})+'</button>');
+      return '<section tabindex="-1" id="class-day-'+day+'" class="day-group '+(day===today?"is-today":"")+'"><div class="day-header">'+
         campus.date(day,timetable?{weekday:"long"}:{weekday:"long",month:"short",day:"numeric"})+(day===today?" · Today":"")+'</div>'+
         (rows.map(row).join("")||'<div class="empty-state">No deadlines on this day.</div>')+'</section>';
     }).join("")||'<div class="empty-state">'+(timetable?'No schedule synced yet.':'No deadlines this week.')+'</div>';
+    const shortcuts=$("weekday-links");
+    if (shortcuts.innerHTML!==links.join("")) {
+      shortcuts.innerHTML=links.join("");
+    }
   }
 
   // iCalendar lines are limited in octets, not JavaScript characters.
@@ -178,7 +187,15 @@ const agenda = (() => {
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   }
   function init() {
-    $("plan-modes").querySelectorAll("button").forEach(b=>b.onclick=()=>{view=b.dataset.view;if(view==="timetable") cursor=campus.key();render();});
+    $("show-deadlines").onclick=()=>{if(view==="timetable") open("month");};
+    $("weekday-links").onclick=e=>{
+      const day=e.target.closest("[data-jump-day]")?.dataset.jumpDay;
+      const target=$("class-day-"+day);
+      if (!target) return;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({behavior:scrollBehavior(),block:"start"});
+    };
+    $("tab-schedule").querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;if(view==="timetable") cursor=campus.key();render();});
     for (const [id,n] of [["plan-prev",-1],["plan-next",1]]) $(id).onclick=()=>{
       cursor=view==="month"?nextMonth(cursor,n):cursor+(view==="day"?n:n*7);
       render();
