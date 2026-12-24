@@ -1,8 +1,16 @@
-const CACHE_NAME = "sd2b-shell-v32";
+const CACHE_NAME = "sd2b-shell-v38";
 const OCR_CACHE = "sd2b-ocr-v1";
 const SHELL_ASSETS = [
   "/",
   "/static/app.css",
+  "/static/studio.css",
+  "/static/studio.js",
+  "/static/geist.woff2",
+  "/static/nunito.woff2",
+  "/static/notes.js",
+  "/static/pdf.min.mjs",
+  "/static/pdf.worker.min.mjs",
+  "/static/fflate.mjs",
   "/static/app.js",
   "/static/calendar.js",
   "/static/tracker.js",

@@ -1,11 +1,11 @@
 {
   "name": "SD - 2B · 2Byte Block Hub",
   "short_name": "2Byte Hub",
-  "description": "Offline-first updates, schedule, modules, and quizzes for SD - 2B (2Byte).",
+  "description": "Offline-first updates, schedule, notes, and quizzes for SD - 2B (2Byte).",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#791215",
-  "theme_color": "#791215",
+  "background_color": "#121314",
+  "theme_color": "#121314",
   "icons": [
     {
       "src": "/static/icon-192.png",

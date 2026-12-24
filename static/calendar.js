@@ -44,7 +44,7 @@ const campus = (() => {
 
 const agenda = (() => {
   const $ = id => document.getElementById(id);
-  let view = "month", cursor = campus.key(), lastToday = cursor;
+  let view = "timetable", cursor = campus.key(), lastToday = cursor;
   const shortDate = day => campus.date(day, {month:"short",day:"numeric"});
   const monday = () => cursor - (campus.weekday(cursor)+6)%7;
   const week = () => Array.from({length:7}, (_,i)=>monday()+i);
@@ -193,5 +193,10 @@ const agenda = (() => {
       $("month-grid").querySelector('[aria-pressed="true"]').focus({preventScroll:true});
     };
   }
-  return {init,render};
+  function open(initialView="timetable") {
+    view=initialView;
+    cursor=campus.key();
+    render();
+  }
+  return {init,render,open};
 })();

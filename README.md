@@ -1,40 +1,42 @@
 # SD - 2B Block Hub
 
-Offline-first Progressive Web App (PWA) for SD - 2B class updates, weekly schedule, shared lecture modules, and student-created quizzes.
+Offline-first Progressive Web App (PWA) for SD - 2B class updates, weekly schedule, shared notes, and student-created quizzes.
 
 ## Features
-- **Updates:** Tasks and announcements synced from `IlearnU_Web_Scraper`, with `All / Tasks / Announcements` filtering and clickable source links.
-- **Schedule:** Grouped weekday schedule with today's classes highlighted and course names enriched automatically.
-- **Modules** group existing files by subject and term. The app saves files automatically unless you remove the offline copy on this device.
-- **Quizzes:** Bot-seeded and classmate-created quizzes, offline attempt queue with auto-sync, live progress bar, animated results, and answer review.
+- **Class updates** include tasks and announcements synced from `IlearnU_Web_Scraper`, with `All / Tasks / Announcements` filtering and clickable source links.
+- **Schedule** opens the weekly timetable. Month, Week and Day show task deadlines.
+- **Notes** groups files by subject and sorts them by term. The app saves files automatically unless you remove the offline copy on this device.
+- **Practice** includes bot-seeded and classmate-created quizzes, offline attempt queue with auto-sync, live progress bar, animated results, and answer review.
 - **Accounts** require a block invite for registration. Leaderboards and rooms identify students by username.
-- **Quiz Creator** saves a single private draft per account on this device. Select Published and Save Quiz to queue it for sync. Identification ignores case and repeated whitespace. Paste one line per question using `Prompt | Answer` or `Prompt | Correct | Alternative | Alternative`.
+- **Quiz Creator** saves a single private draft per account on this device. Choose **Write**, **Paste** or **Scan notes** to add questions to the same draft. Select **Published** and then **Publish quiz** to queue it for sync. Identification ignores case and repeated whitespace. Paste one line per question using `Prompt | Answer` or `Prompt | Correct | Alternative | Alternative`.
 - **Daily streaks** count study days in Philippine time and bridge one missed day per streak.
-- **Responsive & Formal UI:** Desktop sidebar layout, tablet grids, and mobile bottom navigation with subtle animations and reduced-motion support.
-- **Web Push Alerts:** VAPID push notifications for new updates and uploaded modules (requires HTTPS or `localhost`).
+- **2BYTE** uses a desktop sidebar and mobile bottom navigation with reduced-motion support.
+- **Web Push Alerts:** VAPID push notifications for new updates and notes (requires HTTPS or `localhost`).
 
 ## Student planner
 
 Sign in and sync online on the device you will use for offline study. Block Hub keeps the SD-2B IT timetable. It excludes PE and GEM.
 
-- **Updates** shows the current or next class, later classes, the next three open deadlines and a shortcut to overdue or undated work. Search covers saved course names, posts, file titles and quizzes. Open Inbox for admin notices and direct messages.
+- **Home** shows the current or next class, later classes, the next three open deadlines and a shortcut to overdue or undated work. Search covers saved course names, posts, file titles and quizzes. Open Inbox for admin notices and direct messages.
+- **Daily challenge** rotates through available quiz bank entries each day in Philippine time. Offline, it selects from your saved decks for private practice.
 - **Schedule** uses Philippine time even when the device is in another time zone. Month, Week and Day show only task deadlines. Diamonds mark open deadlines. Timetable lists fixed weekly classes separately. Export week saves open deadlines from Monday through Sunday with a one-hour reminder. A date without a time is treated as the end of that day. Check the original post for exceptions and deadlines written only in the body.
 - **Personal status** can be Pending, Prepared, Done or Submitted. Changes are queued offline and sync to the signed-in Block Hub account. Done and Submitted hide a task from open reminders. All four states are personal records. They never submit work to iLearnU or verify receipt.
-- **Modules** shows saved files, their combined known size and pending changes. Use the subject and term filters to find a file. Removing a copy leaves that file online only for your account on this device. Save all files includes these files. A changed file needs a new download before it counts as ready again.
-- **Quizzes** has separate solo practice, live battle and rankings views. Open Offline practice & my progress, select a subject and save its decks. Keep the tab open until the saved count finishes. Opening Cards online also saves a single deck. Save decks again after a quiz changes.
+- **Notes** shows saved files, their combined known size and pending changes. Use the subject and term filters to find a file. Removing a copy leaves that file online only for your account on this device. **Save all offline** also saves files you previously removed. A changed file needs a new download before it counts as ready again.
+- Open a note by selecting its title in **Notes**, subject details or search results. Text, images and PDFs open in the reader. Use the magnifier for small text on PDFs or images. Word (.docx) and PowerPoint (.pptx) previews show extracted text. Download the original to see artwork and formatting or use other file types. Saved files work offline after the first online sync and app update.
+- **Practice** has separate solo practice, live battle and rankings views. Open Offline practice & my progress, select a subject and save its decks. Keep the tab open until the saved count finishes. Opening Cards online also saves a single deck. Save decks again after a quiz changes.
 - **Private practice** works with saved decks. Daily review selects up to 10 due or new cards. A missed card is due immediately and a correct answer doubles the interval from one day up to 30 days. Mock exams draw up to 30 questions. If answer checking loses its connection mid-quiz, a saved deck lets you continue privately from the current question. Private runs earn no XP and stay out of synced scores.
 
 ## Make a quiz from a lecture offline
 
-1. Sign in online on the device you plan to use. Open **Quizzes** and tap the camera beside **Create Quiz**. Wait for **Ready offline**. The app saves about 7 MB of English text recognition files over HTTPS or localhost. If the browser clears site storage, reconnect to download them again.
+1. Sign in online on the device you plan to use. Open **Practice** and tap the camera beside **Create Quiz**. Wait for **Ready offline**. The app saves about 7 MB of English text recognition files over HTTPS or localhost. If the browser clears site storage, reconnect to download them again.
 2. Choose **Camera** for a new photo or **Photo** for a saved image. Use clear, upright printed text or slides. Tap words, drag across a passage or choose **Select all**. Check the selected text, then use **Copy text** for the clipboard or **Add to notes** to append it to the draft. Closing the photo discards unadded selections.
 3. For a short-answer question, select the answer on the photo, correct any recognition errors and type your question under **Question for this answer**. Tap **Add question to draft**. The same photo stays open for the next question.
 4. For fill-in-the-blank questions, use **Add to notes** and put one question on each line. **Split sentences** helps with long paragraphs. **Choose blanks** suggests terms locally. Tap another word to change an answer or tap a highlighted word to skip the line. To select a phrase, pick its first word, enable **Extend selection into a phrase**, then tap its last word.
-5. Add the questions to your draft and select **Practice draft offline**. You can return through **Resume Draft**. Practice has no leaderboard score or synced attempt.
+5. Add the questions to your draft and select **Practice draft**. You can return through **Resume Draft**. Practice has no leaderboard score or synced attempt.
 
 Photos stay in memory during recognition. Lecture text stays in the device's private draft unless you share it. Choosing **Published** and saving queues the quiz questions and answers for classmates and clears the draft, including its source notes. Keep a separate copy of notes you want to retain.
 
-To share the edited text separately, open **Share to Modules**, enter the title, course and term, then confirm **Share text with class**. The app queues a snapshot of the text while offline. After sync, signed-in classmates can read it in Modules, save an offline copy or download the text file. Your username appears on the note. Sharing a note leaves the photo and quiz draft private.
+To share the edited text separately, open **Share to Notes**, enter the title, course and term, then confirm **Share text with class**. The app queues a snapshot of the text while offline. After sync, signed-in classmates can read it in Notes, save an offline copy or download the text file. Your username appears on the note. Sharing a note leaves the photo and quiz draft private.
 
 ## Run Locally
 Set `BLOCK_INVITE_CODE` once in the project’s `.env` file to enable registration. Restart Flask after changing it.
@@ -105,5 +107,7 @@ py sync_from_scraper.py
 - A service worker update refreshes the cached shell. Reopen already running tabs after deployment.
 
 ## Notes
+- The app bundles Geist and Nunito Latin variable fonts from @fontsource-variable 5.3.1 under the SIL Open Font License. See static/geist-LICENSE.txt and static/nunito-LICENSE.txt. The visual effects honor the system reduced-motion setting.
+- The offline reader bundles the legacy browser build of pdfjs-dist 6.5.438 and the fflate 0.8.4 browser module. See static/pdfjs-LICENSE.txt and static/fflate-LICENSE.txt. These modules are cached with the app shell and loaded only for the applicable files.
 - `block.db`, `modules_store/`, `vapid_keys.json`, and `.env` are ignored by Git and should never be committed.
 - Gunicorn runs with `1` worker and `4` threads (`Procfile` / `railway.json`) for safe SQLite concurrency.

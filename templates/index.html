@@ -3,36 +3,33 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#791215" />
+  <meta name="theme-color" content="#ffffff" />
   <title>SD - 2B · 2Byte Block Hub</title>
-  <meta name="description" content="Check class schedules and deadlines, save modules offline, and challenge SD - 2B classmates to live quizzes." />
+  <meta name="description" content="Check class schedules and deadlines, save notes offline, and challenge SD - 2B classmates to live quizzes." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="2Byte Block Hub" />
   <meta property="og:title" content="SD - 2B · 2Byte Block Hub" />
-  <meta property="og:description" content="Check class schedules and deadlines, save modules offline, and challenge SD - 2B classmates to live quizzes." />
+  <meta property="og:description" content="Check class schedules and deadlines, save notes offline, and challenge SD - 2B classmates to live quizzes." />
   <meta property="og:url" content="{{ public_url }}/" />
   <meta property="og:image" content="{{ public_url }}/static/logo.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="512" />
   <meta property="og:image:height" content="512" />
-  <meta property="og:image:alt" content="SD - 2B class logo" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <meta property="og:image:alt" content="2BYTE logo" />
+  <link rel="preload" href="/static/nunito.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/static/geist.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="manifest" href="/static/manifest.json" />
   <link rel="icon" type="image/png" href="/static/icon-192.png" />
   <link rel="apple-touch-icon" href="/static/icon-192.png" />
   <link rel="stylesheet" href="/static/app.css" />
+  <link rel="stylesheet" href="/static/studio.css" />
 </head>
 <body>
   <div id="name-gate" class="name-gate hidden" role="dialog" aria-modal="true" aria-labelledby="name-gate-title">
     <div class="name-gate-card">
       <div class="gate-brand">
-        <img class="brand-logo" src="/static/logo.png" alt="2Byte logo" />
-        <div>
-          <h2 id="name-gate-title">Welcome to SD - 2B</h2>
-          <p class="meta" style="margin:0;">2Byte Block Hub</p>
-        </div>
+        <span class="wordmark"><svg aria-hidden="true" viewBox="0 0 28 28" fill="currentColor"><path d="M1 7L13 1L25 7L13 13ZM1 10L12 15.5V27L1 21.5ZM15 15.5L26 10V15L15 20.5ZM15 23L26 17.5V21.5L15 27Z"/></svg>2BYTE</span>
+        <h2 id="name-gate-title">Welcome to SD - 2B</h2>
       </div>
 
       <div class="auth-tabs" role="tablist" aria-label="Account access">
@@ -85,17 +82,15 @@
   <div class="app-shell">
     <aside class="sidebar" aria-label="Primary navigation">
       <div class="sidebar-brand">
-        <img class="brand-logo sidebar-logo" src="/static/logo.png" alt="2Byte logo" />
-        <div>
-          <div class="sidebar-title">SD - 2B</div>
-          <div class="sidebar-sub">2Byte Block Hub</div>
-        </div>
+        <span class="wordmark"><svg aria-hidden="true" viewBox="0 0 28 28" fill="currentColor"><path d="M1 7L13 1L25 7L13 13ZM1 10L12 15.5V27L1 21.5ZM15 15.5L26 10V15L15 20.5ZM15 23L26 17.5V21.5L15 27Z"/></svg>2BYTE</span>
+        <button id="rail-toggle" aria-label="Collapse sidebar" aria-expanded="true" type="button">
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 4v16"/></svg>
+        </button>
       </div>
-
       <nav class="nav-list" aria-label="Main sections">
         <button type="button" class="nav-btn active" data-tab="home">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
-          <span>Updates</span>
+          <span>Home</span>
         </button>
         <button type="button" class="nav-btn" data-tab="subjects">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg>
@@ -106,12 +101,12 @@
           <span>Schedule</span>
         </button>
         <button type="button" class="nav-btn" data-tab="modules">
-          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h4.2l2 2H18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6Z"/></svg>
-          <span>Modules</span>
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 21v-6h6M8 8h8M8 12h5"/></svg>
+          <span>Notes</span>
         </button>
         <button type="button" class="nav-btn" data-tab="quizzes">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg>
-          <span>Quizzes</span>
+          <span>Practice</span>
         </button>
         <button type="button" class="nav-btn" data-tab="profile">
           <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
@@ -120,21 +115,29 @@
       </nav>
 
       <div class="sidebar-footer">
-        <div class="meta sidebar-meta">Offline-ready academic hub</div>
+        <button class="rail-create" type="button" data-create><span aria-hidden="true">＋</span> <span>Create quiz</span></button>
+        <button class="rail-link" type="button" data-updates>
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l13-5v15L7 14H3ZM7 14l2 7h3l-2-6"/></svg><span>Class updates</span>
+        </button>
+        <button class="rail-link" type="button" data-theme-switch>
+          <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M20 4l-2 2M6 18l-2 2"/></svg>
+          <span>Theme</span><span class="theme-track" aria-hidden="true"></span>
+        </button>
+        <button type="button" class="student" data-profile><span class="avatar"></span><span class="student-info"><b class="student-name"></b><small id="rail-progress"></small></span></button>
       </div>
     </aside>
-
     <div class="content-wrap">
       <header class="topbar">
-        <div class="brand">
-          <div class="topbar-title-row">
-            <img class="brand-logo mobile-logo" src="/static/logo.png" alt="2Byte logo" />
-            <h1 id="page-title">Updates</h1>
-            <span class="mobile-block-tag">2Byte</span>
-          </div>
-          <span id="last-synced" class="meta header-meta"></span>
+        <span class="wordmark"><svg aria-hidden="true" viewBox="0 0 28 28" fill="currentColor"><path d="M1 7L13 1L25 7L13 13ZM1 10L12 15.5V27L1 21.5ZM15 15.5L26 10V15L15 20.5ZM15 23L26 17.5V21.5L15 27Z"/></svg>2BYTE</span>
+        <div class="search-field">
+          <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
+          <input type="search" id="hub-search" placeholder="Search" aria-label="Search Block Hub">
         </div>
         <div class="header-actions">
+          <div class="sync-label">
+            <span id="status-badge" class="badge"><span class="status-dot" aria-hidden="true"></span><span id="status-text" aria-live="polite">Connecting…</span></span>
+            <span id="last-synced" class="meta header-meta"></span>
+          </div>
           <button type="button" id="theme-toggle-btn" class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode">
             <span id="theme-icon" aria-hidden="true">
               <svg class="nav-icon theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/></svg>
@@ -145,10 +148,11 @@
             <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
             <span>Install</span>
           </button>
-          <span id="status-badge" class="badge"><span class="status-dot" aria-hidden="true"></span><span id="status-text" aria-live="polite">Connecting…</span></span>
           <button type="button" id="header-sync-btn" class="icon-btn" title="Sync now" aria-label="Sync now">
             <svg class="sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5"/></svg>
           </button>
+          <button type="button" id="inbox-toggle" class="icon-btn" aria-label="Inbox" aria-expanded="false" aria-controls="admin-messages-bar"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 10a6.5 6.5 0 0 0-13 0c0 6-3 6-3 8h19c0-2-3-2-3-8M10 21q2 3 4 0"/></svg><span id="inbox-count"></span></button>
+          <button type="button" class="student header-student" data-profile><span class="avatar"></span><b class="student-name"></b><span aria-hidden="true">⌄</span></button>
         </div>
       </header>
 
@@ -156,17 +160,37 @@
       <div id="offline-sync-banner" class="offline-sync-banner hidden" role="status" aria-live="polite"></div>
 
       <main>
-        <div class="hub-tools">
-          <input type="search" id="hub-search" class="quiz-search-input" placeholder="Search Block Hub" aria-label="Search Block Hub">
-          <button type="button" id="inbox-toggle" class="secondary" aria-expanded="false" aria-controls="admin-messages-bar">Inbox <span id="inbox-count"></span></button>
-        </div>
         <div id="hub-results" class="card-surface" hidden></div>
         <div id="admin-messages-bar" class="admin-messages-bar hidden" role="status" aria-live="polite"></div>
+        <h1 id="page-title" class="hidden">Home</h1>
         <section id="tab-home" class="tab-panel">
           <div id="home-date"></div>
-          <div id="next-class-banner" class="card-surface next-class-banner hidden" role="status" aria-live="polite"></div>
-          <section id="today-strip" class="card-surface today-strip" aria-label="Today"></section>
-          <div id="study-shortcut" class="hub-tools"></div>
+          <h1 id="welcome"><span></span> <b></b></h1>
+          <div class="home-pair">
+            <article class="challenge">
+              {% include 'keycaps.html' %}
+              <div class="challenge-copy">
+                <div class="eyebrow" id="daily-code"></div>
+                <h2>Daily challenge</h2>
+                <p id="daily-details"></p>
+                <button class="solid" id="daily-start" type="button"></button>
+              </div>
+              <div class="class-line">
+                <div id="next-class-banner" class="next-class-banner hidden" role="status" aria-live="polite"></div>
+                <button type="button" data-timetable>Timetable ↗</button>
+              </div>
+              <details id="later-classes" hidden><summary>Later classes</summary><ul></ul></details>
+            </article>
+            <aside class="day-box">
+              <div class="day-title"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18m-13 5 3 3 5-5"/></svg><div><span class="eyebrow">Coming up</span><h2>Task deadlines</h2></div></div>
+              <section id="today-strip" class="today-strip" aria-label="Today"></section>
+              <button class="solid" type="button" data-calendar>View calendar</button>
+            </aside>
+          </div>
+          <div class="home-heading"><h2>My subjects</h2><button data-subjects type="button">View all →</button></div>
+          <div id="course-row"></div>
+          <div id="study-shortcut"></div>
+          <div class="home-heading" id="updates-heading"><h2>Class updates</h2></div>
           <div class="toolbar">
             <div class="chips" role="tablist" aria-label="Filter updates">
               <button type="button" class="chip active" data-filter="all">All</button>
@@ -208,14 +232,14 @@
         <section id="tab-schedule" class="tab-panel hidden">
           <div class="hub-tools hub-wrap">
             <div class="chips" id="plan-modes" aria-label="Schedule view">
+              <button class="chip active" data-view="timetable" aria-pressed="true">Timetable</button>
+              <button class="chip" data-view="month" aria-pressed="false">Month</button>
               <button class="chip" data-view="week" aria-pressed="false">Week</button>
-              <button class="chip active" data-view="month" aria-pressed="true">Month</button>
               <button class="chip" data-view="day" aria-pressed="false">Day</button>
-              <button class="chip" data-view="timetable" aria-pressed="false">Timetable</button>
             </div>
             <button class="secondary" id="plan-export">Export week (.ics)</button>
           </div>
-          <h3 id="plan-heading" class="section-title">Task deadlines</h3>
+          <h3 id="plan-heading" class="section-title">Timetable</h3>
           <div class="hub-tools" id="plan-dates">
             <button class="secondary" id="plan-prev" aria-label="Previous period">‹</button>
             <strong id="plan-date" aria-live="polite"></strong>
@@ -229,30 +253,29 @@
         </section>
 
         <section id="tab-modules" class="tab-panel hidden">
+          <div class="file-filters">
+            <label class="note-search">
+              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+              <input type="search" id="note-search" placeholder="Search notes or subjects" aria-label="Search notes or subjects" />
+            </label>
+            <select id="module-course" aria-label="Filter notes by subject"><option value="">All subjects</option></select>
+            <select id="module-term" aria-label="Filter notes by term">
+              <option value="">All terms</option><option>Prelim</option><option>Midterm</option><option>Finals</option><option>Unassigned</option>
+            </select>
+          </div>
+          <div class="note-toolbar">
+            <strong id="modules-count" role="status"></strong>
+            <button class="secondary" id="clear-note-filters" hidden>Clear filters</button>
+            <button class="secondary" id="save-library" title="Includes files previously set to online only">Save all offline</button>
+          </div>
+          <div id="modules-list"></div>
           <section class="card-surface hub-storage">
-            <div class="hub-tools hub-wrap"><strong>Offline library</strong>
-              <button class="secondary" id="save-library">Save all files</button></div>
-            <div class="meta">Includes files you previously set to online only.</div>
+            <strong>Offline library</strong>
             <div id="storage-info" class="meta" role="status"></div>
             <div id="save-progress" class="meta" role="status"></div>
             <progress id="storage-meter" max="1" value="0" aria-label="Files saved"></progress>
             <div id="queue-info" class="meta"></div>
           </section>
-          <div class="modules-layout">
-            <div>
-              <div class="section-header-row">
-                <h2 class="section-title">Modules</h2>
-                <span id="modules-count" class="meta count-label"></span>
-              </div>
-              <div class="file-filters">
-                <select id="module-course" aria-label="Filter files by subject"><option value="">All subjects</option></select>
-                <select id="module-term" aria-label="Filter files by term">
-                  <option value="">All terms</option><option>Prelim</option><option>Midterm</option><option>Finals</option><option>Unassigned</option>
-                </select>
-              </div>
-              <div id="modules-list"></div>
-            </div>
-          </div>
         </section>
 
         <section id="tab-quizzes" class="tab-panel hidden gamey-zone">
@@ -261,7 +284,7 @@
             <button class="chip" data-mode="live" aria-pressed="false">Live battle</button>
             <button class="chip" data-mode="rank" aria-pressed="false">Rankings</button>
           </div>
-          <div id="arcade-hud" class="arcade-hud">
+          <div id="arcade-hud" tabindex="-1" class="arcade-hud">
             <div class="hud-left">
               <div class="hud-lvl-badge" id="hud-level">LVL 1</div>
               <div>
@@ -338,6 +361,7 @@
           <div class="quiz-browser-section">
             <details class="card-surface study-report">
               <summary>Offline practice &amp; my progress</summary>
+              {% include 'practice.html' %}
               <div class="hub-tools hub-wrap">
                 <select id="deck-course" class="task-state" aria-label="Practice subject"></select>
                 <button class="secondary" id="save-decks">Save subject decks</button>
@@ -353,7 +377,7 @@
             </details>
             <div class="section-header-row quiz-browser-head">
               <div>
-                <h2 class="section-title">Quizzes</h2>
+                <h2 class="section-title">Quiz library</h2>
                 <span id="quizzes-count" class="meta count-label"></span>
               </div>
               <div class="card-actions-inline">
@@ -364,8 +388,8 @@
               </div>
             </div>
             <div class="quiz-search-wrap">
-              <input id="quiz-library-search" class="quiz-search-input" type="search" placeholder="Search quizzes, courses, or lessons..." aria-label="Search quizzes" />
-              <div id="quiz-course-pills" class="chips quiz-course-pills" role="tablist" aria-label="Filter quizzes by course"></div>
+              <input id="quiz-library-search" class="quiz-search-input" type="search" placeholder="Search quizzes or lessons" aria-label="Search quizzes" />
+              <div id="quiz-course-pills" class="chips quiz-course-pills" role="group" aria-label="Filter quizzes by course"></div>
             </div>
             <div id="quiz-breadcrumb" class="breadcrumb-bar hidden"></div>
             <div id="quizzes-list" class="grid-folders"></div>
@@ -380,17 +404,16 @@
         </section>
 
         <section id="tab-quiz-create" class="tab-panel hidden">
+          <div class="builder-top">
+            <button type="button" id="back-from-create-btn" class="secondary">← Practice</button>
+            <button type="button" id="jump-draft" class="secondary">Review draft ↓</button>
+          </div>
           <div class="create-quiz-wrap">
-            <button type="button" id="back-from-create-btn" class="secondary back-btn">← Back to Quizzes</button>
             <div class="card-surface game-builder">
-              <div class="panel-heading">
-                <h2 style="margin-top:6px;">Create Quiz</h2>
-                <p class="meta">Your draft stays private on this device.</p>
-              </div>
               <div class="create-meta-grid">
                 <div>
-                  <label class="field-label" for="quiz-title">Quiz Title</label>
-                  <input id="quiz-title" placeholder="e.g., DBMS Prelim Review" maxlength="140" />
+                  <label class="field-label" for="quiz-title">Quiz title</label>
+                  <input id="quiz-title" placeholder="e.g. DBMS Prelim Review" maxlength="140" />
                 </div>
                 <div>
                   <label class="field-label" for="quiz-course">Subject</label>
@@ -399,13 +422,55 @@
                   </select>
                 </div>
               </div>
-
               <h3 class="builder-label">Add questions</h3>
-              <details id="lecture-builder" class="lecture-builder" name="question-method">
-                <summary>
-                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
-                  <span>Scan lecture notes<small id="scanner-status">Camera, photo or text</small></span>
-                </summary>
+              <div class="method-switch" role="group" aria-label="How to add questions">
+                <button type="button" aria-controls="write-question" aria-pressed="true">
+                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 15 12-12 5 5-12 12-6 1zM13 6l5 5"/></svg>Write
+                </button>
+                <button type="button" aria-controls="paste-questions" aria-pressed="false">
+                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 4H5v17h14V4h-3M8 11h8M8 16h6"/></svg>Paste
+                </button>
+                <button type="button" aria-controls="lecture-builder" aria-pressed="false">
+                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg>Scan notes
+                </button>
+              </div>
+              <div id="write-question">
+                <label class="field-label" for="q-kind">Question type</label>
+                <select id="q-kind">
+                  <option value="choice">Multiple choice</option>
+                  <option value="boolean">True / False</option>
+                  <option value="identification">Identification</option>
+                </select>
+                <label class="field-label" for="q-prompt">Question</label>
+                <input id="q-prompt" placeholder="Enter question text" />
+                <div id="short-fields" class="hidden">
+                  <label class="field-label" for="q-answer">Correct answer</label>
+                  <input id="q-answer" maxlength="500" placeholder="Capitalization and extra spaces are ignored" />
+                </div>
+                <div id="boolean-fields" class="hidden">
+                  <label class="field-label" for="q-boolean">Correct answer</label>
+                  <select id="q-boolean"><option>True</option><option>False</option></select>
+                </div>
+                <div id="choice-fields">
+                <div class="options-label meta">Mark the correct answer</div>
+                <div class="radio-row"><input type="radio" name="q-correct" value="0" checked aria-label="Mark option 1 as correct" /><input id="q-opt-0" placeholder="Option 1" /></div>
+                <div class="radio-row"><input type="radio" name="q-correct" value="1" aria-label="Mark option 2 as correct" /><input id="q-opt-1" placeholder="Option 2" /></div>
+                <div class="radio-row"><input type="radio" name="q-correct" value="2" aria-label="Mark option 3 as correct" /><input id="q-opt-2" placeholder="Option 3 (optional)" /></div>
+                <div class="radio-row"><input type="radio" name="q-correct" value="3" aria-label="Mark option 4 as correct" /><input id="q-opt-3" placeholder="Option 4 (optional)" /></div>
+                </div>
+                <details id="explanation-panel">
+                  <summary>Add an explanation</summary>
+                  <input id="q-explanation" aria-label="Explanation" placeholder="Shown after submitting" />
+                </details>
+                <button type="button" id="add-question-btn" class="full-btn">Add question</button>
+              </div>
+              <div id="paste-questions" class="paste-questions" hidden>
+                <label class="meta" for="paste-text">One question per line. Put the correct answer first, then any alternatives, separated by |.</label>
+                <textarea rows="4" id="paste-text" placeholder="Capital of Japan | Tokyo&#10;2 + 2 = 4 | True&#10;3 × 3 | 9 | 6 | 12"></textarea>
+                <button type="button" class="secondary" id="paste-add">Add questions</button>
+              </div>
+              <div id="lecture-builder" class="lecture-builder" hidden>
+                <small id="scanner-status" role="status">Camera, photo or text</small>
                 <p class="meta">Use a clear photo of printed English text. Photos stay on this device.</p>
                 <div class="lecture-actions">
                   <button type="button" id="take-photo">
@@ -448,9 +513,9 @@
                 <textarea id="lecture-text" rows="4" placeholder="Or paste lecture notes here"></textarea>
                 <div class="lecture-tools">
                 <details id="share-lecture">
-                  <summary>Share to Modules</summary>
+                  <summary>Share to Notes</summary>
                   <p class="meta">Everyone in the block can read the text above and see your username. Your photo and quiz stay private.</p>
-                  <label class="field-label" for="note-title">Module title</label>
+                  <label class="field-label" for="note-title">Note title</label>
                   <input id="note-title" maxlength="140" placeholder="Lecture notes" />
                   <label class="field-label" for="note-course">Subject</label>
                   <select id="note-course" required>
@@ -476,55 +541,15 @@
                 </div>
                 </div>
                 </div>
-              </details>
-              <details class="paste-questions" name="question-method">
-                <summary>
-                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8 4H5a1 1 0 0 0-1 1v16h16V5a1 1 0 0 0-1-1h-3M8 11h8M8 16h6"/></svg>
-                  <span>Paste questions</span>
-                </summary>
-                <label class="meta" for="paste-text">One question per line. Put the correct answer first, then any alternatives, separated by |.</label>
-                <textarea rows="4" id="paste-text" placeholder="Capital of Japan | Tokyo&#10;2 + 2 = 4 | True&#10;3 × 3 | 9 | 6 | 12"></textarea>
-                <button type="button" class="secondary" id="paste-add">Add to Draft</button>
-              </details>
-              <details id="write-question" name="question-method">
-                <summary>
-                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 15 12-12 5 5-12 12-6 1zM13 6l5 5"/></svg>
-                  <span>Write a question</span>
-                </summary>
-                <label class="field-label" for="q-kind">Question type</label>
-                <select id="q-kind">
-                  <option value="choice">Multiple choice</option>
-                  <option value="boolean">True / False</option>
-                  <option value="identification">Identification</option>
-                </select>
-                <label class="field-label" for="q-prompt">Question</label>
-                <input id="q-prompt" placeholder="Enter question text" />
-                <div id="short-fields" class="hidden">
-                  <label class="field-label" for="q-answer">Correct answer</label>
-                  <input id="q-answer" maxlength="500" placeholder="Capitalization and extra spaces are ignored" />
-                </div>
-                <div id="boolean-fields" class="hidden">
-                  <label class="field-label" for="q-boolean">Correct answer</label>
-                  <select id="q-boolean"><option>True</option><option>False</option></select>
-                </div>
-                <div id="choice-fields">
-                <div class="options-label meta">Select the correct option:</div>
-                <div class="radio-row"><input type="radio" name="q-correct" value="0" checked aria-label="Mark option 1 as correct" /><input id="q-opt-0" placeholder="Option 1" /></div>
-                <div class="radio-row"><input type="radio" name="q-correct" value="1" aria-label="Mark option 2 as correct" /><input id="q-opt-1" placeholder="Option 2" /></div>
-                <div class="radio-row"><input type="radio" name="q-correct" value="2" aria-label="Mark option 3 as correct" /><input id="q-opt-2" placeholder="Option 3" /></div>
-                <div class="radio-row"><input type="radio" name="q-correct" value="3" aria-label="Mark option 4 as correct" /><input id="q-opt-3" placeholder="Option 4" /></div>
-                </div>
-                <details id="explanation-panel">
-                  <summary>Add an explanation</summary>
-                  <input id="q-explanation" aria-label="Explanation" placeholder="Shown after submitting" />
-                </details>
-                <button type="button" id="add-question-btn" class="full-btn">Add question</button>
-              </details>
-
+              </div>
+            </div>
+            <aside class="card-surface draft-panel" tabindex="-1">
+              <div class="draft-heading"><h3>Your draft</h3><span id="draft-count" aria-live="polite"></span></div>
+              <p class="meta">Private on this device until you publish.</p>
+              <div id="draft-empty">Questions you add will appear here.</div>
               <div id="draft-review" class="hidden">
-              <h3 id="draft-count" class="builder-label" aria-live="polite"></h3>
               <div id="draft-list"></div>
-              <button type="button" id="practice-draft" class="secondary full-btn hidden">Practice draft offline</button>
+              <button type="button" id="practice-draft" class="secondary full-btn hidden">Practice draft</button>
               <label class="field-label" for="quiz-visibility">Save as</label>
               <select id="quiz-visibility">
                 <option value="draft">Draft · Only on this device</option>
@@ -534,7 +559,7 @@
               <div class="create-actions-row">
                 <button type="button" id="save-quiz-btn" class="game-btn game-btn-maroon" style="margin-top:0;">Save draft</button>
               </div>
-            </div>
+            </aside>
           </div>
         </section>
 
@@ -542,7 +567,7 @@
           <div class="profile-grid">
             <div class="card-surface">
               <div class="panel-heading">
-                <h2>Profile</h2>
+                <h2>Account</h2>
                 <p id="greeting" class="meta"></p>
               </div>
               <label class="field-label" for="member-name-input">Display Name</label>
@@ -595,7 +620,7 @@
   <nav class="bottom-nav" aria-label="Mobile navigation">
     <button type="button" id="nav-home" class="active" data-tab="home">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5Z"/></svg>
-      <span>Updates</span>
+      <span>Home</span>
     </button>
     <button type="button" id="nav-subjects" data-tab="subjects">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5v-16Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20"/></svg>
@@ -606,12 +631,12 @@
       <span>Schedule</span>
     </button>
     <button type="button" id="nav-modules" data-tab="modules">
-      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h4.2l2 2H18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6Z"/></svg>
-      <span>Modules</span>
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v10l-6 6H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM14 21v-6h6M8 8h8M8 12h5"/></svg>
+      <span>Notes</span>
     </button>
     <button type="button" id="nav-quizzes" data-tab="quizzes">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11M9 12h11M9 19h11M4 5h.01M4 12h.01M4 19h.01"/></svg>
-      <span>Quizzes</span>
+      <span>Practice</span>
     </button>
     <button type="button" id="nav-profile" data-tab="profile">
       <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
@@ -640,11 +665,29 @@
   <div id="arena-stage" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Live Quiz Arena"></div>
   <div id="quiz-runner" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Quiz Runner"></div>
 
+  <dialog id="note-reader" aria-labelledby="note-heading">
+    <header>
+      <div><span id="note-info" class="meta"></span><h2 id="note-heading"></h2></div>
+      <button class="secondary" type="button" id="note-zoom" aria-pressed="false" aria-label="Enlarge page" hidden>
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="zoom-plus" d="M10 7v6"/></svg>
+      </button>
+      <button class="secondary" type="button" id="note-close" autofocus aria-label="Close notes">✕</button>
+    </header>
+    <div id="note-content" tabindex="0"></div>
+    <footer>
+      <button class="secondary" type="button" id="note-previous">← Prev</button>
+      <span id="note-position" role="status"></span>
+      <button class="secondary" type="button" id="note-next">Next →</button>
+      <a class="link-btn" id="note-download" download>Download</a>
+    </footer>
+  </dialog>
   <script src="/static/lecture.js"></script>
   <script src="/static/calendar.js"></script>
   <script src="/static/tracker.js"></script>
   <script src="/static/library.js"></script>
+  <script src="/static/notes.js"></script>
   <script src="/static/planner.js"></script>
+  <script src="/static/studio.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

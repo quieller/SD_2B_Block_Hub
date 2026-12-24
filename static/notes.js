@@ -1,0 +1,229 @@
+// Use the same account, version and offline preferences as the download button.
+const notesReader = (() => {
+  const $ = id => document.getElementById(id);
+  const terms = ["Prelim", "Midterm", "Finals", ""];
+  const kind = m => m.pending || m.note_author ? "Note" : (m.file_name?.split(".").pop() || "File").toUpperCase();
+  const fileType = m => ["JPEG","JPG","PNG","GIF","WEBP","AVIF"].includes(kind(m)) ? "Image" : kind(m);
+  const course = m => getSubjectCode(m.course_code || m.course);
+  const title = m => uiText(m.title) || m.file_name || "Untitled note";
+  const icon = path => '<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
+  const download = icon("M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4");
+  const ready = icon("M4 12l5 5L20 6");
+  const bookmark = icon("M6 3h12v18l-6-4-6 4Z");
+  const page = icon("M5 3h10l4 4v14H5ZM14 3v5h5M9 12h6M9 16h5");
+
+  function row(m, full) {
+    const href = !m.pending && library.path(m);
+    const saved = cachedModuleUrls.has(href);
+    const format = fileType(m);
+    const label = escapeHtml(title(m));
+    const details = [!full && course(m), m.term, m.note_author && "@"+m.note_author, format,
+      m.size_bytes && formatBytes(m.size_bytes)].filter(Boolean).join(" · ");
+    const actions = !href ? "" : `
+      <div class="note-actions">
+        ${full ? `<button type="button" class="secondary" aria-pressed="${saved}" data-cache-file="${escapeHtml(href)}"
+          aria-label="${saved ? "Remove offline copy of" : "Save offline"} ${label}"
+          title="${saved ? "Remove offline copy" : "Save offline"}">
+          ${saved ? ready : bookmark}<span>${saved ? "Saved" : "Save offline"}</span>
+        </button>` : ""}
+        <a href="${moduleLink(href)}" data-module="${moduleLink(href)}" aria-label="Download ${label}" title="Download" download>${download}</a>
+      </div>`;
+    const admin = full && isAdmin && href ? `<div class="note-admin">
+      <select aria-label="Term for ${label}" data-term="${escapeHtml(m.id)}">
+        ${terms.map(t=>`<option value="${t}" ${t===(m.term||"")?"selected":""}>${t||"Unassigned"}</option>`).join("")}
+      </select>
+      <button type="button" class="admin-delete-btn" data-admin-delete="module" data-id="${escapeHtml(m.id)}">Delete</button>
+    </div>` : "";
+    return `<article class="note-row">
+      <button type="button" class="read-note" data-read-note="${escapeHtml(m.id)}" aria-haspopup="dialog">
+        <span class="note-icon" data-format="${escapeHtml(format)}">${page}</span>
+        <span><b>${label}</b><small>${escapeHtml(details)}${m.pending ? " · <strong>Queued for sharing</strong>" : ""}${saved ? ` · <strong class="${full?"offline-mobile":""}">Offline ready</strong>` : ""}</small></span>
+      </button>${actions}${admin}
+    </article>`;
+  }
+  function rows(items,full=true) {
+    return '<div class="note-group">'+items.map(m=>row(m,full)).join("")+'</div>';
+  }
+  function render() {
+    const pending = outbox.notes.map(n=>({...n,course_code:n.course,pending:true}));
+    const files = [...pending,...cache.modules].filter(m=>!isHiddenCourse(m.course_code));
+    const picker = $("module-course"), selected=picker.value;
+    const subjects = [...new Set(files.map(course))].sort();
+    picker.replaceChildren(new Option("All subjects",""),...subjects.map(c=>new Option(c,c)));
+    if (subjects.includes(selected)) picker.value=selected;
+    const term = $("module-term").value;
+    const query = $("note-search").value.trim().toLowerCase();
+    const names = new Map(buildSubjectsData().map(s=>[s.code,s.name]));
+    const matches = files.filter(m=>(!picker.value || picker.value===course(m)) &&
+      (!term || (m.term||"Unassigned")===term) &&
+      [title(m),m.file_name,m.note_author,course(m),names.get(course(m)),m.term].join(" ").toLowerCase().includes(query));
+    $("clear-note-filters").hidden=!(query || term || picker.value);
+    $("modules-count").textContent=matches.length+(matches.length===1?" note":" notes");
+    $("modules-list").innerHTML=subjects.map(c=>{
+      const group=matches.filter(m=>course(m)===c);
+      if (!group.length) return "";
+      group.sort((a,b)=>terms.indexOf(a.term||"")-terms.indexOf(b.term||"") ||
+        title(a).localeCompare(title(b),undefined,{numeric:true,sensitivity:"base"}));
+      return `<section class="module-group"><h3>${escapeHtml(c)}${names.get(c) ? " · "+escapeHtml(names.get(c)) : ""}</h3>${rows(group)}</section>`;
+    }).join("") || '<div class="empty-state">'+(files.length?"No notes match your filters.":"No notes shared yet.")+'</div>';
+  }
+
+  // Read just the document or slide paragraphs. Never insert uploaded markup into the page.
+  async function officeText(data) {
+    const {unzipSync} = await import("/static/fflate.mjs");
+    let remaining = 12 * 1024 * 1024;
+    const files = unzipSync(data,{filter(entry) {
+      if (!/^(word\/document|ppt\/slides\/slide\d+)\.xml$/.test(entry.name)) return false;
+      remaining-=entry.originalSize;
+      if (remaining<0) throw Error("File too large");
+      return true;
+    }});
+    const keys=Object.keys(files).sort((a,b)=>a.localeCompare(b,"en",{numeric:true}));
+    const result=keys.map((key,i)=>{
+      const text=new TextDecoder().decode(files[key]);
+      if (/<!DOCTYPE/i.test(text)) throw Error("Unsupported markup");
+      const xml=new DOMParser().parseFromString(text,"application/xml");
+      const lines=Array.from(xml.getElementsByTagNameNS("*","p"),p=>
+        Array.from(p.getElementsByTagNameNS("*","t"),t=>t.textContent).join("")).filter(Boolean);
+      if (!lines.length) return "";
+      return (key.startsWith("ppt/")?"Slide "+(i+1)+"\n":"")+lines.join("\n");
+    }).filter(Boolean).join("\n\n");
+    if (!result.trim()) throw Error("No readable text");
+    return result;
+  }
+
+  let revision=0, resource, pdf, pdfPage=1, rendering;
+  function release() {
+    revision++;
+    if (resource) URL.revokeObjectURL(resource);
+    rendering?.cancel();
+    pdf?.destroy().catch(()=>{});
+    resource=pdf=rendering=null;
+    pdfPage=1;
+  }
+  function showPaging(count=0) {
+    $("note-position").textContent=count ? pdfPage+" / "+count : "";
+    $("note-previous").hidden=$("note-next").hidden=count<2;
+    $("note-previous").disabled=pdfPage<=1;
+    $("note-next").disabled=pdfPage>=count;
+  }
+  async function displayPage(delta=0) {
+    const current=++revision;
+    rendering?.cancel();
+    const content=$("note-content");
+    try {
+      const doc=await pdf.promise;
+      if(current!==revision) return;
+      pdfPage=Math.max(1,Math.min(doc.numPages,pdfPage+delta));
+      showPaging(doc.numPages);
+      const p=await doc.getPage(pdfPage);
+      if(current!==revision) return;
+      const base=p.getViewport({scale:1});
+      const viewport=p.getViewport({scale:Math.min(1800/base.width,Math.sqrt(4000000/(base.width*base.height)))});
+      const canvas=document.createElement("canvas");
+      canvas.width=viewport.width;
+      canvas.height=viewport.height;
+      canvas.setAttribute("aria-label","Page "+pdfPage);
+      rendering=p.render({canvas,canvasContext:canvas.getContext("2d"),viewport});
+      await rendering.promise;
+      if(current!==revision) return;
+      $("note-zoom").hidden=false;
+      content.replaceChildren(canvas);
+      content.scrollTop=0;
+      p.cleanup();
+    } catch {
+      if(current===revision) content.textContent="This page couldn’t be displayed. Download the PDF to open it on your device.";
+    }
+  }
+  async function open(m) {
+    if (!m) return;
+    release();
+    const current=revision;
+    const dialog=$("note-reader"), content=$("note-content"), link=$("note-download");
+    const format=fileType(m);
+    const url=m.pending ? "" : library.path(m);
+    $("note-heading").textContent=title(m);
+    $("note-info").textContent=[course(m),m.term,format,m.note_author && "@"+m.note_author].filter(Boolean).join(" · ");
+    link.hidden=!url;
+    link.href=url || "#";
+    if (url) link.dataset.module=url;
+    else delete link.dataset.module;
+    showPaging();
+    $("note-zoom").hidden=true;
+    $("note-zoom").setAttribute("aria-pressed","false");
+    content.classList.remove("enlarged");
+    content.textContent="Opening notes…";
+    dialog.showModal();
+    content.scrollTop=0;
+    if (m.pending) { content.textContent=m.text; return; }
+    if (!["Note","TXT","MD","CSV","JSON","JAVA","PY","JS","CSS","HTML","SQL","Image","PDF","DOCX","PPTX"].includes(format)) {
+      content.textContent="Download this file to open it on your device.";
+      return;
+    }
+    try {
+      const response=await library.read(url);
+      if (current!==revision) return;
+      if (format==="Image") {
+        const blob=await response.blob();
+        if (current!==revision) return;
+        const img=new Image();
+        img.alt=title(m);
+        resource=URL.createObjectURL(blob);
+        img.onload=()=>{ if (current===revision) $("note-zoom").hidden=false; };
+        img.onerror=()=>{ if (current===revision) content.textContent="Image unavailable. Try downloading this file."; };
+        img.src=resource;
+        content.replaceChildren(img);
+      } else if (format==="PDF") {
+        const [lib,bytes]=await Promise.all([import("/static/pdf.min.mjs"),response.arrayBuffer()]);
+        if (current!==revision) return;
+        lib.GlobalWorkerOptions.workerSrc="/static/pdf.worker.min.mjs";
+        pdf=lib.getDocument({data:new Uint8Array(bytes),useWasm:false,isEvalSupported:false});
+        await displayPage();
+      } else {
+        const text=["DOCX","PPTX"].includes(format)
+          ? await officeText(new Uint8Array(await response.arrayBuffer())) : await response.text();
+        if (current===revision) content.textContent=text || "This note is empty.";
+      }
+    } catch {
+      if (current===revision) content.textContent=navigator.onLine || cachedModuleUrls.has(url)
+        ? "Preview unavailable. Download the file to open it on your device."
+        : "This note isn’t saved on this device. Reconnect to read it.";
+    }
+  }
+  function init() {
+    $("note-search").oninput=renderModules;
+    $("clear-note-filters").onclick=()=>{
+      $("module-course").value=$("module-term").value=$("note-search").value="";
+      renderModules();
+      $("note-search").focus();
+    };
+    document.addEventListener("click",e=>{
+      const row=e.target.closest("[data-read-note]");
+      if (row) {
+        const id=row.dataset.readNote;
+        const pending=outbox.notes.find(n=>String(n.id)===id);
+        open(pending ? {...pending,pending:true} : cache.modules.find(m=>String(m.id)===id));
+      }
+      const save=e.target.closest("[data-cache-file]");
+      if (save) library.toggle(save.dataset.cacheFile);
+    });
+    $("note-zoom").onclick=()=>{
+      const content=$("note-content");
+      const enlarged=content.classList.toggle("enlarged");
+      $("note-zoom").setAttribute("aria-pressed",String(enlarged));
+      content.scrollLeft=0;
+    };
+    $("note-previous").onclick=()=>displayPage(-1);
+    $("note-next").onclick=()=>displayPage(1);
+    const dialog=$("note-reader");
+    $("note-close").onclick=()=>dialog.close();
+    dialog.onclick=e=>{if(e.target===dialog) dialog.close();};
+    dialog.onclose=()=>{
+      if (dialog.open) return;
+      release();
+      $("note-content").replaceChildren();
+      delete $("note-download").dataset.module;
+    };
+  }
+  return {init,render,rows,open};
+})();

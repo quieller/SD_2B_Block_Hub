@@ -402,7 +402,7 @@ const lectureBuilder = (() => {
     if (scan) return toast("Wait for the scan to finish.", true);
     if (outbox.notes.length >= 20) return toast("Sync your queued notes first.", true);
     if (outbox.notes.some(n => n.title === title && n.course === course && n.text === text && n.term === term)) {
-      return toast("Already queued in Modules.");
+      return toast("Already queued in Notes.");
     }
     if (!confirm("Share “" + title + "” and all the lecture text with your block on the next sync?")) return;
     const id = makeId();
@@ -416,7 +416,7 @@ const lectureBuilder = (() => {
     el("send-lecture").disabled = true;
     try {
       await syncNow();
-      toast(outbox.notes.some(n => n.id === id) ? "Queued in Modules for the next sync." : "Shared in Modules.");
+      toast(outbox.notes.some(n => n.id === id) ? "Queued in Notes for the next sync." : "Shared in Notes.");
     } finally {
       el("send-lecture").disabled = false;
     }
@@ -463,12 +463,9 @@ const lectureBuilder = (() => {
     }
     el("open-lecture-btn").onclick = () => {
       showTab("quiz-create");
-      el("lecture-builder").open = true;
-      el("lecture-builder").scrollIntoView({ block: "start" });
+      selectQuestionMethod("lecture-builder");
+      document.querySelector(".method-switch").scrollIntoView({ block: "start" });
     };
-    el("lecture-builder").addEventListener("toggle", event => {
-      if (event.target.open) prepare();
-    });
     el("take-photo").onclick = () => el("lecture-camera").click();
     el("choose-photo").onclick = () => el("lecture-photo").click();
     for (const id of ["lecture-camera", "lecture-photo"]) {
@@ -483,7 +480,6 @@ const lectureBuilder = (() => {
     el("split-notes").onclick = splitSentences;
     el("choose-blanks").onclick = chooseBlanks;
     el("add-blanks").onclick = addQuestions;
-    if (notes.value && !draftQuestions.length) el("lecture-builder").open = true;
   }
 
   function clear() {
@@ -493,9 +489,9 @@ const lectureBuilder = (() => {
     resetReview();
     notes.value = "";
     message.textContent = "";
-    el("lecture-builder").open = false;
+    selectQuestionMethod("write-question");
     el("phrase-mode").checked = false;
   }
 
-  return { init, clear };
+  return { init, clear, prepare };
 })();

@@ -24,7 +24,7 @@ const planner = (() => {
   function messages(visible) {
     const seen=readJson(accountKey("hub_seen"),[]);
     const unread=visible.filter(m=>!seen.includes(m.id)).length;
-    el("inbox-count").textContent=!inboxOpen&&unread? "· "+unread:"";
+    el("inbox-count").textContent=!inboxOpen&&unread? String(unread):"";
     el("inbox-toggle").setAttribute("aria-expanded",String(inboxOpen));
     if (!inboxOpen) return false;
     try {localStorage.setItem(accountKey("hub_seen"),JSON.stringify(visible.map(m=>m.id)));} catch {}
@@ -35,12 +35,12 @@ const planner = (() => {
     }
     return true;
   }
-  function navigate(tab) {
+  function navigate(tab,scheduleView) {
     inboxOpen=false;
     renderAdminMessagesBar();
     el("hub-search").value="";
     el("hub-results").hidden=true;
-    if (tab==="schedule") agenda.render();
+    if (tab==="schedule") agenda.open(scheduleView);
     if (tab==="quizzes") switchMode(arenaRoom?"live":mode);
     if (tab==="modules") storage();
   }
@@ -71,11 +71,11 @@ const planner = (() => {
       add(getSubjectCode(t.course_code)+" · "+(t.kind||"Task"),t.title,t.body,()=>revealTask(t.external_id));
     }
     for (const m of cache.modules || []) if (!isHiddenCourse(m.course_code)) {
-      add(getSubjectCode(m.course_code)+" · File",m.title,[m.file_name,m.term,m.course_code].join(" "),()=>{
-        el("module-term").value=""; el("module-course").value="";
+      add(getSubjectCode(m.course_code)+" · Note",m.title,[m.file_name,m.term,m.course_code].join(" "),()=>{
+        el("module-term").value=""; el("module-course").value=""; el("note-search").value="";
         renderModules();
         showTab("modules");
-        Array.from(el("modules-list").querySelectorAll("[data-cache-file]")).find(b=>b.dataset.cacheFile===filePath(m))?.closest("article")?.scrollIntoView({block:"center"});
+        notesReader.open(m);
       });
     }
     for (const q of getAvailableQuizzes()) add(getSubjectCode(q.course_code)+" · Quiz",q.title,"",()=>{
@@ -268,6 +268,7 @@ const planner = (() => {
     const resume=review[0]||last;
     updatePractice();
     storage();
+    studio.refresh(subjects,available,deckIds);
     el("study-shortcut").innerHTML=(resume?'<button class="secondary" data-resume="'+esc(resume.id)+'">'+
       (review.length?"Review mistakes":"Continue studying")+' · '+esc(resume.title)+'</button>':'<button class="secondary" data-practice>Practice quizzes</button>')+
       '<button class="secondary" data-library>Offline library</button>';

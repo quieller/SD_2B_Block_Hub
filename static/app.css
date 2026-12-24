@@ -3171,39 +3171,6 @@ body.modal-open {
 }
 .arena-activity strong, .paste-questions label { display: block; margin-top: 6px; }
 .arena-activity button { margin-right: 6px; }
-[name="question-method"] {
-  margin-top: 8px;
-  padding: 12px 14px;
-  background: var(--surface-subtle);
-  border: 2px solid var(--border);
-  border-radius: 14px;
-}
-[name="question-method"] summary {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  cursor: pointer;
-  list-style: none;
-  font-weight: 800;
-  color: var(--blue-fg);
-}
-[name="question-method"] summary::-webkit-details-marker { display: none; }
-[name="question-method"] summary::after {
-  content: "";
-  width: 7px;
-  height: 7px;
-  margin-right: 4px;
-  border: solid currentColor;
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-}
-[name="question-method"] :is(details[open]) > summary::after,
-[name="question-method"][open] > summary::after { transform: rotate(225deg); }
-[name="question-method"][open] { background: var(--blue-bg); border-color: var(--blue-border); }
-[name="question-method"] { scroll-margin-top: 95px; }
-[name="question-method"] summary { gap: 10px; }
-[name="question-method"] summary span { flex: 1; }
-.lecture-builder:not([open]) small { display: none; }
 #share-lecture { margin-top: 10px; padding: 12px; background: var(--surface); border-radius: 12px; }
 .lecture-builder small { display: block; margin-top: 3px; font-weight: 600; font-size: 12px; }
 .lecture-builder .meta { line-height: 1.55; color: var(--fg-secondary); margin: 10px 0; }

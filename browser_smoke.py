@@ -76,6 +76,9 @@ def check_offline_lecture(page, context):
     page.reload()
     page.click('[data-tab="modules"]:visible')
     page.get_by_text("Queued for sharing").wait_for()
+    page.click('.read-note:has-text("Database notes")')
+    page.locator("#note-content", has_text="primary key").wait_for()
+    page.click("#note-close")
     page.click('[data-tab="quizzes"]:visible')
     page.click("#open-create-quiz-btn")
     assert "database" in page.input_value("#lecture-text")
@@ -90,17 +93,18 @@ def check_offline_lecture(page, context):
     page.wait_for_selector("#practice-again")
     assert page.evaluate("[cache.attempts.length, outbox.attempts.length, outbox.quizzes.length]") == before
     page.click("#cancel-quiz-btn")
-    page.click("#lecture-builder > summary")
+    page.click('[aria-controls="lecture-builder"]')
     page.fill("#lecture-text", "")
     for _ in range(3):
         page.locator(".remove-draft-btn").first.click()
     page.click("#back-from-create-btn")
     context.set_offline(False)
     page.click('[data-tab="modules"]:visible')
-    page.click(".module-note summary")
-    page.locator(".module-note .body-text", has_text="primary key").wait_for()
+    page.click('.read-note:has-text("Database notes")')
+    page.locator("#note-content", has_text="primary key").wait_for()
     assert page.evaluate("outbox.notes.length") == 0
-    assert page.locator(".module-note").count() == 1
+    assert page.locator('.read-note:has-text("Database notes")').count() == 1
+    page.click("#note-close")
     print("Offline lecture scan, blank selection, draft recovery and private practice passed")
 
 
@@ -220,6 +224,59 @@ def check_planner(page, context):
 
 
 
+def check_studio(page):
+    page.wait_for_selector("#course-row button")
+    assert page.locator("#course-row button").count() == 6
+    assert page.evaluate('document.fonts.ready.then(()=>document.fonts.check("16px Geist"))')
+    assert page.evaluate("document.querySelector('.key-float').getAnimations().length > 0")
+    page.emulate_media(reduced_motion="reduce")
+    page.wait_for_function("""() => matchMedia('(prefers-reduced-motion: reduce)').matches &&
+        getComputedStyle(document.querySelector('.key-float')).animationName === 'none'""")
+    page.click("#daily-start")
+    page.wait_for_selector("#quiz-runner .arcade-prompt")
+    page.click("#cancel-quiz-btn")
+    page.click("[data-timetable]")
+    assert page.is_visible('#schedule-list [data-open-subject]')
+    page.click('[data-tab="home"]:visible')
+    page.click("[data-calendar]")
+    assert page.is_visible('#month-grid')
+    page.click('[data-tab="schedule"]:visible')
+    assert page.is_visible('#schedule-list [data-open-subject]')
+    assert page.get_attribute('[data-view="timetable"]', 'aria-pressed') == 'true'
+    page.click('[data-tab="quizzes"]:visible')
+    assert page.is_visible("#quizzes-list") and page.is_hidden("#quick-course")
+    page.click(".study-report summary")
+    page.select_option("#quick-course", "IT 2206")
+    assert page.locator("#quick-quiz option").count() > 1
+    page.click("#quick-start")
+    page.wait_for_selector("#quiz-runner .arcade-prompt")
+    page.click("#cancel-quiz-btn")
+    page.click("#quick-cards")
+    page.wait_for_selector("#fc-flip-area")
+    page.focus("#fc-flip-area")
+    page.keyboard.press("Enter")
+    assert page.get_attribute("#fc-flip-area","aria-pressed") == "true"
+    page.click("#fc-toggle-btn")
+    assert page.get_attribute("#fc-flip-area","aria-pressed") == "false"
+    page.click("#fc-close-btn")
+    page.select_option("#deck-course", "IT 2206")
+    assert page.is_visible("#save-decks") and page.input_value("#deck-course") == "IT 2206"
+    page.click(".study-report summary")
+    page.click('[data-mode="rank"]')
+    assert page.is_visible(".leaderboard-card") and page.is_hidden(".quiz-browser-section")
+    page.click('[data-mode="solo"]')
+    page.click("#quiz-library-search")
+    assert page.evaluate("document.activeElement.id") == "quiz-library-search"
+    page.set_viewport_size(dict(width=1280,height=840))
+    page.click("#rail-toggle")
+    page.wait_for_function("() => document.querySelector('.sidebar').offsetWidth < 100")
+    page.click("#rail-toggle")
+    page.click('[data-tab="home"]:visible')
+    page.set_viewport_size(dict(width=390,height=844))
+    page.emulate_media(reduced_motion="no-preference")
+    print("Home, Practice, timetable, motion preferences, flashcards and sidebar passed")
+
+
 def check(browser, url, app):
     errors = []
     context = browser.new_context(viewport=dict(width=390, height=844), timezone_id="America/Los_Angeles")
@@ -252,6 +309,7 @@ def check(browser, url, app):
     assert page.evaluate("""() => computeDailyStreak([0,2,3].map(d =>
         ({ submitted_at: new Date(Date.now() - d*86400000).toISOString() }))).streak""") == 3
     print("Registered, synced, checked deadlines and streak forgiveness")
+    check_studio(page)
     check_planner(page, context)
     for width in [320, 390, 1280]:
         page.set_viewport_size(dict(width=width, height=840))
@@ -270,6 +328,13 @@ def check(browser, url, app):
     context.set_offline(True)
     page.reload()
     page.click('[data-tab="modules"]:visible')
+    page.fill("#note-search","no match")
+    assert page.locator(".read-note").count()==0
+    page.fill("#note-search","example")
+    page.click(".read-note")
+    page.locator("#note-content",has_text="Example file").wait_for()
+    page.keyboard.press("Escape")
+    page.click("#clear-note-filters")
     with page.expect_download() as saved_file:
         page.click("[data-module]")
     assert saved_file.value.path().read_bytes() == b"Example file"
@@ -295,10 +360,15 @@ def check(browser, url, app):
           JSON.stringify(Array.from(document.getElementById(id).options).slice(1).map(o => o.value)) === expected);
     }""")
     page.select_option("#quiz-course", "IT 2206")
+    page.click('[aria-controls="write-question"]')
+    page.fill("#q-prompt", "Unsaved prompt")
+    page.click('[aria-controls="paste-questions"]')
     assert not page.locator("#choice-fields").is_visible()
-    page.click("#write-question > summary")
+    page.click('[aria-controls="write-question"]')
+    assert page.input_value("#q-prompt") == "Unsaved prompt"
+    page.fill("#q-prompt", "")
     assert page.locator("#choice-fields").is_visible()
-    page.click(".paste-questions summary")
+    page.click('[aria-controls="paste-questions"]')
     assert not page.locator("#choice-fields").is_visible()
     page.fill("#paste-text", "A statement | True\nCapital | Tokyo")
     page.click("#paste-add")
@@ -349,7 +419,7 @@ def check(browser, url, app):
         if theme == "dark":
             page.click("#profile-theme-btn")
         assert page.evaluate("document.documentElement.dataset.theme") == theme
-        page.evaluate("Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished))")
+        page.evaluate("Promise.allSettled(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished))")
         page.focus("#member-name-input")
         page.keyboard.press("Tab")
         page.keyboard.press("Shift+Tab")
@@ -419,6 +489,67 @@ def check(browser, url, app):
     context.close()
 
 
+def check_readers(browser, url, app):
+    """Exercise the saved PDF worker and text previews after an offline reload."""
+    from zipfile import ZipFile, ZIP_DEFLATED
+    context = browser.new_context(viewport={"width":390,"height":844}, reduced_motion="reduce")
+    page = context.new_page()
+    page.set_default_timeout(12000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(e))
+    page.set_content('<h1 style="break-after:page">Database keys</h1><h1>Second page</h1>')
+    page.pdf(path=str(app.MODULES_DIR / "lecture1.pdf"))
+    fixtures = [("Database keys", "lecture1.pdf"), ("Example diagram", "diagram.png")]
+    (app.MODULES_DIR / "diagram.png").write_bytes(page.screenshot())
+    for ext, entry in (("docx","word/document.xml"),("pptx","ppt/slides/slide1.xml")):
+        with ZipFile(app.MODULES_DIR / ("lesson."+ext), "w", ZIP_DEFLATED) as archive:
+            archive.writestr(entry, '<doc xmlns:x="urn:test"><x:p><x:t>Basic &amp; advanced</x:t></x:p></doc>')
+        fixtures.append(("Lesson "+ext, "lesson."+ext))
+    with app.get_db() as conn:
+        for name, filename in fixtures:
+            conn.execute("INSERT INTO modules (id,title,file_name,course_code,updated_at,term) "
+                         "VALUES (?,?,?,'IT 2206','now','Midterm')",(filename,name,filename))
+    page.goto(url)
+    page.fill("#login-username", "sample")
+    page.fill("#login-password", "test-password")
+    page.click("#auth-login-btn")
+    page.evaluate("navigator.serviceWorker.ready")
+    page.wait_for_function("() => typeof library !== 'undefined' && library.saved.size >= 5")
+    page.fill("#hub-search","Database keys")
+    page.click("#hub-results button")
+    page.wait_for_selector("#note-content canvas")
+    page.click("#note-close")
+    context.set_offline(True)
+    page.reload()
+    page.click('[data-tab="modules"]:visible')
+    page.select_option("#module-course","IT 2206")
+    page.select_option("#module-term","Midterm")
+    assert page.locator(".read-note").count() == 4
+    page.click('.read-note:has-text("Database keys")')
+    page.wait_for_selector("#note-content canvas")
+    assert page.inner_text("#note-position") == "1 / 2"
+    page.click("#note-zoom")
+    assert page.evaluate("document.querySelector('#note-content canvas').clientWidth > innerWidth")
+    page.click("#note-next")
+    page.wait_for_selector('#note-content [aria-label="Page 2"]')
+    page.click("#note-close")
+    for ext in ("docx","pptx"):
+        page.click('.read-note:has-text("Lesson '+ext+'")')
+        page.locator("#note-content",has_text="Basic & advanced").wait_for()
+        page.click("#note-close")
+    page.click('.read-note:has-text("Example diagram")')
+    page.wait_for_function("() => document.querySelector('#note-content img')?.naturalWidth > 0")
+    page.keyboard.press("Escape")
+    page.click('[data-tab="subjects"]:visible')
+    page.click('#subjects-grid [data-open-subject="IT 2206"]')
+    page.click('[data-subj-tab="modules"]')
+    page.click('#subject-detail .read-note:has-text("Lesson docx")')
+    page.locator("#note-content",has_text="Basic & advanced").wait_for()
+    assert not errors, errors
+    context.close()
+    print("Notes search and filters, subject shortcuts and offline PDF, image, Word and slide previews passed")
+
+
 if __name__ == "__main__":
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
     with tempfile.TemporaryDirectory() as folder:
@@ -435,6 +566,7 @@ if __name__ == "__main__":
             with sync_playwright() as pw:
                 browser = pw.chromium.launch()
                 check(browser, f"http://127.0.0.1:{server.server_port}/", app.app)
+                check_readers(browser, f"http://127.0.0.1:{server.server_port}/", app)
                 browser.close()
         finally:
             server.shutdown()
