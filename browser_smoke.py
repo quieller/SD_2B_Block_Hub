@@ -232,25 +232,11 @@ def check_studio(page):
     page.wait_for_selector("#course-row button")
     assert page.locator("#course-row button").count() == 6
     assert page.evaluate('document.fonts.ready.then(()=>document.fonts.check("16px Geist"))')
-    assert page.evaluate("document.querySelector('.coffee-steam').getAnimations().length > 0")
-    mug = page.get_by_role("button", name="Latte art on the coffee mug")
-    assert mug.get_attribute("aria-pressed") == "false"
-    mug.click()
-    assert mug.get_attribute("aria-pressed") == "true"
-    assert mug.locator(".mug-body").evaluate("el => el.getAnimations().length === 1")
-    mug.press("Space")
-    assert mug.get_attribute("aria-pressed") == "false"
-    mug.press("Enter")
-    assert mug.get_attribute("aria-pressed") == "true"
-    page.wait_for_function("() => getComputedStyle(document.querySelector('.mug-latte')).opacity === '1'")
-    assert not page.is_visible("#quiz-runner")
+    assert page.locator(".challenge button").count() == 1
+    assert page.is_visible("#daily-start")
     page.emulate_media(reduced_motion="reduce")
     page.wait_for_function("""() => matchMedia('(prefers-reduced-motion: reduce)').matches &&
-        getComputedStyle(document.querySelector('.coffee-steam')).animationName === 'none'""")
-    mug.click()
-    assert mug.get_attribute("aria-pressed") == "false"
-    page.wait_for_function("() => getComputedStyle(document.querySelector('.mug-latte')).opacity === '0'")
-    page.wait_for_function("() => !document.querySelector('#coffee-mug').getAnimations({subtree:true}).length")
+        getComputedStyle(document.querySelector('.challenge')).animationName === 'none'""")
     page.click("#daily-start")
     page.wait_for_selector("#quiz-runner .arcade-prompt")
     page.click("#cancel-quiz-btn")

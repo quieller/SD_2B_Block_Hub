@@ -100,38 +100,6 @@ const studio = (() => {
       else b.removeAttribute("aria-current");
     });
   }
-  function toggleCoffee(event) {
-    const mug = event.currentTarget;
-    const latte = mug.getAttribute("aria-pressed") !== "true";
-    mug.setAttribute("aria-pressed", String(latte));
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !mug.animate) return;
-
-    // Replay only the tap effects. The three wisps keep their idle rhythm.
-    function play(selector, frames, duration) {
-      const part = mug.querySelector(selector);
-      part.getAnimations().forEach(animation => animation.cancel());
-      part.animate(frames, {duration, easing: "ease-out"});
-    }
-    const tilt = latte ? -7 : 7;
-    play(".mug-body", [
-      {transform: "none"},
-      {transform: `translateY(-12px) rotate(${tilt}deg)`, offset: .32},
-      {transform: `translateY(-2px) rotate(${-tilt/3}deg)`, offset: .68},
-      {transform: "none"}
-    ], 620);
-    play(".mug-ripple", [
-      {opacity: 0, transform: "scale(.15)"},
-      {opacity: 1, transform: "scale(.6)"},
-      {opacity: 0, transform: "scale(1)"}
-    ], 680);
-    play(".mug-steam", [
-      {transform: "none"},
-      {transform: "translateY(-12px) scale(1.28, 1)", opacity: .9},
-      {transform: "translateY(-20px) scale(1.45, 1)", opacity: 0, offset: .64},
-      {transform: "translateY(6px)", opacity: 0, offset: .65},
-      {transform: "none", opacity: 1}
-    ], 900);
-  }
   function init() {
     navigate("home");
     document.querySelectorAll("[data-profile]").forEach(b=>b.onclick=()=>showTab("profile"));
@@ -149,7 +117,6 @@ const studio = (() => {
         showTab("schedule",view);
       };
     }
-    $("coffee-mug").onclick=toggleCoffee;
     $("daily-start").onclick=()=>{
       if (daily) return startQuiz(daily.id);
       showTab("quizzes");

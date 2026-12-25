@@ -496,30 +496,16 @@ body { background:var(--wash) }
   content:""; position:absolute; inset:0; background:radial-gradient(#13835d44 1px,transparent 1.5px) 0 0/14px 14px;
   mask-image:linear-gradient(90deg,transparent 30%,black); z-index:-2
 }
-#coffee-mug {
-  width:43%; aspect-ratio:5/4; max-height:94%; position:absolute; right:3%; top:49%; translate:0 -50%;
-  display:block; margin:0; padding:0; background:none; border:0; border-radius:28%; cursor:pointer;
-  touch-action:manipulation; user-select:none; filter:none;
+.challenge-copy { width:100%; min-width:0 }
+@media (min-width:960px), (min-width:540px) and (max-width:760px) {
+  .challenge-copy { display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:12px }
+  .challenge-copy > :is(.challenge-tag,h2,#daily-title) { grid-column:1/-1 }
+  .challenge-tag { justify-self:start }
+  .challenge-copy #daily-details { margin-top:20px }
 }
-#coffee-mug:focus-visible { outline:3px solid #135944; outline-offset:-5px }
-#coffee-mug .byte-art { display:block; width:100%; height:100%; overflow:visible; pointer-events:none }
-.mug-body { transform-origin:156px 244px }
-.mug-ripple { transform-origin:156px 107px; opacity:0 }
-.mug-steam { transform-origin:156px 65px }
-.mug-latte { opacity:0 }
-#coffee-mug[aria-pressed=true] .mug-latte { opacity:1 }
-@media (prefers-reduced-motion:no-preference) {
-  .mug-latte { transition:opacity .24s ease-out }
-  #coffee-mug .byte-art { transition:translate .2s ease-out }
+@media (max-width:539px) {
+  .challenge-copy #daily-start { width:100%; justify-content:space-between }
 }
-@media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  #coffee-mug:hover .byte-art { translate:0 -3px }
-}
-@media (prefers-reduced-motion:reduce) {
-  #coffee-mug:active { scale:none }
-  #coffee-mug, #coffee-mug * { transition-property:none }
-}
-.challenge-copy { position:relative; width:55%; min-width:0 }
 .challenge-tag { display:inline-flex; align-items:center; gap:7px; padding:5px 11px; background:#ffffff8c; border-radius:10px; font-size:12px; color:#155841; text-transform:uppercase; letter-spacing:.055em; font-weight:950 }
 .challenge-tag::before { content:""; width:7px; height:7px; border-radius:50%; background:#1b9d68 }
 .challenge h2 { font-size:clamp(30px,3.1vw,42px); font-weight:980; letter-spacing:-.045em; line-height:1.1; margin:12px 0 7px }
@@ -604,19 +590,11 @@ body { background:var(--wash) }
 .quiz-picker-trigger .quiz-picker-chevron { display:flex; align-items:center; gap:6px; color:var(--leaf); min-width:fit-content; font-size:14px; font-weight:850 }
 .quiz-picker-trigger .quiz-picker-chevron svg { width:16px; height:16px }
 @media (prefers-reduced-motion:no-preference) {
-  .coffee-steam { animation:coffee-steam 3.6s ease-in-out infinite }
-  .coffee-steam:nth-child(2) { animation-delay:-1.2s }
-  .coffee-steam:nth-child(3) { animation-delay:-2.4s }
   #daily-start span { transition:translate .2s var(--motion) }
   #daily-start:hover span { translate:4px 0 }
   #tab-home #course-row button:hover { transform:translateY(-2px); border-color:color-mix(in srgb,var(--course) 40%,var(--border)); box-shadow:0 4px 0 color-mix(in srgb,var(--course) 34%,var(--edge)) }
   #tab-home #course-row button:active,#tab-home #daily-start:active { box-shadow:none; transform:translateY(3px) }
 }
-@keyframes coffee-steam {
-  0%,100% { transform:translateY(0); opacity:.52 }
-  50% { transform:translateY(-8px); opacity:.9 }
-}
-
 @media(max-width:1090px) {
   #course-row button { padding-inline:10px; gap:2px 9px }
   #course-row b { font-size:15px }
@@ -628,8 +606,6 @@ body { background:var(--wash) }
   .dashboard { grid-template-columns:minmax(0,1.5fr) minmax(284px,1fr); gap:16px }
   #course-row { grid-template-columns:repeat(2,minmax(0,1fr)); gap:11px }
   #course-row button { min-height:65px; padding:9px 12px }
-  .challenge-copy { width:61% }
-  #coffee-mug { width:40%; right:1% }
   .day-heading h2 { font-size:16px; gap:6px }
   .day-heading button { font-size:13px }
   .day-box { padding:11px 13px }
@@ -653,7 +629,6 @@ body { background:var(--wash) }
   .challenge-tag { font-size:11px; padding:4px 8px }
   #daily-start { margin-top:18px; gap:10px }
   #daily-title { font-size:15px }
-  #coffee-mug { width:41%; right:1% }
   .day-box { padding:10px 16px; border-radius:18px }
   .day-heading h2 { font-size:17px; gap:9px }
   .day-heading svg { width:19px; height:19px }
@@ -670,8 +645,6 @@ body { background:var(--wash) }
 }
 @media(max-width:500px) {
   .challenge { padding:17px; min-height:211px; border-radius:20px }
-  .challenge-copy { width:64% }
-  #coffee-mug { width:43%; right:-1%; top:51% }
   .challenge-tag { font-size:10px; gap:5px }
   #daily-title { font-size:14px; line-height:1.3 }
   #daily-details { font-size:12px; white-space:normal }
@@ -694,7 +667,6 @@ body { background:var(--wash) }
   .achievement span+span { padding-left:6px }
   .home-actions button { font-size:12px }
   .challenge { padding:14px }
-  .challenge-copy { width:64% }
   .challenge h2 { font-size:20px }
   #daily-details { font-size:12px }
   #daily-start { font-size:13px; padding-inline:10px }
