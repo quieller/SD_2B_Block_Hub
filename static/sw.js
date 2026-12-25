@@ -1,4 +1,4 @@
-const CACHE_NAME = "sd2b-shell-v45";
+const CACHE_NAME = "sd2b-shell-v46";
 const OCR_CACHE = "sd2b-ocr-v1";
 const SHELL_ASSETS = [
   "/",
@@ -107,12 +107,31 @@ self.addEventListener("push", (event) => {
   );
 });
 
+async function openMeeting(target) {
+  // Open the verified HTTPS link as the first navigation so Android can dispatch
+  // it to Meet. Keep private meeting links out of the notification payload.
+  let destination = "/";
+  try {
+    const response = await fetch("/api" + target, {
+      credentials: "same-origin", cache: "no-store", redirect: "error"
+    });
+    if (response.ok) {
+      const {url} = await response.json();
+      if (typeof url === "string" && /^https:\/\/meet\.google\.com\/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|lookup\/[a-z0-9_-]{3,80})$/i.test(url)) {
+        destination = url;
+      }
+    }
+  } catch {
+    // Keep the cached timetable accessible when the lookup is offline.
+  }
+  return clients.openWindow(destination);
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = (event.notification.data && event.notification.data.url) || "/";
-  // The authenticated join route redirects to Meet. Keep the open LMS tab intact.
   if (/^\/join\/22\d{2}(?:\?test=[a-zA-Z0-9_.-]+)?$/.test(target)) {
-    event.waitUntil(clients.openWindow(new URL(target, self.location.origin).href));
+    event.waitUntil(openMeeting(target));
     return;
   }
   event.waitUntil(

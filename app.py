@@ -2756,23 +2756,29 @@ def save_class_reminders():
         return jsonify(class_settings(conn))
 
 
+@app.get("/api/join/<int:number>")
 @app.get("/join/<int:number>")
 def join_online_class(number):
-    user = _get_session_user()
+    # Notification clicks resolve the destination before opening a window.
+    resolve = request.path.startswith("/api/")
+    user = g.user if resolve else _get_session_user()
     if not user:
         return redirect("/")
+    code = f"IT {number}"
+    testing = "test" in request.args
+    if testing:
+        try:
+            valid = test_links.loads(request.args["test"], max_age=300) == [user["id"], code]
+        except BadData:
+            valid = False
+        if not valid:
+            return (jsonify(error="Invalid test link."), 403) if resolve else redirect("/")
     with get_db() as conn:
         settings = class_settings(conn)
-    url = settings["links"].get(f"IT {number}")
-    testing = False
-    if "test" in request.args:
-        try:
-            testing = test_links.loads(request.args["test"], max_age=300) == [user["id"], f"IT {number}"]
-        except BadData:
-            pass
-        if not testing:
-            return redirect("/")
-    response = redirect(url if url and (testing or not settings["paused"]) else "/")
+    url = settings["links"].get(code) if testing or not settings["paused"] else None
+    if resolve:
+        return jsonify(url=url)
+    response = redirect(url or "/")
     response.headers["Cache-Control"] = "private, no-store"
     return response
 

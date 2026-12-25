@@ -141,7 +141,13 @@ function classCard(lesson, now, alert = false) {
     <span>${live?"Ends in ":"In "}${countdown}</span></span>
     <strong>${copyHtml(title)}</strong>
     <span class="lesson-meta">${escapeHtml([lesson.start_time+" – "+lesson.end_time,room,lesson.professor_name].filter(Boolean).join(" · "))}</span>`;
-  if (join) return `<a class="lesson" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${content}<span class="meet-link">Join Google Meet ↗</span></a>`;
+  if (join) {
+    const android = /Android/i.test(navigator.userAgent) && /^https:\/\/meet\.google\.com\/[a-z0-9_/-]+$/i.test(url);
+    const href = android
+      ? "intent://" + url.slice(8) + "#Intent;scheme=https;package=com.google.android.apps.tachyon;S.browser_fallback_url=" + encodeURIComponent(url) + ";end"
+      : url;
+    return `<a class="lesson" href="${escapeHtml(href)}" target="${android?"_self":"_blank"}" rel="noopener noreferrer">${content}<span class="meet-link">Join Google Meet ↗</span></a>`;
+  }
   return `<button type="button" class="lesson" data-open-subject="${escapeHtml(subject)}">${content}${online && (alert || live) ? '<span class="meet-link">No Meet link yet · View subject →</span>' : ""}</button>`;
 }
 
