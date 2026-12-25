@@ -1,4 +1,4 @@
-const CACHE_NAME = "sd2b-shell-v46";
+const CACHE_NAME = "sd2b-shell-v47";
 const OCR_CACHE = "sd2b-ocr-v1";
 const SHELL_ASSETS = [
   "/",
@@ -108,8 +108,13 @@ self.addEventListener("push", (event) => {
 });
 
 async function openMeeting(target) {
-  // Open the verified HTTPS link as the first navigation so Android can dispatch
-  // it to Meet. Keep private meeting links out of the notification payload.
+  // Android may keep an HTTPS openWindow inside Chrome instead of launching Meet.
+  // Open the authenticated handoff immediately, preserving signed test parameters.
+  if (self.navigator.userAgentData?.platform === "Android" || /Android/i.test(self.navigator.userAgent)) {
+    const page = new URL(target, self.location.origin);
+    page.searchParams.set("android", "1");
+    return clients.openWindow(page.href);
+  }
   let destination = "/";
   try {
     const response = await fetch("/api" + target, {

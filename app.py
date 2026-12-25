@@ -2759,7 +2759,7 @@ def save_class_reminders():
 @app.get("/api/join/<int:number>")
 @app.get("/join/<int:number>")
 def join_online_class(number):
-    # Notification clicks resolve the destination before opening a window.
+    # Both the Android handoff and the URL resolver require an active session.
     resolve = request.path.startswith("/api/")
     user = g.user if resolve else _get_session_user()
     if not user:
@@ -2778,7 +2778,12 @@ def join_online_class(number):
     url = settings["links"].get(code) if testing or not settings["paused"] else None
     if resolve:
         return jsonify(url=url)
-    response = redirect(url or "/")
+    if url and request.args.get("android") == "1" and MEET_URL.fullmatch(url):
+        response = app.make_response(render_template(
+            "meet.html", url=url, code=code, subject=IT_SUBJECTS[code], lookup="/lookup/" in url.lower()
+        ))
+    else:
+        response = redirect(url or "/")
     response.headers["Cache-Control"] = "private, no-store"
     return response
 

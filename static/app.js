@@ -142,9 +142,9 @@ function classCard(lesson, now, alert = false) {
     <strong>${copyHtml(title)}</strong>
     <span class="lesson-meta">${escapeHtml([lesson.start_time+" – "+lesson.end_time,room,lesson.professor_name].filter(Boolean).join(" · "))}</span>`;
   if (join) {
-    const android = /Android/i.test(navigator.userAgent) && /^https:\/\/meet\.google\.com\/[a-z0-9_/-]+$/i.test(url);
+    const android = (navigator.userAgentData?.platform === "Android" || /Android/i.test(navigator.userAgent)) && /^https:\/\/meet\.google\.com\/[a-z0-9_/-]+$/i.test(url);
     const href = android
-      ? "intent://" + url.slice(8) + "#Intent;scheme=https;package=com.google.android.apps.tachyon;S.browser_fallback_url=" + encodeURIComponent(url) + ";end"
+      ? "intent://" + url.slice(8) + "#Intent;scheme=https;package=com.google.android.apps.tachyon;S.browser_fallback_url=" + encodeURIComponent(location.origin + "/join/" + subject.slice(-4) + "?android=1#manual") + ";end"
       : url;
     return `<a class="lesson" href="${escapeHtml(href)}" target="${android?"_self":"_blank"}" rel="noopener noreferrer">${content}<span class="meet-link">Join Google Meet ↗</span></a>`;
   }

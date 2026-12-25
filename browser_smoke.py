@@ -391,6 +391,19 @@ def check_class_alerts(page, captures=None):
     meeting.wait_for_load_state()
     assert meeting.title()=="Mock Meet"
     meeting.close()
+    # Exercise the Android handoff on a browser without an installed Meet handler.
+    handoff=page.context.new_page()
+    handoff.goto(page.evaluate("location.origin")+"/join/2207?android=1",wait_until="commit")
+    handoff.wait_for_function("() => location.hash==='#manual'")
+    intent=handoff.get_attribute("#open-meet","href")
+    assert intent.startswith("intent://meet.google.com/abc-defg-hij#Intent;scheme=https;")
+    assert "package=com.google.android.apps.tachyon;" in intent
+    assert "%23manual" in intent and "play.google.com" not in intent
+    assert handoff.inner_text("code")=="abc-defg-hij"
+    assert handoff.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    if captures:
+        handoff.screenshot(path=str(captures/"handoff.png"))
+    handoff.close()
     page.context.unroute("https://meet.google.com/**",fake_meet)
     assert page.is_hidden("#class-alert")
     page.evaluate("""() => {
