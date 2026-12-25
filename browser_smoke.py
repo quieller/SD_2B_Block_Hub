@@ -327,6 +327,13 @@ def check_class_alerts(page, captures=None):
     assert page.is_hidden("#resume-date")
     page.click("#reminder-settings details:first-of-type summary")
     page.click("#test-reminder summary")
+    assert page.input_value("#test-recipient") == ""
+    page.select_option("#test-recipient", index=1)
+    assert page.inner_text("#admin-test-push-btn") == "Send to account"
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#admin-test-push-btn")
+    page.locator("#test-status", has_text="no devices").wait_for()
+    page.select_option("#test-recipient", value="")
     page.click("#preview-class")
     assert "Test reminder" in page.inner_text("#class-alert")
     assert page.get_attribute("#class-alert a","href")=="https://meet.google.com/abc-defg-hij"

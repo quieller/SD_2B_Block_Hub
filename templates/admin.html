@@ -24,7 +24,8 @@
       </details>
       <details hidden id="test-reminder" data-lessons='{{ lessons|tojson }}'>
         <summary>Test a class reminder</summary>
-        <p class="meta">Only this device. Tests work while reminders are paused and use saved Meet links.</p>
+        <p class="meta">Tests work while paused. Account tests go to all devices registered to that account. Previews stay here.</p>
+        <label>Send test to<select id="test-recipient"><option value="">This device only</option></select></label>
         <label>Class<select id="test-lesson"></select></label>
         <label>Reminder<select id="test-phase">
           <option value="live">Online class starting now</option>

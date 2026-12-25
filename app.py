@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import click
+from itsdangerous import BadData, URLSafeTimedSerializer
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from dotenv import load_dotenv
@@ -392,6 +393,7 @@ def _load_or_create_secret_key() -> str:
 
 VAPID_KEYS = load_or_create_vapid()
 app.secret_key = _load_or_create_secret_key()
+test_links = URLSafeTimedSerializer(app.secret_key, salt="class-preview")
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("COOKIE_SECURE", "").strip() in ("1", "true", "yes") or bool(
@@ -911,7 +913,7 @@ def _get_vapid_instance():
     return Vapid.from_string(raw_priv)
 
 
-def send_push_to_all_detailed(title, body, url="/", target_user_id="", *, tag="", expires_at=None, device_endpoint=None):
+def send_push_to_all_detailed(title, body, url="/", target_user_id="", *, tag="", expires_at=None, device_endpoint=None, exact_account=False):
     try:
         vapid_obj = _get_vapid_instance()
     except Exception as exc:
@@ -932,7 +934,7 @@ def send_push_to_all_detailed(title, body, url="/", target_user_id="", *, tag=""
                 "SELECT endpoint, subscription_json FROM push_subscriptions WHERE user_id = ?",
                 (target_user_id,),
             ).fetchall()
-            if not rows:
+            if not rows and not exact_account:
                 u = conn.execute(
                     "SELECT display_name, username FROM users WHERE id = ?",
                     (target_user_id,),
@@ -1831,7 +1833,15 @@ def admin_import_quizzes():
 def admin_test_push():
     data = get_json_body()
     endpoint = data.get("endpoint")
-    if not isinstance(endpoint, str) or not endpoint.strip():
+    target = g.user["id"]
+    if "target_user_id" in data:
+        target = data["target_user_id"]
+        if "endpoint" in data or not isinstance(target, str) or not target.strip():
+            return jsonify(error="Choose one account."), 400
+        with get_db() as conn:
+            if not conn.execute("SELECT 1 FROM users WHERE id=? AND is_banned=0", (target,)).fetchone():
+                return jsonify(error="This account is unavailable."), 404
+    elif not isinstance(endpoint, str) or not endpoint.strip():
         return jsonify(error="Enable push alerts on this device first."), 400
     lesson = next((s for s in HARDCODED_SCHEDULE if s["course_code"] == data.get("course")
                    and s["day_of_week"] == data.get("day")), None)
@@ -1843,16 +1853,17 @@ def admin_test_push():
     diff = 0 if phase == "live" else CLASS_REMINDER_LEAD_MINUTES
     title, body, url = class_notification(lesson, diff, settings)
     if url != "/":
-        url += "?test=1"
+        url += "?test=" + test_links.dumps([target, lesson["course_code"]])
     result = send_push_to_all_detailed(
-        "Test · " + title, body, url, target_user_id=g.user["id"], device_endpoint=endpoint,
+        "Test · " + title, body, url, target_user_id=target, device_endpoint=endpoint, exact_account=True,
         tag="class-test", expires_at=time.time() + 300,
     )
     if not result["sent"]:
         if result["errors"]:
             return jsonify(error="Push failed. Check push setup and try again."), 502
-        return jsonify(error="Enable push alerts on this device first."), 409
-    return jsonify(status="ok", sent=1)
+        return jsonify(error="Enable push alerts on this device first." if endpoint else
+                       "That account has no devices with push alerts enabled."), 409
+    return jsonify(status="ok", sent=result["sent"], total=result["total"])
 
 
 @app.route("/api/admin/messages/<msg_id>", methods=["DELETE"])
@@ -2753,7 +2764,14 @@ def join_online_class(number):
     with get_db() as conn:
         settings = class_settings(conn)
     url = settings["links"].get(f"IT {number}")
-    testing = user["role"] == "admin" and request.args.get("test") == "1"
+    testing = False
+    if "test" in request.args:
+        try:
+            testing = test_links.loads(request.args["test"], max_age=300) == [user["id"], f"IT {number}"]
+        except BadData:
+            pass
+        if not testing:
+            return redirect("/")
     response = redirect(url if url and (testing or not settings["paused"]) else "/")
     response.headers["Cache-Control"] = "private, no-store"
     return response

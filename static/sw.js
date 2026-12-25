@@ -1,4 +1,4 @@
-const CACHE_NAME = "sd2b-shell-v44";
+const CACHE_NAME = "sd2b-shell-v45";
 const OCR_CACHE = "sd2b-ocr-v1";
 const SHELL_ASSETS = [
   "/",
@@ -111,7 +111,7 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = (event.notification.data && event.notification.data.url) || "/";
   // The authenticated join route redirects to Meet. Keep the open LMS tab intact.
-  if (/^\/join\/22\d{2}(?:\?test=1)?$/.test(target)) {
+  if (/^\/join\/22\d{2}(?:\?test=[a-zA-Z0-9_.-]+)?$/.test(target)) {
     event.waitUntil(clients.openWindow(new URL(target, self.location.origin).href));
     return;
   }

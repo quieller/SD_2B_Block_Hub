@@ -61,6 +61,20 @@ function renderAdminUI() {
       if (prev && users.some((u) => u.id === prev)) targetSelect.value = prev;
     }
 
+    const recipient = document.getElementById("test-recipient");
+    if (recipient) {
+      const selected = recipient.value;
+      recipient.length = 1;
+      for (const u of users.filter(u=>!u.is_banned)) {
+        recipient.add(new Option(`${u.display_name} (@${u.username})`, u.id));
+      }
+      if (selected) recipient.value = selected;
+      if (recipient.selectedIndex < 0) {
+        recipient.selectedIndex = 0;
+        recipient.dispatchEvent(new Event("change"));
+      }
+    }
+
     // Merge users + any legacy name-only members
     const userIds = new Set(users.map((u) => u.id));
     const userNames = new Set(users.map((u) => String(u.display_name || "").trim().toLowerCase()));
@@ -213,6 +227,11 @@ function bindReminderTest() {
   const phase = panel.querySelector("#test-phase");
   const send = panel.querySelector("#admin-test-push-btn");
   const status = panel.querySelector("#test-status");
+  const recipient = panel.querySelector("#test-recipient");
+  recipient.onchange = () => {
+    send.textContent = recipient.value ? "Send to account" : "Send to this device";
+    status.textContent = "";
+  };
   const chosen = () => lessons[select.value];
   lessons.forEach((lesson, index) => {
     const room = lesson.room === "OL" ? "Online" : lesson.room;
@@ -240,26 +259,34 @@ function bindReminderTest() {
   send.onclick = async () => {
     const lesson = chosen();
     const timing = phase.value;
-    send.disabled = true;
-    status.textContent = "Checking this device…";
+    const target = recipient.value;
+    const name = recipient.selectedOptions[0].text;
+    if (target && !confirm(`Send a test reminder for ${lesson.course_code} to all subscribed devices of ${name}?`)) return;
+    send.disabled = recipient.disabled = true;
+    status.textContent = "Sending test…";
     try {
-      const reg = await navigator.serviceWorker?.getRegistration();
-      const sub = await reg?.pushManager?.getSubscription();
-      if (!sub || window.Notification?.permission !== "granted") {
-        status.textContent = "Select Enable Push Alerts in Profile on this device first.";
-        return;
+      const dataTarget = {target_user_id:target};
+      if (!target) {
+        const reg = await navigator.serviceWorker?.getRegistration();
+        const sub = await reg?.pushManager?.getSubscription();
+        if (!sub || window.Notification?.permission !== "granted") {
+          status.textContent = "Select Enable Push Alerts in Profile on this device first.";
+          return;
+        }
+        delete dataTarget.target_user_id;
+        dataTarget.endpoint = sub.endpoint;
       }
       const response = await fetch("/api/admin/push/test", {
         method:"POST", headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({endpoint:sub.endpoint, course:lesson.course_code, day:lesson.day_of_week, phase:timing})
+        body:JSON.stringify({...dataTarget, course:lesson.course_code, day:lesson.day_of_week, phase:timing})
       });
       const data = await response.json();
-      status.textContent = response.ok ? "Test sent to this device only. Check your notifications." :
+      status.textContent = response.ok ? (target ? `Test sent to ${data.sent} of ${data.total} devices for ${name}.` : "Test sent to this device only. Check your notifications.") :
         data.error || "Could not send the test.";
     } catch (_) {
       status.textContent = "Could not send the test. Check your connection and try again.";
     } finally {
-      send.disabled = false;
+      send.disabled = recipient.disabled = false;
     }
   };
   return settings => {

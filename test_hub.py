@@ -305,6 +305,18 @@ class HubTests(unittest.TestCase):
             self.assertEqual(self.student.get(alert["url"]).location,"/")
             self.assertEqual(self.admin.get("/join/2207").location,"/")
             self.assertTrue(self.student.get("/api/class-reminders").json["paused"])
+            push.reset_mock()
+            for target in ("", "missing"):
+                self.assertIn(self.admin.post(path,json=dict(data,target_user_id=target)).status_code,(400,404))
+            self.assertEqual(self.admin.post(path,json=dict(data,target_user_id=self.sid,endpoint="phone")).status_code,400)
+            push.assert_not_called()
+            self.assertEqual(self.admin.post(path,json=dict(data,target_user_id=self.sid)).json["sent"],1)
+            push.assert_called_once()
+            self.assertEqual(push.call_args.kwargs["subscription_info"]["endpoint"],"student")
+            url=json.loads(push.call_args.kwargs["data"])["url"]
+            self.assertEqual(self.student.get(url).location,link)
+            self.assertEqual(self.admin.get(url).location,"/")
+            self.assertEqual(self.admin.post(path,json=dict(data,target_user_id=self.aid)).json["sent"],2)
         self.admin.post("/api/admin/class-reminders",json={"paused":False})
         self.admin.post("/api/admin/class-reminders",json={"links":{}})
         with hub.get_db() as conn:
