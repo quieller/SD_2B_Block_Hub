@@ -215,6 +215,101 @@ class HubTests(unittest.TestCase):
         module = self.student.get("/api/sync").json["modules"][0]
         self.assertEqual((module["size_bytes"], module["term"]), (7, "Prelim"))
 
+    def test_class_pause_and_delivery(self):
+        path = "/api/admin/class-reminders"
+        with hub.get_db() as conn:
+            conn.execute("DELETE FROM class_reminder_log")
+        now = hub.datetime(2030, 1, 5, 10, 45, tzinfo=hub.PH_TZ)  # Saturday
+        self.assertEqual(self.admin.post(path, json={"paused":True, "resume_on":"2020-01-01"}).status_code,400)
+        self.assertTrue(self.admin.post(path,json={"paused":True}).json["paused"])
+        self.assertTrue(self.student.get("/api/sync").json["class_reminders"]["paused"])
+        with patch.object(hub,"send_push_to_all_detailed") as send:
+            hub._check_and_send_class_reminders(now)
+            hub._check_and_send_class_reminders(now + hub.timedelta(minutes=15))
+            send.assert_not_called()
+            self.assertEqual(self.admin.post(path,json={"paused":True,"resume_on":"2099-01-01"}).status_code,200)
+            with hub.get_db() as conn:
+                self.assertTrue(hub.class_settings(conn,"2098-12-31")["paused"])
+                self.assertFalse(hub.class_settings(conn,"2099-01-01")["paused"])
+            self.admin.post(path,json={"paused":False})
+            self.admin.post(path,json={"links":{"IT 2207":"https://meet.google.com/abc-defg-hij"}})
+            for minutes in (0,1,14,15,16,17):
+                hub._check_and_send_class_reminders(now + hub.timedelta(minutes=minutes))
+            self.assertEqual(send.call_count,2)
+            early,live=send.call_args_list
+            self.assertIn("In 15 min",early.args[0])
+            self.assertIn("Starting now",live.args[0])
+            self.assertIn("Object Oriented",live.args[1])
+            self.assertEqual(live.args[2],"/join/2207")
+            self.assertEqual(early.kwargs["tag"],live.kwargs["tag"])
+            self.assertEqual(early.kwargs["expires_at"],(now+hub.timedelta(minutes=15)).timestamp())
+            send.reset_mock()
+            friday = now.replace(day=4,hour=9)
+            for minutes in (0,15):
+                hub._check_and_send_class_reminders(friday + hub.timedelta(minutes=minutes))
+            send.assert_called_once()
+            self.assertEqual(send.call_args.args[2],"/")
+            self.assertIn("CL 1a",send.call_args.args[1])
+        self.admin.post(path,json={"links":{}})
+
+    def test_meet_links(self):
+        path = "/api/admin/class-reminders"
+        first = "https://meet.google.com/abc-defg-hij"
+        second = "https://meet.google.com/hij-klmn-opq"
+        self.assertEqual(self.guest.get("/api/class-reminders").status_code,401)
+        for link in ["https://meet.google.com.example.org/abc-defg-hij","javascript:alert(1)","https://meet.google.com/"]:
+            self.assertEqual(self.admin.post(path,json={"links":{"IT 2206":link}}).status_code,400)
+        def post(key, url):
+            with hub.get_db() as conn:
+                conn.execute("""INSERT INTO tasks(external_id,title,course_code,kind,body,updated_at)
+                  VALUES(?, 'Online class','#673 - IT 2206 (Database Management System)','announcement',?,?)""",
+                  (key, "Join "+url+"?authuser=0", hub.now_iso()))
+        post("link1",first)
+        self.assertEqual(self.student.get("/api/sync").json["class_reminders"]["links"]["IT 2206"],first)
+        self.assertEqual(self.student.get("/join/2206").location,first)
+        self.assertEqual(self.guest.get("/join/2206").location,"/")
+        post("link2",second)
+        self.assertEqual(self.student.get("/join/2206").location,"/")
+        self.admin.post(path,json={"links":{"IT 2206":second}})
+        self.assertEqual(self.student.get("/join/2206").location,second)
+        self.admin.post(path,json={"paused":True})
+        self.assertEqual(self.student.get("/join/2206").location,"/")
+        self.admin.post(path,json={"paused":False})
+        self.admin.post(path,json={"links":{}})
+        with hub.get_db() as conn:
+            conn.execute("DELETE FROM tasks WHERE external_id IN ('link1','link2')")
+
+    def test_admin_push_only_on_requested_device(self):
+        import json
+        with hub.get_db() as conn:
+            for device, uid in [("phone", self.aid), ("other", self.aid), ("student", self.sid)]:
+                conn.execute("""INSERT INTO push_subscriptions
+                    (endpoint,subscription_json,user_id,created_at) VALUES (?,?,?,?)""",
+                    (device,json.dumps({"endpoint":device}),uid,hub.now_iso()))
+        self.admin.post("/api/admin/class-reminders",json={"paused":True})
+        link="https://meet.google.com/abc-defg-hij"
+        self.admin.post("/api/admin/class-reminders",json={"links":{"IT 2207":link}})
+        path="/api/admin/push/test"
+        data=dict(course="IT 2207",day="SAT",phase="live")
+        with patch.object(hub,"_get_vapid_instance",return_value=object()), patch.object(hub,"webpush") as push:
+            self.assertEqual(self.admin.post(path,json=data).status_code,400)
+            self.assertEqual(self.admin.post(path,json=dict(data,endpoint="student")).status_code,409)
+            self.assertEqual(self.admin.post(path,json=dict(data,endpoint="phone",day="TUE")).status_code,400)
+            push.assert_not_called()
+            self.assertEqual(self.admin.post(path,json=dict(data,endpoint="phone")).json["sent"],1)
+            push.assert_called_once()
+            self.assertEqual(push.call_args.kwargs["subscription_info"]["endpoint"],"phone")
+            alert=json.loads(push.call_args.kwargs["data"])
+            self.assertEqual(alert["tag"],"class-test")
+            self.assertEqual(self.admin.get(alert["url"]).location,link)
+            self.assertEqual(self.student.get(alert["url"]).location,"/")
+            self.assertEqual(self.admin.get("/join/2207").location,"/")
+            self.assertTrue(self.student.get("/api/class-reminders").json["paused"])
+        self.admin.post("/api/admin/class-reminders",json={"paused":False})
+        self.admin.post("/api/admin/class-reminders",json={"links":{}})
+        with hub.get_db() as conn:
+            conn.execute("DELETE FROM push_subscriptions")
+
     def test_messages_and_push(self):
         with patch.object(hub, "send_push_to_all_detailed", return_value=dict(
                 sent=1, total=1, errors=[])) as push:

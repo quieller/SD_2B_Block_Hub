@@ -19,7 +19,7 @@ import click
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from dotenv import load_dotenv
-from flask import Flask, g, jsonify, render_template, request, send_from_directory, session
+from flask import Flask, g, jsonify, redirect, render_template, request, send_from_directory, session
 from py_vapid import Vapid
 from pywebpush import WebPushException, webpush
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -611,6 +611,14 @@ def init_db():
                 PRIMARY KEY (user_id, task_external_id)
             );
 
+            CREATE TABLE IF NOT EXISTS class_settings (
+                id INTEGER PRIMARY KEY CHECK(id=1),
+                paused INTEGER NOT NULL DEFAULT 0,
+                resume_on TEXT NOT NULL DEFAULT '',
+                links TEXT NOT NULL DEFAULT '{}'
+            );
+            INSERT OR IGNORE INTO class_settings (id) VALUES (1);
+
             CREATE TABLE IF NOT EXISTS class_reminder_log (
                 reminder_key TEXT PRIMARY KEY,
                 sent_at TEXT NOT NULL
@@ -903,7 +911,7 @@ def _get_vapid_instance():
     return Vapid.from_string(raw_priv)
 
 
-def send_push_to_all_detailed(title, body, url="/", target_user_id=""):
+def send_push_to_all_detailed(title, body, url="/", target_user_id="", *, tag="", expires_at=None, device_endpoint=None):
     try:
         vapid_obj = _get_vapid_instance()
     except Exception as exc:
@@ -913,7 +921,13 @@ def send_push_to_all_detailed(title, body, url="/", target_user_id=""):
         return {"sent": 0, "total": 0, "errors": ["VAPID private key is missing."]}
 
     with get_db() as conn:
-        if target_user_id:
+        if device_endpoint is not None:
+            # A test must never fall back to a display name or a broadcast.
+            rows = conn.execute(
+                "SELECT endpoint, subscription_json FROM push_subscriptions WHERE user_id = ? AND endpoint = ?",
+                (target_user_id, device_endpoint),
+            ).fetchall()
+        elif target_user_id:
             rows = conn.execute(
                 "SELECT endpoint, subscription_json FROM push_subscriptions WHERE user_id = ?",
                 (target_user_id,),
@@ -942,7 +956,8 @@ def send_push_to_all_detailed(title, body, url="/", target_user_id=""):
     if not rows:
         return {"sent": 0, "total": 0, "errors": []}
 
-    payload = json.dumps({"title": title, "body": body, "url": url})
+    payload = json.dumps({"title": title, "body": body, "url": url, "tag": tag,
+                          "expiresAt": int(expires_at * 1000) if expires_at else None})
     subject = str(VAPID_KEYS.get("subject") or "mailto:admin@sd2b.app").strip()
     if not subject or subject.endswith(".local"):
         subject = "mailto:admin@sd2b.app"
@@ -951,13 +966,16 @@ def send_push_to_all_detailed(title, body, url="/", target_user_id=""):
     sent = 0
     for r in rows:
         try:
+            ttl = int(expires_at - time.time()) if expires_at else 86400
+            if ttl <= 0:
+                break
             webpush(
                 subscription_info=json.loads(r["subscription_json"]),
                 data=payload,
                 vapid_private_key=vapid_obj,
                 vapid_claims={"sub": subject},
                 headers={"Urgency": "high"},
-                ttl=86400,
+                ttl=ttl,
                 timeout=10,
             )
             sent += 1
@@ -1539,7 +1557,7 @@ def arena_leave(code):
 
 @app.get("/api/admin/panel")
 def admin_panel():
-    return render_template("admin.html")
+    return render_template("admin.html", lessons=HARDCODED_SCHEDULE)
 
 
 @app.get("/api/admin/panel.js")
@@ -1811,12 +1829,30 @@ def admin_import_quizzes():
 
 @app.route("/api/admin/push/test", methods=["POST"])
 def admin_test_push():
+    data = get_json_body()
+    endpoint = data.get("endpoint")
+    if not isinstance(endpoint, str) or not endpoint.strip():
+        return jsonify(error="Enable push alerts on this device first."), 400
+    lesson = next((s for s in HARDCODED_SCHEDULE if s["course_code"] == data.get("course")
+                   and s["day_of_week"] == data.get("day")), None)
+    phase = data.get("phase")
+    if not lesson or phase not in ("early", "live") or (phase == "live" and lesson["room"] != "OL"):
+        return jsonify(error="Choose a valid class and reminder time."), 400
+    with get_db() as conn:
+        settings = class_settings(conn)
+    diff = 0 if phase == "live" else CLASS_REMINDER_LEAD_MINUTES
+    title, body, url = class_notification(lesson, diff, settings)
+    if url != "/":
+        url += "?test=1"
     result = send_push_to_all_detailed(
-        "2Byte Hub Test Alert",
-        "Push notifications are working on this device!",
-        "/",
+        "Test · " + title, body, url, target_user_id=g.user["id"], device_endpoint=endpoint,
+        tag="class-test", expires_at=time.time() + 300,
     )
-    return jsonify({"status": "ok", **result})
+    if not result["sent"]:
+        if result["errors"]:
+            return jsonify(error="Push failed. Check push setup and try again."), 502
+        return jsonify(error="Enable push alerts on this device first."), 409
+    return jsonify(status="ok", sent=1)
 
 
 @app.route("/api/admin/messages/<msg_id>", methods=["DELETE"])
@@ -2245,6 +2281,7 @@ def sync_pull():
         ]
         tasks = [dict(r) for r in task_rows]
         course_names = extract_course_names(task_rows)
+        reminders = class_settings(conn)
 
         schedule_rows = conn.execute(
             "SELECT * FROM schedule ORDER BY id ASC"
@@ -2340,6 +2377,7 @@ def sync_pull():
             "progress": progress,
             "tasks": tasks,
             "schedule": schedule,
+            "class_reminders": reminders,
             "modules": modules,
             "quizzes": quizzes,
             "attempts": attempts,
@@ -2637,41 +2675,138 @@ def toggle_completed_task():
                    state=state, done=state in ("done", "submitted"))
 
 
-def _check_and_send_class_reminders():
-    now_ph = datetime.now(PH_TZ)
-    day_key = now_ph.strftime("%a").upper()[:3]
-    date_str = now_ph.strftime("%Y-%m-%d")
-    now_mins = now_ph.hour * 60 + now_ph.minute
+# Meeting addresses stay in the authenticated app, never in a lock-screen payload.
+MEET_URL = re.compile(
+    r"https://meet\.google\.com/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|lookup/[a-z0-9_-]{3,80})(?=$|[\s?#.,;!<>'\"\)])",
+    re.I,
+)
 
-    for s in HARDCODED_SCHEDULE:
-        if s["day_of_week"] != day_key:
+
+def class_settings(conn, today=None):
+    row = conn.execute("SELECT * FROM class_settings WHERE id=1").fetchone()
+    today = today or datetime.now(PH_TZ).date().isoformat()
+    resume = row["resume_on"]
+    paused = bool(row["paused"] and (not resume or today < resume))
+    overrides = json.loads(row["links"])
+    found = {}
+    for post in conn.execute("""SELECT course_code, title, body, source_url FROM tasks
+                                WHERE kind='announcement'"""):
+        code = normalize_course_code(post["course_code"])
+        if code not in IT_SUBJECTS:
             continue
-        start_mins = _time_to_minutes(s["start_time"])
-        diff = start_mins - now_mins
-        if not (1 <= diff <= CLASS_REMINDER_LEAD_MINUTES):
+        for field in ("title", "body", "source_url"):
+            for match in MEET_URL.finditer(post[field] or ""):
+                found.setdefault(code, set()).add(match.group())
+    # Conflicting announcements require an explicit choice by the administrator.
+    detected = {code: next(iter(urls)) for code, urls in found.items() if len(urls) == 1}
+    return {"paused": paused, "resume_on": resume if paused else "",
+            "links": {**detected, **overrides}, "overrides": overrides, "detected": detected,
+            "courses": IT_SUBJECTS}
+
+
+@app.get("/api/class-reminders")
+def get_class_reminders():
+    with get_db() as conn:
+        return jsonify(class_settings(conn))
+
+
+@app.post("/api/admin/class-reminders")
+def save_class_reminders():
+    data = get_json_body()
+    with get_db() as conn:
+        if "paused" in data:
+            if not isinstance(data["paused"], bool):
+                return jsonify(error="Choose pause or resume."), 400
+            resume = data.get("resume_on", "") if data["paused"] else ""
+            if resume != "":
+                try:
+                    day = datetime.strptime(resume, "%Y-%m-%d").date()
+                    if day.isoformat() != resume or day <= datetime.now(PH_TZ).date():
+                        raise ValueError
+                except (ValueError, TypeError):
+                    return jsonify(error="Choose a future date in Philippine time."), 400
+            conn.execute("UPDATE class_settings SET paused=?, resume_on=? WHERE id=1",
+                         (int(data["paused"]), resume))
+        elif isinstance(data.get("links"), dict):
+            links = {}
+            for code, value in data["links"].items():
+                if code not in IT_SUBJECTS or not isinstance(value, str):
+                    return jsonify(error="Invalid subject or link."), 400
+                value = value.strip()
+                if not value:
+                    continue
+                link = value.split("?")[0].split("#")[0].rstrip("/")
+                if not MEET_URL.fullmatch(link):
+                    return jsonify(error=f"Enter a Google Meet link for {code}."), 400
+                links[code] = link
+            conn.execute("UPDATE class_settings SET links=? WHERE id=1", (json.dumps(links),))
+        else:
+            return jsonify(error="Missing class settings."), 400
+        return jsonify(class_settings(conn))
+
+
+@app.get("/join/<int:number>")
+def join_online_class(number):
+    user = _get_session_user()
+    if not user:
+        return redirect("/")
+    with get_db() as conn:
+        settings = class_settings(conn)
+    url = settings["links"].get(f"IT {number}")
+    testing = user["role"] == "admin" and request.args.get("test") == "1"
+    response = redirect(url if url and (testing or not settings["paused"]) else "/")
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+def class_notification(lesson, diff, settings):
+    code = lesson["course_code"]
+    online = lesson["room"] == "OL"
+    live = diff <= 0
+    can_join = online and code in settings["links"]
+    room = "Online" if online else lesson["room"]
+    title = f"{'Starting now' if live else 'Up next'} · {code}"
+    if not live:
+        title += f" · In {diff} min"
+    body = (f"{IT_SUBJECTS[code]}\n{lesson['start_time']} – {lesson['end_time']} · "
+            f"{room} · {lesson['professor_name']}")
+    if can_join:
+        body += "\nJoin Google Meet ↗"
+    return title, body, f"/join/{code[-4:]}" if can_join else "/"
+
+
+def _check_and_send_class_reminders(now_ph=None):
+    now_ph = now_ph or datetime.now(PH_TZ)
+    today = now_ph.date().isoformat()
+    for lesson in HARDCODED_SCHEDULE:
+        if lesson["day_of_week"] != now_ph.strftime("%a").upper():
             continue
-        reminder_key = f"{date_str}|{s['course_code']}|{s['start_time']}"
+        start = _time_to_minutes(lesson["start_time"])
+        diff = start - (now_ph.hour * 60 + now_ph.minute)
+        online = lesson["room"] == "OL"
+        # One minute of grace for a worker that wakes just after the minute boundary.
+        live = online and -1 <= diff <= 0
+        if not live and not 1 <= diff <= CLASS_REMINDER_LEAD_MINUTES:
+            continue
+        code = lesson["course_code"]
+        key = f"{today}|{code}|{lesson['start_time']}"
         with get_db() as conn:
-            exists = conn.execute(
-                "SELECT 1 FROM class_reminder_log WHERE reminder_key = ?",
-                (reminder_key,),
-            ).fetchone()
-            if exists:
+            settings = class_settings(conn, today)
+            if settings["paused"]:
+                return
+            claimed = conn.execute(
+                "INSERT OR IGNORE INTO class_reminder_log (reminder_key, sent_at) VALUES (?, ?)",
+                (key + ("|live" if live else ""), now_iso()),
+            )
+            if not claimed.rowcount:
                 continue
-            conn.execute(
-                "INSERT INTO class_reminder_log (reminder_key, sent_at) VALUES (?, ?)",
-                (reminder_key, now_iso()),
-            )
-        room_label = "Online" if s["room"] == "OL" else s["room"]
-        body_parts = [f"Starts in {diff} min at {s['start_time']}", room_label]
-        if s.get("professor_name"):
-            body_parts.append(s["professor_name"])
+
+        title, body, url = class_notification(lesson, diff, settings)
+        expiry = _time_to_minutes(lesson["end_time"]) if live else start
+        expires_at = now_ph.replace(hour=expiry // 60, minute=expiry % 60, second=0, microsecond=0)
         try:
-            send_push_to_all(
-                f"Upcoming Class: {s['course_code']}",
-                " · ".join(body_parts),
-                "/",
-            )
+            send_push_to_all_detailed(title, body, url,
+                                      tag="class-" + key, expires_at=expires_at.timestamp())
         except Exception as exc:
             logger.warning("Class reminder push error: %s", exc)
 
@@ -2682,7 +2817,7 @@ def _class_reminder_loop():
             _check_and_send_class_reminders()
         except Exception as exc:
             logger.warning("Class reminder loop error: %s", exc)
-        time.sleep(60)
+        time.sleep(60 - time.time() % 60)
 
 
 def _start_class_reminder_thread():

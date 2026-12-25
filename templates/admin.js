@@ -206,38 +206,70 @@ async function handleAdminSendMessage(event) {
   }
 }
 
-async function handleAdminTestPush() {
-  if (!isAdmin) return;
-  const btn = document.getElementById("admin-test-push-btn");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "Sending Test...";
+function bindReminderTest() {
+  const panel = document.getElementById("test-reminder");
+  const lessons = JSON.parse(panel.dataset.lessons);
+  const select = panel.querySelector("#test-lesson");
+  const phase = panel.querySelector("#test-phase");
+  const send = panel.querySelector("#admin-test-push-btn");
+  const status = panel.querySelector("#test-status");
+  const chosen = () => lessons[select.value];
+  lessons.forEach((lesson, index) => {
+    const room = lesson.room === "OL" ? "Online" : lesson.room;
+    select.add(new Option(`${lesson.course_code} · ${lesson.day_of_week} · ${room}`, index));
+  });
+
+  function describe() {
+    const lesson = chosen();
+    const online = lesson.room === "OL";
+    const linked = cache.class_reminders?.links?.[lesson.course_code];
+    phase.options[0].disabled = !online;
+    if (!online) phase.value = "early";
+    panel.querySelector("#test-link-info").textContent = !online ? "In-person class" :
+      linked ? "Opens the saved Google Meet link." : "No Meet link saved for this subject.";
+    status.textContent = "";
   }
-  try {
-    const res = await fetch("/api/admin/push/test", { method: "POST" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      toast(data.error || "Test push failed.", true);
-      return;
+  select.onchange = describe;
+  panel.ontoggle = () => { if (panel.open) describe(); };
+  panel.querySelector("#preview-class").onclick = () => {
+    const lesson = chosen();
+    const start = _parseTimeToMinutes(lesson.start_time);
+    showClassAlert({...lesson, course_name:cache.class_reminders.courses[lesson.course_code],
+      startMins:start, endMins:_parseTimeToMinutes(lesson.end_time)}, start-(phase.value==="early"?15:0), true);
+  };
+  send.onclick = async () => {
+    const lesson = chosen();
+    const timing = phase.value;
+    send.disabled = true;
+    status.textContent = "Checking this device…";
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      const sub = await reg?.pushManager?.getSubscription();
+      if (!sub || window.Notification?.permission !== "granted") {
+        status.textContent = "Select Enable Push Alerts in Profile on this device first.";
+        return;
+      }
+      const response = await fetch("/api/admin/push/test", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({endpoint:sub.endpoint, course:lesson.course_code, day:lesson.day_of_week, phase:timing})
+      });
+      const data = await response.json();
+      status.textContent = response.ok ? "Test sent to this device only. Check your notifications." :
+        data.error || "Could not send the test.";
+    } catch (_) {
+      status.textContent = "Could not send the test. Check your connection and try again.";
+    } finally {
+      send.disabled = false;
     }
-    const sent = Number(data.sent || 0);
-    const total = Number(data.total || 0);
-    const errs = Array.isArray(data.errors) ? data.errors : [];
-    if (total === 0) {
-      toast("No subscribed devices found. Tap Enable Push Alerts on your phone first.", true);
-    } else if (errs.length && sent === 0) {
-      toast(`Test push failed (${sent}/${total}): ${errs[0]}`, true);
-    } else {
-      toast(`Test push sent to ${sent}/${total} device${total === 1 ? "" : "s"}.`);
+  };
+  return settings => {
+    panel.hidden = false;
+    if (!panel.open) {
+      const index = lessons.findIndex(s=>s.room==="OL" && settings.links[s.course_code]);
+      select.selectedIndex = Math.max(index,0);
     }
-  } catch (_) {
-    toast("Unable to reach server.", true);
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "Send Test Push Alert";
-    }
-  }
+    describe();
+  };
 }
 
 async function handleAdminDeleteMessage(msgId) {
@@ -401,10 +433,64 @@ document.addEventListener("change", async e => {
   }
 });
 
+function bindReminderSettings() {
+  const panel = document.getElementById("reminder-settings");
+  const refreshTest = bindReminderTest();
+  const state = panel.querySelector("#reminder-state");
+  const date = panel.querySelector("#resume-date");
+  const pause = panel.querySelector("#pause-classes");
+  const form = panel.querySelector("#meet-form");
+  const save = form.querySelector("button");
+  date.min = campus.token(campus.key()+1);
+  let paused = false;
+  async function update(change) {
+    pause.disabled = save.disabled = true;
+    try {
+      const response = change ? await fetch("/api/admin/class-reminders", {
+        method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(change)
+      }) : await fetch("/api/class-reminders");
+      const settings = await response.json();
+      if (!response.ok) throw new Error(settings.error || "Could not load class settings.");
+      if (!panel.isConnected) return;
+      cache.class_reminders = settings;
+      refreshTest(settings);
+      saveLocal();
+      renderNextClassBanner();
+      paused = settings.paused;
+      state.textContent = paused ? (settings.resume_on ? "Paused until " + settings.resume_on + " · PHT" : "Paused until you resume") : "On · 15 minutes before class and when online classes start";
+      pause.textContent = paused ? "Resume now" : "Pause class alerts";
+      date.parentElement.hidden = paused;
+      panel.querySelector(".reminder-controls + p").hidden = paused;
+      date.value = "";
+      if (!change || change.links) {
+        panel.querySelector("#meet-fields").innerHTML = Object.entries(settings.courses).map(([code,name])=>{
+          const auto = settings.detected[code];
+          const source = settings.overrides[code] ? "Admin link" : auto ? "From iLearnU" : "Needs a link";
+          return `<label><b>${escapeHtml(code)}</b> · ${escapeHtml(name)}
+            <span class="meta">${source}</span>
+            <input type="url" name="${escapeHtml(code)}" aria-label="${escapeHtml(code)} Google Meet link"
+              placeholder="${escapeHtml(auto || "https://meet.google.com/…")}" value="${escapeHtml(settings.overrides[code] || "")}"></label>`;
+        }).join("");
+      }
+      if (change) toast(change.links ? "Meet links saved." : paused ? "Class alerts paused for everyone." : "Class alerts resumed.");
+    } catch (err) {
+      if (!change) state.textContent="Reconnect and reload to manage class alerts.";
+      toast(err.message || "Unable to save class settings.",true);
+    } finally {
+      pause.disabled = save.disabled = !form.querySelector("input");
+    }
+  }
+  pause.onclick=()=>update({paused:!paused,resume_on:date.value});
+  form.onsubmit=event=>{
+    event.preventDefault();
+    update({links:Object.fromEntries(new FormData(form))});
+  };
+  update();
+}
+
 function bindManagement() {
+  bindReminderSettings();
   document.getElementById("admin-message-form").addEventListener("submit", handleAdminSendMessage);
-  const testPushBtn = document.getElementById("admin-test-push-btn");
-  if (testPushBtn) testPushBtn.addEventListener("click", handleAdminTestPush);
 
   const dropzone = document.getElementById("admin-json-dropzone");
   const jsonFileInput = document.getElementById("admin-json-file");

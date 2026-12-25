@@ -132,6 +132,14 @@
         </div>
       </header>
 
+      <aside id="class-alert" aria-label="Class reminder" hidden>
+        <div class="day-heading">
+          <h2><svg viewBox="0 0 24 24" class="nav-icon" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="class-alert-title">Today’s classes</span></h2>
+          <button type="button" data-alert-schedule>Timetable →</button>
+          <button type="button" id="close-class-alert" aria-label="Dismiss class reminder">×</button>
+        </div>
+        <div class="class-alert-content" role="status" aria-live="polite"></div>
+      </aside>
       <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
       <div id="offline-sync-banner" class="offline-sync-banner hidden" role="status" aria-live="polite"></div>
 
@@ -166,6 +174,7 @@
                 <h2><svg viewBox="0 0 24 24" class="nav-icon" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Today’s classes</h2>
                 <button type="button" data-timetable>Timetable →</button>
               </div>
+              <div id="class-pause-note" hidden>Class reminders paused</div>
               <div id="next-class-banner" class="next-class-banner hidden" role="status" aria-live="polite"></div>
               <details id="later-classes" hidden><summary>Later classes</summary><ul></ul></details>
               <div class="day-heading due-heading">

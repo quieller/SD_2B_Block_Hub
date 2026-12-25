@@ -111,3 +111,14 @@ py sync_from_scraper.py
 - The offline reader bundles the legacy browser build of pdfjs-dist 6.5.438 and the fflate 0.8.4 browser module. See static/pdfjs-LICENSE.txt and static/fflate-LICENSE.txt. These modules are cached with the app shell and loaded only for the applicable files.
 - `block.db`, `modules_store/`, `vapid_keys.json`, and `.env` are ignored by Git and should never be committed.
 - Gunicorn runs with `1` worker and `4` threads (`Procfile` / `railway.json`) for safe SQLite concurrency.
+
+
+### Class reminders and Google Meet
+
+Students can select **Profile → Enable Push Alerts** for device notifications. The app also shows a class card while open. A reminder appears up to 15 minutes before each scheduled class. Online classes get another alert at the start, using Philippine time. The operating system controls the appearance of device notifications.
+
+In **Profile → Administration → Class reminders**, an admin can pause reminders for the whole block, with an optional date to resume at midnight in the Philippines. Leave the date empty to pause until **Resume now**. Timetables, messages, announcements and task tracking remain available. Devices offline use the last settings they synced. Previously delivered alerts may remain in the notification tray.
+
+Open **Google Meet links** in the same section to check which subjects have a meeting link. A single distinct Google Meet URL in a subject’s iLearnU announcements is used automatically. If there are multiple different links or no link, paste the teacher’s current URL and save. Clear an override and save to restore automatic detection. Only online classes offer a join action. When a link is missing, open the subject to check its announcements. Signing in is required to follow a device alert to Meet.
+
+Admins can open **Test a class reminder** to preview the in-app card or send a push to their current browser. Choose a class and timing first. For a device test, enable push in Profile on that device. Tests use saved links and work while alerts are paused. They neither broadcast nor consume the scheduled reminder.

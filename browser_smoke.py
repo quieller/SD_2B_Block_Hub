@@ -314,6 +314,87 @@ def check_studio(page):
     print("Home, Practice, timetable, motion preferences, flashcards, search and desktop navigation passed")
 
 
+def check_class_alerts(page, captures=None):
+    # Freeze only the app clock, not browser requests or timeouts.
+    page.wait_for_selector("#pause-classes:enabled", state="attached")
+    page.click("#reminder-settings details:first-of-type summary")
+    page.fill('#meet-fields input[name="IT 2207"]', "https://meet.google.com/abc-defg-hij")
+    page.click("#meet-form button")
+    page.wait_for_function("() => cache.class_reminders?.links['IT 2207']")
+    page.fill("#resume-date", "2099-01-01")
+    page.click("#pause-classes")
+    page.wait_for_function("() => cache.class_reminders?.paused")
+    assert page.is_hidden("#resume-date")
+    page.click("#reminder-settings details:first-of-type summary")
+    page.click("#test-reminder summary")
+    page.click("#preview-class")
+    assert "Test reminder" in page.inner_text("#class-alert")
+    assert page.get_attribute("#class-alert a","href")=="https://meet.google.com/abc-defg-hij"
+    page.click("#close-class-alert")
+    page.select_option("#test-phase","early")
+    page.click("#preview-class")
+    assert "In 15 min" in page.inner_text("#class-alert")
+    page.click("#close-class-alert")
+    page.click("#admin-test-push-btn")
+    page.locator("#test-status",has_text="Enable Push Alerts").wait_for()
+    assert page.evaluate("cache.class_reminders.paused")
+    if captures:
+        page.wait_for_selector("#toast", state="hidden")
+        page.evaluate("document.querySelector('#reminder-settings').scrollIntoView({block:'center'})")
+        page.wait_for_timeout(500)
+        page.locator("#reminder-settings").screenshot(path=str(captures/"controls.png"))
+    page.evaluate("""() => {
+        window.trueTime = Date.now;
+        window.notifyBefore = playNotifyAlert;
+        playNotifyAlert=()=>{};
+        localStorage.removeItem(CLASS_NOTIFIED_KEY);
+        Date.now = () => Date.parse("2030-01-05T10:45:00+08:00");
+        dismissClassAlert();
+    }""")
+    page.evaluate("checkClassAlerts()")
+    assert page.is_hidden("#class-alert")
+    page.click("#pause-classes")
+    page.wait_for_function("() => cache.class_reminders?.paused === false")
+    page.click('[data-tab="home"]:visible')
+    page.evaluate("checkClassAlerts()")
+    page.wait_for_selector("#class-alert")
+    assert "In 15 min" in page.inner_text("#class-alert")
+    assert "IT 2207" in page.inner_text("#class-alert")
+    assert "IT 2208" in page.inner_text("#next-class-banner")
+    if captures:
+        page.locator("#class-alert").screenshot(path=str(captures/"upcoming.png"))
+    page.click("#close-class-alert")
+    page.evaluate("checkClassAlerts()")
+    assert page.is_hidden("#class-alert")
+    page.evaluate("Date.now = () => Date.parse('2030-01-05T11:00:00+08:00')")
+    page.evaluate("checkClassAlerts()")
+    assert "Starting now" in page.inner_text("#class-alert")
+    assert page.get_attribute("#class-alert a","href")=="https://meet.google.com/abc-defg-hij"
+    assert page.get_attribute("#next-class-banner a","href")=="https://meet.google.com/abc-defg-hij"
+    if captures:
+        page.locator("#class-alert").screenshot(path=str(captures/"live.png"))
+        page.screenshot(path=str(captures/"phone.png"))
+    # Intercept the first request in the new tab so no real meeting is contacted.
+    def fake_meet(route):
+        route.fulfill(content_type="text/html", body="<title>Mock Meet</title>")
+    page.context.route("https://meet.google.com/**",fake_meet)
+    with page.expect_popup() as popup:
+        page.click("#class-alert a")
+    meeting=popup.value
+    meeting.wait_for_load_state()
+    assert meeting.title()=="Mock Meet"
+    meeting.close()
+    page.context.unroute("https://meet.google.com/**",fake_meet)
+    assert page.is_hidden("#class-alert")
+    page.evaluate("""() => {
+      Date.now=window.trueTime;
+      playNotifyAlert=window.notifyBefore;
+      renderNextClassBanner();
+    }""")
+    page.click('[data-tab="profile"]:visible')
+    print("Admin pause, resume, back-to-back classes and Google Meet reminder passed")
+
+
 def check(browser, url, app):
     errors = []
     context = browser.new_context(viewport=dict(width=390, height=844), timezone_id="America/Los_Angeles")
@@ -452,6 +533,7 @@ def check(browser, url, app):
     page.wait_for_selector("#admin-panel", state="attached")
     page.click('[data-tab="profile"]:visible')
     page.wait_for_selector("#admin-members-list .admin-member-row")
+    check_class_alerts(page)
     for theme in ["light", "dark"]:
         if theme == "dark":
             page.click("#profile-theme-btn")

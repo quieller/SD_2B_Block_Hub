@@ -126,71 +126,118 @@ function renderToday(laterClasses = []) {
     <div><ul>${tasks.join("") || "<li>No upcoming deadlines.</li>"}</ul>${summary}</div>`;
 }
 
+function classCard(lesson, now, alert = false) {
+  const live = now >= lesson.startMins;
+  const minutes = live ? lesson.endMins-now : lesson.startMins-now;
+  const countdown = minutes < 60 ? minutes+" min" : Math.floor(minutes/60)+"h"+(minutes%60 ? " "+(minutes%60)+"m":"");
+  const subject = getSubjectCode(lesson.course_code);
+  const online = lesson.room === "OL";
+  const room = online ? "Online" : lesson.room || "Room TBA";
+  const title = lesson.course_name || getSubjectName((cache.tasks||[]).find(t=>getSubjectCode(t.course_code)===subject)?.course_code) || subject;
+  const url = online && cache.class_reminders?.links?.[subject];
+  const join = url && /^https:\/\/meet\.google\.com\//i.test(url);
+  const label = live ? (alert ? "Starting now" : "In class") : "Up next";
+  const content = `<span class="lesson-head"><b>${label} · ${escapeHtml(subject)}</b>
+    <span>${live?"Ends in ":"In "}${countdown}</span></span>
+    <strong>${copyHtml(title)}</strong>
+    <span class="lesson-meta">${escapeHtml([lesson.start_time+" – "+lesson.end_time,room,lesson.professor_name].filter(Boolean).join(" · "))}</span>`;
+  if (join) return `<a class="lesson" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${content}<span class="meet-link">Join Google Meet ↗</span></a>`;
+  return `<button type="button" class="lesson" data-open-subject="${escapeHtml(subject)}">${content}${online && (alert || live) ? '<span class="meet-link">No Meet link yet · View subject →</span>' : ""}</button>`;
+}
+
+function todaysClasses() {
+  const day = DAY_NAMES[campus.weekday(campus.key())];
+  return (cache.schedule || [])
+    .filter(s=>!isHiddenCourse(s.course_code) && String(s.day_of_week).toUpperCase().startsWith(day))
+    .map(s=>({...s,startMins:_parseTimeToMinutes(s.start_time),endMins:_parseTimeToMinutes(s.end_time)}))
+    .sort((a,b)=>a.startMins-b.startMins);
+}
+
+function remindersPaused(settings) {
+  return settings?.paused && (!settings.resume_on || campus.token(campus.key()) < settings.resume_on);
+}
+
 function renderNextClassBanner() {
   const banner = document.getElementById("next-class-banner");
-  if (!banner) return;
-  const list = (cache.schedule || []).filter((s) => !isHiddenCourse(s.course_code));
-  if (!list.length) {
-    renderToday();
-    banner.classList.remove("hidden");
-    banner.innerHTML='<div class="day-finished">Sync to see your timetable.</div>';
-    return;
-  }
-  const todayKey = DAY_NAMES[campus.weekday(campus.key())];
-  const nowMins = campus.minute();
-  const todays = list
-    .filter((s) => String(s.day_of_week || "").trim().toUpperCase().startsWith(todayKey))
-    .map((s) => ({
-      ...s,
-      startMins: _parseTimeToMinutes(s.start_time),
-      endMins: _parseTimeToMinutes(s.end_time),
-    }))
-    .sort((a, b) => a.startMins - b.startMins);
-
-  const current = todays.find((s) => nowMins >= s.startMins && nowMins < s.endMins);
-  const next = todays.find((s) => s.startMins > nowMins);
-
+  const today = todaysClasses();
+  const now = campus.minute();
+  const lesson = today.find(s=>s.endMins>now);
+  renderToday(today.filter(s=>s!==lesson && s.startMins>now));
   banner.classList.remove("hidden");
-  banner.classList.toggle("is-live",Boolean(current));
-  const lesson=current||next;
-  renderToday(todays.filter(s=>s!==lesson && s.startMins>nowMins));
-  if (lesson) {
-    const diff = lesson.startMins-nowMins;
-    const room = lesson.room==="OL" ? "Online" : lesson.room || "Room TBA";
-    const minutes = current ? lesson.endMins-nowMins : diff;
-    const countdown = minutes < 60 ? minutes+" min" : Math.floor(minutes/60)+"h"+(minutes%60 ? " "+(minutes%60)+"m":"");
-    const subject = getSubjectCode(lesson.course_code);
-    const title = lesson.course_name || getSubjectName((cache.tasks||[]).find(t=>getSubjectCode(t.course_code)===subject)?.course_code) || (lesson.room==="OL"?"Online class":"Class in "+(lesson.room || "person"));
-    banner.innerHTML=`<button type="button" class="lesson" title="${escapeHtml(title)}" data-open-subject="${escapeHtml(subject)}">
-      <span class="lesson-head"><b>${current?"In class":"Up next"} · ${escapeHtml(subject)}</b>
-      <span>${(current?"Ends in ":"In ")+countdown}</span></span>
-      <strong>${copyHtml(title || lesson.course_code)}</strong>
-      <span class="lesson-meta">${escapeHtml([lesson.start_time+" – "+lesson.end_time,room,lesson.professor_name].filter(Boolean).join(" · "))}</span>
-    </button>`;
-    if (current) return;
-    const roomLabel=room;
-    // In-app alert when a class is 15 minutes or less away (deduplicated per day)
-    if (diff >= 1 && diff <= 15) {
-      const dateStr = campus.token(campus.key());
-      const notifyKey = `${dateStr}|${next.course_code}|${next.start_time}`;
-      let seen = {};
-      try {
-        seen = JSON.parse(localStorage.getItem(CLASS_NOTIFIED_KEY) || "{}");
-      } catch (_) {}
-      if (!seen[notifyKey]) {
-        seen[notifyKey] = true;
-        try {
-          localStorage.setItem(CLASS_NOTIFIED_KEY, JSON.stringify(seen));
-        } catch (_) {}
-        playNotifyAlert();
-        toast(`Class in ${diff}m: ${next.course_code} (${roomLabel})`);
-      }
-    }
-    return;
-  }
-
-  banner.innerHTML = '<div class="day-finished">'+(todays.length?'No more classes today':'No classes today')+'</div>';
+  banner.classList.toggle("is-live", Boolean(lesson && lesson.startMins<=now));
+  const empty = !cache.schedule?.length ? "Sync to see your timetable." : today.length ? "No more classes today" : "No classes today";
+  banner.innerHTML = lesson ? classCard(lesson,now) : `<div class="day-finished">${empty}</div>`;
+  const paused = remindersPaused(cache.class_reminders);
+  document.getElementById("class-pause-note").hidden = !paused;
+  if (paused && document.getElementById("class-alert").dataset.test !== "true") dismissClassAlert();
 }
+
+let classAlertTimer;
+function dismissClassAlert() {
+  clearTimeout(classAlertTimer);
+  document.getElementById("class-alert").hidden=true;
+}
+
+async function checkClassAlerts() {
+  if (document.hidden || !ownerId || ownerId!==getCachedUser()?.id) return;
+  const now = campus.minute();
+  const date = campus.token(campus.key());
+  const lesson = todaysClasses().find(s=>{
+    const diff=s.startMins-now;
+    return (diff>=1 && diff<=15) || (s.room==="OL" && diff<=0 && diff>=-1);
+  });
+  if (!lesson) return;
+  const live = lesson.startMins<=now;
+  const key = [date,lesson.course_code,lesson.start_time].join("|")+(live?"|live":"");
+  if (readJson(CLASS_NOTIFIED_KEY,{})?.[key]) return;
+  // Confirm the block-wide pause before sounding a reminder in an already open tab.
+  if (navigator.onLine) {
+    try {
+      const response=await fetch("/api/class-reminders");
+      if (!response.ok) return;
+      cache.class_reminders=await response.json();
+      saveLocal();
+      renderNextClassBanner();
+    } catch (_) { return; }
+  }
+  if (document.hidden || !cache.class_reminders || remindersPaused(cache.class_reminders) ||
+      getCachedUser()?.id!==ownerId || campus.minute()!==now || campus.token(campus.key())!==date) return;
+  const seen=readJson(CLASS_NOTIFIED_KEY,{}) || {};
+  if (seen[key]) return;
+  for (const old of Object.keys(seen)) if (!old.startsWith(date+"|")) delete seen[old];
+  seen[key]=true;
+  try { localStorage.setItem(CLASS_NOTIFIED_KEY, JSON.stringify(seen)); } catch (_) {}
+  showClassAlert(lesson,now);
+  if (typeof Notification==="undefined" || Notification.permission!=="granted") playNotifyAlert();
+}
+
+function showClassAlert(lesson,now,test=false) {
+  const box=document.getElementById("class-alert");
+  box.dataset.test=String(test);
+  document.getElementById("class-alert-title").textContent=test?"Test reminder":"Today’s classes";
+  box.querySelector(".class-alert-content").innerHTML=classCard(lesson,now,true);
+  box.hidden=false;
+  clearTimeout(classAlertTimer);
+  classAlertTimer=setTimeout(dismissClassAlert,30000);
+}
+
+function startClassAlerts() {
+  const box=document.getElementById("class-alert");
+  box.addEventListener("click",e=>{
+    if (e.target.closest("button,a")) dismissClassAlert();
+  });
+  box.querySelector("[data-alert-schedule]").onclick=()=>showTab("schedule","timetable");
+  function tick() {
+    renderNextClassBanner();
+    checkClassAlerts();
+    setTimeout(tick,60000-Date.now()%60000+100);
+  }
+  document.addEventListener("visibilitychange",()=>{
+    if (!document.hidden) { renderNextClassBanner(); checkClassAlerts(); }
+  });
+  tick();
+}
+
 let selectedSubjectCode = null;
 let subjectOrigin = null;
 let subjectSubTab = "all";
@@ -553,7 +600,7 @@ function updatePushStatus() {
   } else if (Notification.permission === "denied") {
     el.textContent = "Notifications are blocked in your browser settings.";
   } else {
-    el.textContent = "Receive alerts when new tasks, announcements, or notes are posted.";
+    el.textContent = "Get class reminders and alerts for new tasks, announcements and notes.";
   }
 }
 
@@ -698,6 +745,7 @@ async function syncNow(manual = false) {
       await library.refresh();
       renderAll();
       library.saveAll();
+      checkClassAlerts();
       if (manual && cached) {
         const pending = taskChanges.size + outbox.attempts.length + outbox.notes.length + outbox.quizzes.length;
         toast(pending ? "Updates loaded. " + pending + " changes still waiting to sync." : "Synced with SD - 2B hub.", pending > 0);
@@ -3727,8 +3775,8 @@ library.refresh().then(() => {
   renderAdminMessagesBar();
   fetchUserMessages();
   syncPushSubscriptionIfGranted();
+  startClassAlerts();
   setInterval(() => {
-    renderNextClassBanner();
     if (currentTab === "schedule" && !document.activeElement.closest("#month-grid")) renderSchedule();
     if (taskChanges.size && !isSyncing) flushTasks();
   },60000);

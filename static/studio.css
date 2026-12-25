@@ -536,8 +536,8 @@ body { background:var(--wash) }
 .day-heading button,.home-heading button { background:none; color:var(--leaf); font-size:14px; min-height:38px; font-weight:840; padding:3px 0 3px 7px; margin:0; white-space:nowrap }
 .day-heading button:hover,.home-heading button:hover { text-decoration:underline }
 #tab-home #next-class-banner { margin:4px 0 0; border:0; padding:0; background:none; box-shadow:none }
-#tab-home .lesson { background:var(--nav-on); padding:11px 14px; color:var(--leaf); border-radius:14px }
-#tab-home .lesson strong { font-size:16px; margin:3px 0 }
+#class-alert .lesson,#tab-home .lesson { background:var(--nav-on); padding:11px 14px; color:var(--leaf); border-radius:14px }
+#class-alert .lesson strong,#tab-home .lesson strong { font-size:16px; margin:3px 0 }
 .lesson-head b { letter-spacing:0; text-transform:none; font-size:14px }
 .lesson-head span { background:none; padding:0; font-size:13px }
 .lesson-meta { font-size:13px }
@@ -754,3 +754,38 @@ body { background:var(--wash) }
   #deadline-modes button,#plan-export { padding-inline:7px; font-size:12px }
   #filter-quizzes:not([hidden]) { padding-inline:8px; font-size:13px }
 }
+
+/* Home and foreground reminders share the same lesson card. */
+#class-alert {
+  position:fixed; z-index:1100; right:max(14px,env(safe-area-inset-right)); top:calc(12px + env(safe-area-inset-top));
+  width:min(398px,calc(100vw - 28px)); background:var(--tile); color:var(--fg); padding:8px 14px 14px;
+  border:var(--card-line); border-radius:21px; box-shadow:0 12px 40px #0003,0 4px var(--edge)
+}
+#class-alert[hidden], #class-pause-note[hidden], #reminder-settings .reminder-controls label[hidden] { display:none }
+#class-alert .day-heading { gap:5px; margin-bottom:4px }
+#class-alert h2 { flex:1; font-size:clamp(14px,4vw,18px); gap:7px }
+#class-alert .day-heading button { margin:0; padding:0 4px; min-height:40px }
+#class-alert #close-class-alert { text-decoration:none; font-size:21px; color:var(--muted); min-width:36px }
+#class-alert .lesson { display:block; margin:0; border:0; box-shadow:none; width:100%; text-align:left; line-height:1.4 }
+#class-alert .lesson, #tab-home a.lesson { text-decoration:none; overflow-wrap:anywhere }
+.meet-link { display:block; font-weight:900; font-size:14px; margin-top:6px }
+a.lesson:hover .meet-link, a.lesson:focus-visible .meet-link { text-decoration:underline }
+#class-pause-note { font-size:13px; font-weight:750; margin:6px 0; color:var(--muted) }
+#reminder-settings { min-width:0 }
+#reminder-state { font-weight:850; color:var(--leaf); margin:12px 0 }
+.reminder-controls { display:flex; align-items:end; gap:10px; flex-wrap:wrap }
+#reminder-settings label { display:block; min-width:0; font-weight:700; font-size:14px }
+#reminder-settings input { margin:5px 0 0; width:100%; min-width:0 }
+#reminder-settings details { margin-top:16px }
+#reminder-settings summary { min-height:44px; font-weight:850; color:var(--leaf); cursor:pointer; padding:10px 0 }
+#meet-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:16px; margin:16px 0 }
+#meet-fields span { display:block; margin-top:4px }
+@media (prefers-reduced-motion:no-preference) {
+  #class-alert:not([hidden]) { animation:enter .23s var(--motion) }
+}
+
+#test-reminder label { margin:12px 0 }
+#test-reminder select { display:block; width:100%; min-width:0; margin-top:5px }
+#test-reminder button { flex:1 1 160px; margin:0 }
+#test-reminder .reminder-controls { margin-top:14px; align-items:stretch }
+#test-status:not(:empty) { margin-top:12px; color:var(--leaf) }
