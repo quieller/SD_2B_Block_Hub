@@ -242,7 +242,6 @@ body:has(#note-reader[open]) { overflow:hidden }
 #note-heading { font-size:clamp(18px,3vw,23px); font-weight: 800; margin:2px 0 0; line-height:1.2; overflow-wrap:anywhere; max-height:18dvh; overflow:auto }
 #note-reader :is(button,a) { margin:0; padding:8px 13px; min-height: 44px; font-size:14px }
 #note-reader button { background:var(--surface) }
-#note-reader #note-download { background:var(--fg-strong); color:var(--surface); margin-left:auto }
 #note-content { flex:1; overflow:auto; padding:24px 30px; font-size:var(--zoom,100%); font-weight: 600; white-space:pre-wrap; line-height:1.75; overflow-wrap:anywhere; overscroll-behavior:contain; letter-spacing:0 }
 #note-content:has(canvas,img) { padding:0 }
 #note-content :is(img,canvas) { display:block; width:var(--zoom,100%); height:auto; max-width:none; margin:auto }
@@ -756,13 +755,12 @@ a.lesson:hover .meet-link, a.lesson:focus-visible .meet-link { text-decoration:u
   #lecture-text:placeholder-shown + .lecture-tools { display:none }
   #note-controls,#zoom-tools { display:flex; align-items:center; gap:6px }
   #note-controls { padding:9px 22px; border-bottom:1px solid var(--border); flex-wrap:wrap }
-  #note-controls:has(#zoom-tools[hidden]):has(a[hidden]),#note-reader footer:has(#note-position:empty) { display:none }
+  #note-reader footer:has(#note-position:empty) { display:none }
   #note-controls :is(button,a) {
     background:var(--surface-subtle); color:var(--fg); border:1px solid var(--border-strong); padding:6px 10px; min-height:var(--compact)
   }
   #note-controls button { min-width:var(--compact); margin:0 }
   #note-controls #zoom-reset { font-variant-numeric:tabular-nums; min-width:66px }
-  #note-controls #note-download { margin-left:auto; background:var(--fg-strong); color:var(--surface) }
   #note-reader footer { justify-content:space-between }
   #close-search { display:none; background:none; border:0; color:var(--fg); box-shadow:none }
   #hub-search { min-height:var(--control); flex:1 }

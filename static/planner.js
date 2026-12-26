@@ -70,8 +70,8 @@ const planner = (() => {
       if (isHiddenCourse(t.course_code)) continue;
       add(getSubjectCode(t.course_code)+" · "+(t.kind||"Task"),t.title,t.body,()=>revealTask(t.external_id));
     }
-    for (const m of cache.modules || []) if (!isHiddenCourse(m.course_code)) {
-      add(getSubjectCode(m.course_code)+" · Note",m.title,[m.file_name,m.term,m.course_code].join(" "),()=>{
+    for (const m of [...notebook.items(),...(cache.modules || [])]) if (!isHiddenCourse(m.course_code)) {
+      add(getSubjectCode(m.course_code)+" · Note",m.title,[m.file_name,m.term,m.course_code,m.personal?m.text:""].join(" "),()=>{
         el("module-term").value=""; el("module-course").value=""; el("note-search").value="";
         renderModules();
         showTab("modules");

@@ -8,7 +8,6 @@
   .share-stage { width:40px; padding:0; min-height:40px }
   #share-draft { margin-top:12px }
   #note-controls #share-note { margin-left:auto; color:var(--leaf) }
-  #note-controls #note-download { margin-left:0 }
   .nearby-receive,.nearby-buttons,.nearby-row {
     display:flex; gap:12px; align-items:center; flex-wrap:wrap
   }

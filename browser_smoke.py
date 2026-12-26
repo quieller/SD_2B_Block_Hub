@@ -484,9 +484,25 @@ def check(browser, url, app):
     page.locator("#note-content",has_text="Example file").wait_for()
     page.keyboard.press("Escape")
     page.click("#clear-note-filters")
-    with page.expect_download() as saved_file:
-        page.click("[data-module]")
-    assert saved_file.value.path().read_bytes() == b"Example file"
+    assert page.locator("#tab-modules [download],#note-reader [download]").count()==0
+    page.click("#new-note")
+    page.fill("#writer-title","My first note")
+    page.fill("#writer-body","# SQL\\n**SELECT** from ==students==\\n- Example")
+    page.click("#writer-preview")
+    assert page.inner_text("#writer-page mark")=="students"
+    page.click("#writer-save")
+    assert page.inner_text("#note-content strong")=="SELECT"
+    page.click("#note-save")
+    page.fill("#writer-body","Updated private note")
+    page.click("#writer-save")
+    page.wait_for_selector("#note-reader[open]")
+    page.reload()
+    page.click('[data-tab="modules"]:visible')
+    page.fill("#note-search","Updated private")
+    page.click("#personal-notes .read-note")
+    assert page.inner_text("#note-content").strip()=="Updated private note"
+    page.click("#note-close")
+    page.click("#clear-note-filters")
     page.evaluate("cache.modules[0].version++")
     page.evaluate("library.refresh()")
     assert page.evaluate("!library.saved.size")

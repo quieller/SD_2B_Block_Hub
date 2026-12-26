@@ -1,0 +1,69 @@
+@layer controls {
+  #writer {
+    width:min(790px,96vw); max-width:none; height:min(830px,93dvh); max-height:96dvh;
+    margin:auto; padding:0; border:var(--card-line); border-radius:20px;
+    background:var(--tile); color:var(--fg); box-shadow:0 18px 60px #0003,0 4px var(--edge)
+  }
+  #writer::backdrop { background:#090b10aa }
+  #writer-form { display:flex; flex-direction:column; height:100%; min-height:375px; margin:0; padding:20px 28px; gap:12px }
+  #writer :is(header,footer,.writer-bar,.writer-fields,.writer-info,#writer-tools) {
+    display:flex; align-items:center; gap:8px; justify-content:space-between
+  }
+  #writer-heading { font-size:16px; color:var(--leaf); font-weight:800 }
+  #writer :is(input,select,button,textarea) { margin:0; box-shadow:none }
+  #writer button { border:0; font-size:15px; font-weight:800; padding:6px 12px; min-height:44px; background:var(--inner); color:var(--fg) }
+  #writer #writer-title {
+    background:none; font-size:clamp(24px,4vw,32px); line-height:1.25; font-weight:800;
+    letter-spacing:-.035em; color:var(--fg-strong); padding:3px 0; border:0; min-height:48px
+  }
+  #writer select { background:var(--inner); color:var(--fg); border:1px solid var(--border); font-size:16px; padding:6px 10px }
+  #writer .writer-bar { border-block:1px solid var(--border); padding-block:5px }
+  #writer #writer-tools { gap:2px }
+  #writer #writer-tools button { width:44px; padding:0; background:none; font-size:18px }
+  #writer #writer-preview { margin-left:auto; color:var(--leaf); background:var(--nav-on) }
+  #writer #writer-tools button:is(:focus-visible,:active),#writer #writer-tools button:hover { color:var(--leaf); background:var(--nav-on) }
+  #writer #writer-body,#writer-page {
+    flex:1; min-height:88px; width:100%; resize:none; padding:8px 5px; overflow:auto;
+    color:var(--fg); background:none; font-size:18px; font-weight:500; line-height:1.8; border:none; overscroll-behavior:contain
+  }
+  #writer #writer-body { background:repeating-linear-gradient(transparent 0 calc(1.8em - 1px),var(--border) calc(1.8em - 1px) 1.8em) 0 8px local }
+  #writer :is(small,.writer-info) { font-size:13px; color:var(--muted); font-weight:700 }
+  #writer-message { color:var(--leaf) }
+  #writer footer { border-top:1px solid var(--border); padding-top:10px }
+  #writer footer small { margin-left:auto }
+  #writer #writer-delete { font-size:13px; padding:4px; color:var(--red-fg); background:none }
+  #writer #writer-save,#new-note,#note-controls #note-save:not(:disabled) {
+    font-weight:800; font-size:15px; padding:8px 18px; color:#24160f; background:var(--orange);
+    border:0; border-radius:12px; min-height:44px; box-shadow:0 3px 0 #c4511f
+  }
+  #writer #writer-save { min-width:94px }
+  #note-controls #note-save:disabled { opacity:1; color:var(--leaf); background:var(--nav-on); border:0 }
+  #personal-notes .note-row { border-left:4px solid var(--press) }
+  #personal-notes .note-icon { color:var(--leaf); background:var(--nav-on) }
+  #note-content .note-paper,#writer-page .note-paper {
+    max-width:62ch; margin:0 auto; white-space:pre-wrap; text-align:left;
+    color:var(--fg); line-height:1.8; font-weight:500; overflow-wrap:anywhere
+  }
+  .note-paper p { margin:0; min-height:1em }
+  .note-paper h3 { font-size:1.35em; line-height:1.35; letter-spacing:-.025em; color:var(--leaf); font-weight:800; margin:1em 0 .4em }
+  .note-paper h3:first-child { margin-top:0 }
+  .note-paper ul { margin:.45em 0; padding-left:1.5em }
+  .note-paper li::marker { color:var(--leaf) }
+  .note-paper mark { background:#ffde95; color:#402609; border-radius:4px; padding:0 3px }
+  .note-paper strong { font-weight:800 }
+  @media(prefers-reduced-motion:no-preference) {
+    #writer[open],.note-paper { animation:enter .2s var(--motion) }
+    #writer #writer-save:active,#new-note:active { transform:translateY(3px); box-shadow:none }
+  }
+  @media(max-width:620px) {
+    #writer-form { padding:12px 14px; gap:7px }
+    #writer { height:96dvh }
+    #writer #writer-tools button { width:40px }
+    #writer #writer-save { min-width:70px; padding-inline:12px }
+    #writer footer small { font-size:11px }
+    #note-controls #note-save:not(:disabled) { padding-inline:10px }
+    #tab-modules .note-toolbar { gap:8px }
+    #modules-count { order:4; flex-basis:100% }
+    #tab-modules .note-toolbar button { padding-inline:10px; font-size:14px; min-height:44px }
+  }
+}

@@ -13,12 +13,6 @@ const library = (() => {
     const legacy=readJson("sd2b_online_only",[]);
     const prefs=readJson(exclusionKey(),legacy);
     excluded = new Set(Array.isArray(prefs)?prefs:[]);
-    document.addEventListener("click",e=>{
-      const a=e.target.closest("a[data-module]");
-      if (!a || e.defaultPrevented) return;
-      e.preventDefault();
-      download(a.dataset.module);
-    });
   }
   const item = url => cache.modules.find(m=>path(m)===url);
   const version = m => JSON.stringify([m.id,m.version,m.updated_at]);
@@ -52,17 +46,6 @@ const library = (() => {
       planner.storage();
     }
     return fromServer(url);
-  }
-  async function download(url) {
-    try {
-      const blob=await (await read(url)).blob();
-      if (!canUse()) return;
-      const link=document.createElement("a");
-      link.download=item(url).file_name;
-      link.href=URL.createObjectURL(blob);
-      link.click();
-      setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-    } catch { toast("File unavailable. Reconnect to save a copy.",true); }
   }
   function persistExclusions() {
     localStorage.setItem(exclusionKey(),JSON.stringify([...excluded]));

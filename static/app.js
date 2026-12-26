@@ -252,9 +252,6 @@ let syncFailed = false;
 let toastTimer = null;
 let toastHideTimer = null;
 const cachedModuleUrls = library.saved;
-function moduleLink(url) {
-  return escapeHtml(url);
-}
 let isAdmin = false;
 function showProfileView(admin) {
   const manage = admin && isAdmin;

@@ -112,7 +112,7 @@ async function share(item) {
   if(meta.kind==="quiz") action("Host offline",()=>hostItem(item));
 }
 const shareQuiz=id=>load("Share quiz",()=>quizFromLibrary(id),share);
-const shareNote=m=>load("Share note",()=>makeNote(m),share);
+const shareNote=m=>load("Share note",()=>makeNote(m.personal?{...m,pending:true}:m),share);
 const draft=()=>makeQuiz($("quiz-title").value.trim()||"Untitled draft",$("quiz-course").value,draftQuestions);
 const hostQuiz=id=>load("Host offline",()=>quizFromLibrary(id),hostItem);
 function hostItem(item) {

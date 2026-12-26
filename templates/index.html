@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="/static/app.css" />
   <link rel="stylesheet" href="/static/studio.css" />
   <link rel="stylesheet" href="/static/nearby.css" />
+  <link rel="stylesheet" href="/static/notebook.css" />
 </head>
 <body>
   <div id="name-gate" class="name-gate hidden" role="dialog" aria-modal="true" aria-labelledby="name-gate-title">
@@ -269,11 +270,13 @@
             </select>
           </div>
           <div class="note-toolbar">
+            <button type="button" id="new-note">+ New note</button>
             <strong id="modules-count" role="status"></strong>
                 <button type="button" class="secondary scan-nearby" data-qr-scan><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4M4 12h16"/></svg> Scan QR</button>
             <button class="secondary" id="clear-note-filters" hidden>Clear filters</button>
-            <button class="secondary" id="save-library" title="Includes files previously set to online only">Save all offline</button>
+            <button class="secondary" id="save-library" title="Includes files previously set to online only">Save all</button>
           </div>
+          <div id="personal-notes" hidden></div>
           <div id="nearby-notes" class="nearby-shelf" hidden></div>
             <div id="modules-list"></div>
           <section class="card-surface hub-storage">
@@ -684,6 +687,29 @@
     <p id="deck-status" class="meta" role="status"></p>
     <div class="hub-tools hub-wrap"><button class="secondary" id="daily-run">Daily review</button><button class="secondary" id="mock-run">Mock exam</button></div>
   </dialog>
+  <dialog id="writer" aria-labelledby="writer-heading">
+    <form id="writer-form">
+      <header><strong id="writer-heading">New note</strong><button type="button" id="writer-close" class="secondary" aria-label="Close editor"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></header>
+      <input id="writer-title" aria-label="Note title" placeholder="Untitled note" maxlength="140">
+      <div class="writer-fields">
+        <select id="writer-course" aria-label="Subject"></select>
+        <select id="writer-term" aria-label="Term"><option value="">No term</option><option>Prelim</option><option>Midterm</option><option>Finals</option></select>
+      </div>
+      <div class="writer-bar">
+        <div id="writer-tools">
+          <button type="button" data-format-note="#" aria-label="Heading" title="Heading">H</button>
+          <button type="button" data-format-note="**" aria-label="Bold" title="Bold">B</button>
+          <button type="button" data-format-note="==" aria-label="Highlight" title="Highlight"><svg class="btn-icon" viewBox="0 0 24 24"><path d="m6 13 10-10 5 5-10 10H6zM3 21h16"/></svg></button>
+          <button type="button" data-format-note="-" aria-label="List" title="List"><svg class="btn-icon" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M3 6h1M3 12h1M3 18h1"/></svg></button>
+        </div>
+        <button id="writer-preview" type="button">Preview</button>
+      </div>
+      <textarea id="writer-body" aria-label="Note text" placeholder="Start typing or paste your notes here…" maxlength="250000"></textarea>
+      <div id="writer-page" hidden></div>
+      <div class="writer-info"><small id="writer-count"></small><span id="writer-message" role="status"></span></div>
+      <footer><button id="writer-delete" type="button" hidden>Delete note</button><small>Private · This device</small><button id="writer-save" type="submit">Save</button></footer>
+    </form>
+  </dialog>
   <dialog id="note-reader" aria-labelledby="note-heading">
     <header>
       <div><span id="note-info" class="meta"></span><h2 id="note-heading"></h2></div>
@@ -696,7 +722,7 @@
         <button type="button" id="note-zoom" aria-label="Zoom in"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
       </div>
       <button id="share-note" type="button" class="secondary" aria-label="Share note by QR" title="Share note by QR"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12 0h2v2h-2zm6-1v3m-7 4h3m4-1v1h-1"/></svg><span>Share</span></button>
-      <a class="link-btn" id="note-download" download>Download</a>
+      <button type="button" id="note-save">Save</button>
     </div>
     <div id="note-content" tabindex="0"></div>
     <footer>
@@ -711,6 +737,7 @@
   <script src="/static/calendar.js"></script>
   <script src="/static/tracker.js"></script>
   <script src="/static/library.js"></script>
+  <script src="/static/notebook.js"></script>
   <script src="/static/notes.js"></script>
   <script src="/static/planner.js"></script>
   <script src="/static/studio.js"></script>
