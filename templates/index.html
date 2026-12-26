@@ -23,6 +23,7 @@
   <link rel="apple-touch-icon" href="/static/icon-192.png" />
   <link rel="stylesheet" href="/static/app.css" />
   <link rel="stylesheet" href="/static/studio.css" />
+  <link rel="stylesheet" href="/static/nearby.css" />
 </head>
 <body>
   <div id="name-gate" class="name-gate hidden" role="dialog" aria-modal="true" aria-labelledby="name-gate-title">
@@ -269,10 +270,12 @@
           </div>
           <div class="note-toolbar">
             <strong id="modules-count" role="status"></strong>
+                <button type="button" class="secondary scan-nearby" data-qr-scan><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4M4 12h16"/></svg> Scan QR</button>
             <button class="secondary" id="clear-note-filters" hidden>Clear filters</button>
             <button class="secondary" id="save-library" title="Includes files previously set to online only">Save all offline</button>
           </div>
-          <div id="modules-list"></div>
+          <div id="nearby-notes" class="nearby-shelf" hidden></div>
+            <div id="modules-list"></div>
           <section class="card-surface hub-storage">
             <strong>Offline library</strong>
             <div id="storage-info" class="meta" role="status"></div>
@@ -321,9 +324,13 @@
             <div class="arena-hub-head">
               <div>
                 <h2 class="arena-title">Live battle</h2>
-                <p class="caption-gap meta">Host a quiz or enter a room code.</p>
+                <p id="room-hint" class="caption-gap meta">Host a quiz or enter a room code.</p>
               </div>
               <span id="arena-lan-pill" class="lan-pill hidden"></span>
+            </div>
+            <div class="mode-switch" id="room-transport" role="group" aria-label="Connection">
+              <button type="button" id="room-online" aria-pressed="true">Online</button>
+              <button type="button" id="room-hotspot" aria-pressed="false">Hotspot · Offline</button>
             </div>
             <div class="arena-hub-grid">
               <div class="arena-box">
@@ -345,6 +352,10 @@
                 <button type="button" id="arena-join-btn" class="game-btn action-next full-btn">Join room</button>
               </div>
             </div>
+            <div class="nearby-buttons">
+                <button type="button" id="host-nearby">Host offline</button>
+                <button type="button" id="join-nearby" class="secondary"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4M4 12h16"/></svg> Join by QR</button>
+              </div>
             <div id="arena-activity" class="arena-activity"></div>
           </div>
 
@@ -363,6 +374,7 @@
 
           <div class="quiz-browser-section">
             {% include 'practice.html' %}
+            <div id="nearby-quizzes" class="nearby-shelf" hidden></div>
             <div class="section-header-row quiz-browser-head">
               <div>
                 <h2 class="section-title">Quiz library</h2>
@@ -548,6 +560,7 @@
               <div id="draft-empty">Questions you add will appear here.</div>
               <div id="draft-review" class="hidden">
               <div id="draft-list"></div>
+              <button type="button" class="secondary full-btn hidden" id="share-draft"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12 0h2v2h-2zm6-1v3m-7 4h3m4-1v1h-1"/></svg> Share draft by QR</button>
               <button type="button" id="practice-draft" class="secondary full-btn hidden">Practice draft</button>
               <label class="field-label" for="quiz-visibility">Save as</label>
               <select id="quiz-visibility">
@@ -682,6 +695,7 @@
         <button type="button" id="zoom-reset" aria-label="Reset zoom" title="Reset zoom" aria-live="polite">100%</button>
         <button type="button" id="note-zoom" aria-label="Zoom in"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
       </div>
+      <button id="share-note" type="button" class="secondary" aria-label="Share note by QR" title="Share note by QR"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12 0h2v2h-2zm6-1v3m-7 4h3m4-1v1h-1"/></svg><span>Share</span></button>
       <a class="link-btn" id="note-download" download>Download</a>
     </div>
     <div id="note-content" tabindex="0"></div>
@@ -691,6 +705,8 @@
       <button class="secondary" type="button" id="note-next">Next →</button>
     </footer>
   </dialog>
+  {% include "nearby.html" %}
+  <script type="module" src="/static/nearby.mjs"></script>
   <script src="/static/lecture.js"></script>
   <script src="/static/calendar.js"></script>
   <script src="/static/tracker.js"></script>

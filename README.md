@@ -13,6 +13,26 @@ Offline-first Progressive Web App (PWA) for SD - 2B class updates, weekly schedu
 - **2BYTE** uses a compact desktop header and five mobile tabs with reduced-motion support.
 - **Web Push Alerts:** VAPID push notifications for new updates and notes (requires HTTPS or `localhost`).
 
+## Offline sharing and hotspot battles
+
+Open 2BYTE online once on each device and sign in. Use the HTTPS app or localhost for camera access. To prepare a server quiz, open **Study flashcards** online and check for **Saved offline**. Save any notes you plan to share before disconnecting. Draft questions can be shared before publication.
+
+- Choose **Share** on a quiz or in the note reader, or **Share draft by QR** in the creator. Quiz copies include answers. Only show codes to the intended recipients.
+- On the other device open **Scan QR** in **Practice** or **Notes**. Allow the camera or choose an image of the QR. Hold steady for rotating codes. For reduced motion use **Next part** or **Play**. The receiver chooses whether to save the copy.
+- Look under **From classmates** in Practice or Notes to reopen, share or remove a copy. These items use per-account IndexedDB on that device. Clearing browser storage removes them. Private practice and hotspot matches never award official XP or publish copies.
+- Short transfers use the codes alone. Larger files use the same two-way QR connection as a hotspot room. The file limit is 8 MiB. Quiz copies support up to 250 questions.
+
+### Host without internet
+
+1. Enable a phone hotspot in system settings and have classmates connect to it, or use the same Wi-Fi. Keep the connection if the phone warns that the network has no internet.
+2. Go to **Practice → Live battle → Hotspot · Offline**, choose a saved quiz and tap **Host offline**. You can also host an imported quiz from its **Options** menu.
+3. Select **Add player by QR**. One guest opens **Join by QR** in the hotspot view and scans the host’s code. The host taps **Scan their reply** and scans the guest’s screen. Repeat for each guest. Rooms support up to 12 players including the host.
+4. Keep the host screen awake with 2BYTE open. Start the match after everyone appears. Local scores are managed by the host. Leaving as host ends the room.
+
+WebRTC connects devices directly with no external signaling, STUN or TURN service. Some networks isolate clients or block local discovery. Allow local network access if prompted. If pairing times out, check Wi-Fi, try a different hotspot and generate a fresh code. For small items QR-only transfer still works.
+
+Run `py nearby_smoke.py` for an isolated three-client test that shuts down its origin server. The scanner uses the locally bundled jsQR 1.4.0 (Apache-2.0) and qrcode-generator 2.0.4 (MIT). Their notices are in `static/jsQR-LICENSE.txt` and `static/qr-code-LICENSE.txt`.
+
 ## Student planner
 
 Sign in and sync online on the device you will use for offline study. Block Hub keeps the SD-2B IT timetable. It excludes PE and GEM.
@@ -69,6 +89,7 @@ py -m unittest test_hub -v
 py -m pip install playwright
 py -m playwright install chromium
 py browser_smoke.py
+py nearby_smoke.py
 ```
 
 Both tests use temporary databases. Push delivery is mocked in the messaging test.
@@ -103,7 +124,7 @@ py sync_from_scraper.py
 - Startup adds the state column to task_completions. Existing check marks become Done. A previous check mark cannot establish an official submission.
 - Drafts, queues, module copies, saved decks and review history are separated by account in the app. Older shared file and deck caches are left untouched and ignored. Eligible modules download again on the next online sync. Save your study decks again before going offline.
 - Browser storage can be cleared or evicted. Anyone with access to a browser profile may be able to inspect its stored data. Use separate device profiles on shared computers.
-- Scored answer checks and live matches require a connection. The app shell, cached study material, lecture scanner and private draft practice work offline after setup.
+- Ranked quizzes and online rooms require the server. Local hotspot battles only need a shared network. The app shell, cached study material, lecture scanner and private draft practice work offline after setup.
 - A service worker update refreshes the cached shell. Reopen already running tabs after deployment.
 
 ## Notes

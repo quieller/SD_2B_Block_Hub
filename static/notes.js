@@ -180,8 +180,9 @@ const notesReader = (() => {
     release();
     const current=revision;
     const dialog=$("note-reader"), content=$("note-content"), link=$("note-download");
+    $("share-note").onclick=()=>window.nearby.shareNote(m);
     const format=fileType(m);
-    const url=m.pending ? "" : library.path(m);
+    const url=m.pending || m.nearby ? "" : library.path(m);
     $("note-heading").textContent=title(m);
     $("note-info").textContent=[course(m),m.term,format,m.note_author && "@"+m.note_author].filter(Boolean).join(" · ");
     link.hidden=!url;
@@ -200,9 +201,9 @@ const notesReader = (() => {
       return;
     }
     try {
-      const response=await library.read(url);
+      const response=m.nearby ? new Response(m.data) : await library.read(url);
       if (current!==revision) return;
-      resume(m);
+      if (!m.nearby) resume(m);
       if (format==="Image") {
         const blob=await response.blob();
         if (current!==revision) return;
@@ -225,7 +226,7 @@ const notesReader = (() => {
         if (current===revision) {
           $("zoom-tools").hidden=false;
           content.textContent=text || "This note is empty.";
-          content.scrollTop=reading.scroll;
+          content.scrollTop=reading?.scroll||0;
         }
       }
     } catch {
@@ -268,6 +269,7 @@ const notesReader = (() => {
       release();
       studio.refreshShortcut();
       $("note-content").replaceChildren();
+      $("share-note").onclick=null;
       delete $("note-download").dataset.module;
     };
   }

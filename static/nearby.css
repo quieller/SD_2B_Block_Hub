@@ -1,0 +1,87 @@
+@layer controls {
+  .quick-practice { grid-template-columns:minmax(0,1fr) auto auto auto }
+  #share-quiz,#share-note,.share-stage,.scan-nearby,#share-draft {
+    display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap;
+    min-height:44px; margin:0; padding:8px 13px; border:var(--card-line);
+    background:var(--tile); color:var(--leaf); font-size:14px
+  }
+  .share-stage { width:40px; padding:0; min-height:40px }
+  #share-draft { margin-top:12px }
+  #note-controls #share-note { margin-left:auto; color:var(--leaf) }
+  #note-controls #note-download { margin-left:0 }
+  .nearby-receive,.nearby-buttons,.nearby-row {
+    display:flex; gap:12px; align-items:center; flex-wrap:wrap
+  }
+  .nearby-receive { gap:10px; margin-top:-5px }
+  .nearby-receive .meta { margin:0; flex:1; min-width:125px }
+  #room-transport { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0 18px; max-width:460px }
+  .arena-hub:not(.is-nearby) .nearby-buttons,
+  .arena-hub.is-nearby :is(#arena-create-btn,#arena-activity,#arena-lan-pill,.arena-box:nth-child(2)) { display:none }
+  .arena-hub.is-nearby .arena-hub-grid { grid-template-columns:minmax(0,1fr) }
+  .arena-hub.is-nearby .arena-box { padding:0; background:none; border:none; box-shadow:none }
+  .nearby-buttons { margin-top:14px; display:grid; grid-template-columns:1fr 1fr }
+  .nearby-lobby p { margin:4px 0; font-size:14px; line-height:1.45 }
+  .nearby-buttons button,.nearby-lobby button,.nearby-row button,#nearby-dialog button {
+    min-height:44px; font-size:14px; padding:8px 14px; margin:0; border-radius:12px
+  }
+  .nearby-buttons button:not(.secondary),.nearby-lobby button,#nearby-dialog button:not(.secondary) {
+    background:var(--orange); color:#23160e; font-weight:800; border:0; box-shadow:0 3px 0 #c4511f
+  }
+  .nearby-lobby { padding:16px; border-radius:16px; background:var(--nav-on); color:var(--leaf) }
+  .nearby-lobby button { width:100%; margin:10px 0 3px }
+  .nearby-shelf {
+    background:var(--tile); color:var(--fg); border-radius:16px; border:var(--card-line);
+    padding:4px 16px; box-shadow:var(--raised)
+  }
+  #nearby-notes { margin-bottom:18px }
+  .nearby-shelf summary { min-height:44px; padding:12px 0; font-weight:800; color:var(--leaf); cursor:pointer }
+  .nearby-row { border-top:1px solid var(--border); padding:6px 0 }
+  .nearby-row .nearby-open {
+    display:block; min-width:0; flex:1; background:none; box-shadow:none; color:var(--fg);
+    overflow-wrap:anywhere; text-align:left; font-size:16px; border:0; padding:6px 0
+  }
+  .nearby-open small { display:block; color:var(--muted); font-size:13px; font-weight:600 }
+  #nearby-dialog {
+    width:min(452px,94vw); max-width:none; max-height:92dvh; padding:22px; margin:auto;
+    border:var(--card-line); border-radius:20px; background:var(--tile); color:var(--fg);
+    overflow:auto; overscroll-behavior:contain; box-shadow:0 14px 54px #0003,0 4px var(--edge)
+  }
+  #nearby-dialog::backdrop { background:#070b11ac }
+  #nearby-dialog header { display:flex; justify-content:space-between; align-items:flex-start; gap:12px }
+  #nearby-kicker { font-size:13px; color:var(--leaf); font-weight:800 }
+  #nearby-dialog h2 { font-size:23px; line-height:1.15; letter-spacing:-.025em; margin:5px 0 0; overflow-wrap:anywhere }
+  #nearby-dialog #nearby-close { padding:0; width:44px }
+  #nearby-dialog p { margin:12px 0; color:var(--fg-secondary); font-size:15px; font-weight:600; line-height:1.4; overflow-wrap:anywhere }
+  #nearby-view { text-align:center; overflow-wrap:anywhere }
+  #nearby-view strong { display:block; margin-top:18px; font-size:19px }
+  #nearby-view canvas,#nearby-view video { width:min(100%,48dvh); display:block; margin:auto; border-radius:12px }
+  #nearby-view canvas { image-rendering:pixelated }
+  #nearby-view video { aspect-ratio:1; object-fit:cover; background:#101011 }
+  #nearby-dialog #nearby-status { text-align:center; color:var(--leaf); font-weight:700; font-size:14px }
+  #nearby-actions { display:flex; gap:9px; flex-wrap:wrap; margin:15px 0 3px }
+  #nearby-actions button { flex:auto }
+  #nearby-dialog :is(p,div):empty { display:none }
+  @media(prefers-reduced-motion:no-preference) {
+    #nearby-dialog[open] { animation:gateIn .2s var(--motion) }
+    :is(#nearby-actions,.nearby-buttons,.nearby-lobby) button:active { transform:translateY(3px); box-shadow:none }
+  }
+  @media(max-width:800px) {
+    .quick-practice { grid-template-columns:1fr 1.32fr 1fr; gap:8px }
+    #solo-quiz-picker-btn { grid-column:1/-1 }
+    #tab-quizzes .quick-practice button { font-size:13px; padding:8px 3px; min-height:44px }
+    #share-quiz { gap:4px }
+  }
+  @media(max-width:560px) {
+    .nearby-buttons { gap:8px }
+    #room-transport button,.nearby-buttons button { padding-inline:4px; font-size:13px }
+    #nearby-dialog { padding:16px }
+    #share-note span { display:none }
+    #note-controls #share-note { min-width:40px }
+  }
+  @media(max-width:360px) {
+    #share-quiz svg,.nearby-buttons svg { display:none }
+    #note-controls { padding-inline:4px; gap:3px }
+    #note-controls button,#note-controls #share-note { min-width:38px }
+    #note-controls #zoom-reset { min-width:52px }
+  }
+}

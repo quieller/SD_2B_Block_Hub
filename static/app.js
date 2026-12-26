@@ -1056,7 +1056,8 @@ function renderSubjects() {
           return `<article class="card card-animate" style="--i:${idx}">
             <div class="card-top">
               <span class="pill ${q.source === "bot" ? "pill-ann" : "pill-task"}">${copyHtml(author)}</span>
-              <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
+              <button type="button" class="secondary share-stage" aria-label="Share quiz by QR" title="Share quiz by QR" data-share-quiz="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12 0h2v2h-2zm6-1v3m-7 4h3m4-1v1h-1"/></svg></button>
+        <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
             </div>
             <h3>${copyHtml(q.title)}</h3>
             <button type="button" class="start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}">Start quiz</button>
@@ -1265,6 +1266,7 @@ function renderQuizStageCard(q, idx, showCourse = true) {
       <div class="card-actions-inline">
         ${badgeBest}
         ${planner.hasDeck(q.id)?'<span class="pill pill-task">Saved offline</span>':""}
+        <button type="button" class="secondary share-stage" aria-label="Share quiz by QR" title="Share quiz by QR" data-share-quiz="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12 0h2v2h-2zm6-1v3m-7 4h3m4-1v1h-1"/></svg></button>
         <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
         ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="quiz" data-id="${escapeHtml(q.id)}">Delete</button>` : ""}
       </div>
@@ -1333,7 +1335,7 @@ function updateArenaQuizPickerTrigger(mode="arena",quizzes=getAvailableQuizzes()
   }
   titleEl.textContent = uiText(parsed.shortTitle || selected.title);
   if (metaEl) {
-    metaEl.textContent = [parsed.modLabel, `${qCount} Q${qCount === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+    metaEl.textContent = [parsed.modLabel, `${qCount} Q${qCount === 1 ? "" : "s"}`, mode==="arena" && planner.hasDeck(selected.id) && "Saved offline"].filter(Boolean).join(" · ");
   }
 }
 
@@ -1376,7 +1378,7 @@ function renderArenaQuizPickerModal() {
       const parsed = parseQuizModule(q.title);
       const qCount = (q.questions || []).length;
       const isSelected = hiddenInput.value === q.id;
-      const subParts = [parsed.modLabel, `${qCount} Q${qCount === 1 ? "" : "s"}`].filter(Boolean).join(" · ");
+      const subParts = [parsed.modLabel, `${qCount} Q${qCount === 1 ? "" : "s"}`, planner.hasDeck(q.id) && "Saved offline"].filter(Boolean).join(" · ");
       return `<button type="button" class="quiz-picker-option ${isSelected ? "selected" : ""}" role="option" aria-selected="${isSelected}" data-select-arena-quiz="${escapeHtml(q.id)}">
         <div class="quiz-picker-opt-body">
           <div class="quiz-picker-opt-top">
@@ -1609,6 +1611,7 @@ function renderQuizzes() {
   if (!draftQuestions.length) document.getElementById("quiz-visibility").value = "draft";
   updateSaveLabel();
   document.getElementById("practice-draft").classList.toggle("hidden", !draftQuestions.length);
+  document.getElementById("share-draft").classList.toggle("hidden", !draftQuestions.length);
 
   const scoresEl = document.getElementById("scores-list");
   const attempts = cache.attempts || [];
@@ -1673,6 +1676,7 @@ function updateArcadeHud() {
 }
 
 function playerLabel(p) {
+  if (arenaRoom?.local && !p.username) return "<bdi>" + escapeHtml(p.name) + "</bdi>";
   const handle = p.username ? "@" + p.username : "legacy score";
   return "<bdi>" + copyHtml(p.member_name || p.name) + "</bdi> <small dir=\"ltr\">" + escapeHtml(handle) + "</small>";
 }
@@ -1852,7 +1856,7 @@ function startArenaPolling() {
 
 async function createArenaRoom(quizIdOverride = "") {
   if (!navigator.onLine) {
-    toast("Connect to Wi-Fi or internet to host a live battle.", true);
+    window.nearby.hostQuiz(quizIdOverride || document.getElementById("arena-quiz-select").value);
     return;
   }
   const select = document.getElementById("arena-quiz-select");
@@ -1887,7 +1891,7 @@ async function createArenaRoom(quizIdOverride = "") {
 
 async function joinArenaRoom() {
   if (!navigator.onLine) {
-    toast("Connect to Wi-Fi or internet to join a battle.", true);
+    toast("For a hotspot room, choose Hotspot · Offline, then Join by QR.", true);
     return;
   }
   const codeInput = document.getElementById("arena-join-code");
@@ -1925,6 +1929,7 @@ async function joinArenaRoom() {
 }
 
 async function arenaStartMatch() {
+  if (arenaRoom?.local) return window.nearby.battle.start();
   if (!arenaCode) return;
   arcadeAudio.prepare();
   const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}/start`, {
@@ -1936,6 +1941,7 @@ async function arenaStartMatch() {
 }
 
 async function arenaSubmitAnswer(choiceIdx) {
+  if (arenaRoom?.local) return window.nearby.battle.answer(choiceIdx);
   if (!arenaCode || !arenaRoom || arenaRoom.status !== "playing") return;
   arcadeAudio.prepare();
   const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}/answer`, {
@@ -1951,6 +1957,7 @@ async function arenaSubmitAnswer(choiceIdx) {
 }
 
 async function arenaNextQuestion() {
+  if (arenaRoom?.local) return window.nearby.battle.next();
   if (!arenaCode) return;
   arcadeAudio.prepare();
   const res = await fetch(`/api/arena/${encodeURIComponent(arenaCode)}/next`, {
@@ -1968,6 +1975,7 @@ async function arenaNextQuestion() {
 }
 
 async function arenaLeaveRoom() {
+  if (arenaRoom?.local) return window.nearby.battle.leave();
   if (arenaCode) {
     fetch(`/api/arena/${encodeURIComponent(arenaCode)}/leave`, {
       method: "POST",
@@ -2017,16 +2025,16 @@ function renderArenaStage() {
         <span class="game-tag">Live lobby</span>
         <button type="button" class="secondary arena-leave-btn">Leave</button>
       </div>
-      <div class="arena-code-banner">
+      ${r.local ? window.nearby.lobby(r) : `<div class="arena-code-banner">
         <div class="inherit-meta meta">Room code</div>
         <div class="arena-code">${escapeHtml(r.code)}</div>
         ${lanJoinUrl ? `<div class="arena-join-hint">Join at: <strong>${escapeHtml(lanJoinUrl)}</strong></div>` : ""}
-      </div>
+      </div>`}
       <div class="compact-gap meta">Quiz · <strong>${copyHtml(r.quiz_title)}</strong> · ${r.total_questions} Qs · ${r.player_count} player${r.player_count === 1 ? "" : "s"}</div>
       <div class="lobby-list">${playersHtml}</div>
       ${
         r.is_host
-          ? `<button type="button" id="arena-start-btn" class="space-before game-btn action-host full-btn">Start Match (${r.player_count})</button>`
+          ? `<button type="button" id="arena-start-btn" class="space-before game-btn action-host full-btn">Start match (${r.player_count})</button>`
           : `<div class="waiting-banner">Waiting for the host to start the match...</div>`
       }
     </div>`;
@@ -2122,12 +2130,12 @@ function renderArenaStage() {
       <span class="game-tag tag-highlight">Match complete</span>
       <button type="button" class="secondary arena-leave-btn">Done</button>
     </div>
-    <h2 class="space-after arena-title">Final Standings — ${copyHtml(r.quiz_title)}</h2>
+    <h2 class="space-after arena-title">Final standings — ${copyHtml(r.quiz_title)}</h2>
     <div class="lb-list">${rows}</div>
     ${
       r.is_host
         ? `<button type="button" id="arena-start-btn" class="space-before game-btn action-host full-btn">Rematch</button>`
-        : `<div class="waiting-banner">Scores saved to the global leaderboard!</div>`
+        : `<div class="waiting-banner">${r.local ? "Hotspot scores stay in this room." : "Scores saved to the global leaderboard!"}</div>`
     }
   </div>`;
 }
@@ -2222,6 +2230,7 @@ function dismissAdminMessage(msgId) {
 }
 
 function getCurrentActivity() {
+  if (arenaRoom?.local) return "Practice";
   if (arenaRoom) {
     const code = arenaRoom.code ? ` (${arenaRoom.code})` : "";
     if (arenaRoom.status === "lobby") return `In the battle lobby${code}`;
@@ -3260,6 +3269,7 @@ function logoutRequest(endpoint) {
 }
 
 async function handleAuthLogout() {
+  window.nearby?.shutdown();
   clearManagement();
   let endpoint = "";
   try {
@@ -3306,6 +3316,7 @@ function toggleTheme() {
 }
 
 function quizShortcut(e) {
+  if (document.querySelector("#nearby-dialog[open]")) return;
   if (e.repeat || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
       e.target.closest("input, select, textarea, [contenteditable=true]")) return;
   if (e.target.closest("#fc-flip-area") && ["Enter", " "].includes(e.key)) {
