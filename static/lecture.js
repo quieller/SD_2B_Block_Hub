@@ -82,7 +82,7 @@ const lectureBuilder = (() => {
     scan = null;
     message.textContent = info;
     el("cancel-scan").classList.add("hidden");
-    for (const id of ["take-photo", "choose-photo", "save-quiz-btn"]) el(id).disabled = false;
+    for (const id of ["take-photo", "choose-photo", "use-text", "save-quiz-btn"]) el(id).disabled = false;
   }
 
   async function recognize(file) {
@@ -92,7 +92,7 @@ const lectureBuilder = (() => {
     scan = job;
     message.textContent = "Reading photo on this device…";
     el("cancel-scan").classList.remove("hidden");
-    for (const id of ["take-photo", "choose-photo", "save-quiz-btn"]) el(id).disabled = true;
+    for (const id of ["take-photo", "choose-photo", "use-text", "save-quiz-btn"]) el(id).disabled = true;
     job.timer = setTimeout(() => endScan("Scan timed out. Try cropping the photo to a smaller section."), 90000);
     let canvas;
     try {
@@ -135,6 +135,17 @@ const lectureBuilder = (() => {
 
   const photo = el("scan-image");
   const result = el("scan-result");
+  function showScanStep(step, focus = true) {
+    const titles = { source: "Add source text", select: "Select text", edit: "Review text", blanks: "Choose missing words" };
+    el("scan-step").textContent = titles[step];
+    el("scan-source").hidden = step !== "source";
+    el("scan-selection").classList.toggle("hidden", step !== "select");
+    el("scan-editor").hidden = step !== "edit";
+    el("blank-review").classList.toggle("hidden", step !== "blanks");
+    el("use-text").textContent = notes.value ? "Return to text" : "Paste text";
+    if (focus && !el("lecture-builder").hidden) el("scan-step").focus();
+  }
+
   function closePhoto() {
     photo.replaceChildren();
     photo.classList.remove("zoom");
@@ -142,7 +153,7 @@ const lectureBuilder = (() => {
     el("scan-all").onclick = el("scan-none").onclick = null;
     result.value = "";
     el("scan-prompt").value = "";
-    el("scan-selection").classList.add("hidden");
+    el("scan-question").open = false;
     message.textContent = "";
   }
 
@@ -214,7 +225,7 @@ const lectureBuilder = (() => {
       refresh();
     };
     el("scan-zoom").textContent = "Zoom in";
-    el("scan-selection").classList.remove("hidden");
+    showScanStep("select");
     selectAll(!words.length);
     endScan(words.length ? "Tap words or drag across a passage. Tap again to deselect. Scroll from the margins."
       : "Word positions unavailable. Edit the recognized text below.");
@@ -292,7 +303,7 @@ const lectureBuilder = (() => {
 
   function chooseBlanks() {
     if (!notes.value.trim()) return notes.focus();
-    if (lines.length) return el("blank-review").scrollIntoView({ block: "start" });
+    if (lines.length) return showScanStep("blanks");
     const texts = notes.value.split("\n").map(s => s.trim()).filter(Boolean);
     const rows = texts.map(text => ({ text, words: Array.from(text.matchAll(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’.-][\p{L}\p{N}]+)*(?:\+\+|#)?/gu)) }))
       .filter(row => row.words.length >= 2);
@@ -339,8 +350,7 @@ const lectureBuilder = (() => {
       updateLine(line);
     }
     refreshCount();
-    el("blank-review").classList.remove("hidden");
-    el("blank-review").scrollIntoView({ block: "start" });
+    showScanStep("blanks");
   }
 
   function addScannedQuestion() {
@@ -385,7 +395,8 @@ const lectureBuilder = (() => {
     if (!added) return toast("These questions are already in the draft.");
     renderQuizzes();
     if (saveDraft()) toast(added + (added === 1 ? " question added." : " questions added."));
-    el("practice-draft").scrollIntoView({ block: "center" });
+    showScanStep("edit", false);
+    el("practice-draft").focus();
   }
 
   async function shareNote() {
@@ -423,7 +434,19 @@ const lectureBuilder = (() => {
   }
 
   function init() {
-    el("scan-close").onclick = closePhoto;
+    showScanStep(notes.value ? "edit" : "source", false);
+    el("scan-close").onclick = () => {
+      closePhoto();
+      showScanStep(notes.value ? "edit" : "source");
+    };
+    el("more-source").onclick = () => {
+      message.textContent = "";
+      showScanStep("source");
+    };
+    el("edit-source").onclick = el("use-text").onclick = () => {
+      showScanStep("edit", false);
+      notes.focus();
+    };
     el("scan-add-question").onclick = addScannedQuestion;
     el("scan-zoom").onclick = event => {
       event.currentTarget.textContent = photo.classList.toggle("zoom") ? "Fit photo" : "Zoom in";
@@ -443,6 +466,7 @@ const lectureBuilder = (() => {
       if (!result.value.trim()) return toast("Select text first.");
       updateNotes([notes.value.trimEnd(), result.value.trim()].filter(Boolean).join("\n"));
       closePhoto();
+      showScanStep("edit");
       notes.scrollTop = notes.scrollHeight;
       message.textContent = "Selected text added to your notes.";
     };
@@ -488,6 +512,7 @@ const lectureBuilder = (() => {
     for (const id of ["note-title", "note-course", "note-term"]) el(id).value = "";
     resetReview();
     notes.value = "";
+    showScanStep("source", false);
     message.textContent = "";
     selectQuestionMethod("write-question");
     el("phrase-mode").checked = false;

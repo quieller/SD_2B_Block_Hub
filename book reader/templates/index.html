@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}Folio — Personal Library{% endblock %}
+{% block body_class %}page-shelf{% endblock %}
+
+{% block body %}
+<div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+  <div class="drop-frame">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 16V4"></path>
+      <path d="M7 9l5-5 5 5"></path>
+      <path d="M5 17v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2"></path>
+    </svg>
+    <p class="drop-title">Drop PDF to add to shelf</p>
+    <p class="drop-sub">Choose Book or Module before saving</p>
+  </div>
+</div>
+
+<div class="shelf-shell">
+  <header class="shelf-header">
+    <a href="{{ url_for('index') }}" class="brand-mark">Folio</a>
+    <div class="header-actions">
+      <input type="file" id="pdfFileInput" accept=".pdf,application/pdf" hidden>
+      <button type="button" class="btn-quiet-add" id="addPdfBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"></path>
+        </svg>
+        <span>Add PDF</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="upload-staging" id="uploadStaging" hidden aria-live="polite">
+    <div class="staging-inner">
+      <div class="staging-cover-wrap">
+        <img id="stagingPreviewImg" class="staging-cover" alt="" hidden>
+        <div id="stagingCoverPlaceholder" class="staging-cover-placeholder">
+          <span>Rendering cover…</span>
+        </div>
+      </div>
+      <form class="staging-form" id="uploadForm">
+        <div class="staging-row">
+          <label for="uploadTitle" class="field-label">Title</label>
+          <input type="text" id="uploadTitle" class="text-input" maxlength="200" required autocomplete="off">
+        </div>
+        <div class="staging-meta-row">
+          <fieldset class="category-fieldset">
+            <legend class="field-label">Type</legend>
+            <div class="segmented" role="radiogroup" aria-label="Document type">
+              <label class="seg-option">
+                <input type="radio" name="category" value="book" checked>
+                <span>Book</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="category" value="module">
+                <span>Module</span>
+              </label>
+            </div>
+          </fieldset>
+          <div class="staging-file-info tabular" id="stagingFileInfo"></div>
+        </div>
+        <p class="staging-status" id="stagingStatus" hidden></p>
+        <div class="staging-actions">
+          <button type="button" class="btn-text" id="cancelUploadBtn">Cancel</button>
+          <button type="submit" class="btn-accent" id="confirmUploadBtn">Add to shelf</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <p class="inline-notice" id="libraryNotice" hidden role="status"></p>
+
+  <section class="continue-strip" id="continueStrip" {% if not continue_reading %}hidden{% endif %}>
+    {% if continue_reading %}
+    <a href="{{ url_for('reader', doc_id=continue_reading.id) }}" class="continue-link">
+      <div class="continue-cover-slot">
+        {% if continue_reading.thumbnail_url %}
+          <img src="{{ continue_reading.thumbnail_url }}" alt="" class="book-cover continue-cover">
+        {% else %}
+          <div class="cover-fallback continue-cover"><span>PDF</span></div>
+        {% endif %}
+      </div>
+      <div class="continue-body">
+        <div class="continue-eyebrow">
+          <span>Continue reading</span>
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <span class="type-label">{{ 'Book' if continue_reading.category == 'book' else 'Module' }}</span>
+          {% if continue_reading.last_opened_at %}
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <span class="tabular">{{ continue_reading.last_opened_at|reltime }}</span>
+          {% endif %}
+        </div>
+        <h2 class="continue-title">{{ continue_reading.title }}</h2>
+        <div class="continue-progress-row">
+          <div class="progress-track">
+            <div class="progress-fill" style="width: {{ continue_reading.progress_pct }}%"></div>
+          </div>
+          <span class="progress-text tabular">
+            {% if continue_reading.page_count %}
+              p. {{ continue_reading.current_page }} / {{ continue_reading.page_count }}
+            {% else %}
+              p. {{ continue_reading.current_page }}
+            {% endif %}
+          </span>
+        </div>
+      </div>
+      <span class="continue-cta">
+        <span>Resume</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 12h14M13 6l6 6-6 6"></path>
+        </svg>
+      </span>
+    </a>
+    {% endif %}
+  </section>
+
+  <nav class="shelf-controls" aria-label="Library filters" {% if not documents %}hidden{% endif %} id="shelfControls">
+    <div class="tab-group" role="tablist" aria-label="Filter by type" id="categoryTabs">
+      <button type="button" role="tab" class="tab-btn is-active" aria-selected="true" data-category="all">All</button>
+      <button type="button" role="tab" class="tab-btn" aria-selected="false" data-category="book">Books</button>
+      <button type="button" role="tab" class="tab-btn" aria-selected="false" data-category="module">Modules</button>
+      <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
+    </div>
+
+    <div class="controls-right">
+      <label class="search-wrap" aria-label="Filter by title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
+        <input type="search" id="searchInput" class="search-input" placeholder="Search titles" autocomplete="off">
+      </label>
+
+      <label class="sort-wrap">
+        <span class="sr-only">Sort by</span>
+        <select id="sortSelect" class="sort-select" aria-label="Sort library">
+          <option value="recent">Recently read</option>
+          <option value="title">Title</option>
+          <option value="progress">Progress</option>
+          <option value="added">Added</option>
+        </select>
+      </label>
+    </div>
+  </nav>
+
+  <main class="shelf-main">
+    <div class="empty-state" id="emptyState" {% if documents %}hidden{% endif %}>
+      <button type="button" class="empty-drop-target" id="emptyUploadBtn">
+        <p class="empty-heading">Your shelf is empty.</p>
+        <p class="empty-sub">Drop a PDF anywhere, or click here to choose a file.</p>
+      </button>
+    </div>
+
+    <p class="no-matches" id="noMatches" hidden>No matching PDFs on this view.</p>
+
+    <div class="shelf-grid" id="shelfGrid" {% if not documents %}hidden{% endif %}></div>
+  </main>
+</div>
+
+<script id="initialLibraryData" type="application/json">
+{{ {"documents": documents, "continue_reading": continue_reading} | tojson }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/library.js') }}"></script>
+{% endblock %}

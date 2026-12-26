@@ -107,7 +107,7 @@ const planner = (() => {
     const tools=s.quizzes.length?'<button type="button" class="secondary course-practice" data-study-course="'+
       esc(s.code)+'">Study offline · '+ready+'/'+s.quizzes.length+' decks saved</button>':"";
     return '<div class="hub-subject">'+times.join("<br>")+'</div>'+tools+[...links].map(([url,name])=>
-      '<a class="hub-link" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(name)+' ↗</a>').join("");
+      '<a class="hub-link" target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(name)+' <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></a>').join("");
   }
   function storage() {
     const files=(cache.modules||[]).filter(m=>!isHiddenCourse(m.course_code)), saved=files.filter(m=>cachedModuleUrls.has(filePath(m)));
@@ -288,6 +288,12 @@ const planner = (() => {
       input.value="";
       search();
     }
+    const closeSearch=el("close-search");
+    closeSearch.onpointerdown=event=>event.preventDefault();
+    closeSearch.onclick=()=>{
+      dismiss();
+      document.activeElement.blur();
+    };
     input.oninput=()=>{
       if (inboxOpen) { inboxOpen=false; renderAdminMessagesBar(); }
       search();
@@ -301,10 +307,16 @@ const planner = (() => {
         input.focus();
         input.select();
       }
+      if (event.key==="Escape" && (!box.hidden || event.target===input || event.target===closeSearch)) {
+        event.preventDefault();
+        dismiss();
+        if (matchMedia("(max-width:620px)").matches) document.activeElement.blur();
+        else input.focus();
+        return;
+      }
       if (box.hidden) return;
       const hits=Array.from(box.querySelectorAll("button"));
       const index=hits.indexOf(event.target);
-      if (event.key==="Escape") { dismiss(); input.focus(); }
       if (event.key==="Enter" && event.target===input && hits.length) {
         event.preventDefault();
         hits[0].click();

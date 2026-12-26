@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#ffffff" />
-  <title>SD - 2B · 2Byte Block Hub</title>
+  <meta name="theme-color" content="#121314" />
+  <title>2BYTE · SD - 2B</title>
   <meta name="description" content="Check class schedules and deadlines, save notes offline, and challenge SD - 2B classmates to live quizzes." />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="2Byte Block Hub" />
-  <meta property="og:title" content="SD - 2B · 2Byte Block Hub" />
+  <meta property="og:site_name" content="2BYTE" />
+  <meta property="og:title" content="2BYTE · SD - 2B" />
   <meta property="og:description" content="Check class schedules and deadlines, save notes offline, and challenge SD - 2B classmates to live quizzes." />
   <meta property="og:url" content="{{ public_url }}/" />
   <meta property="og:image" content="{{ public_url }}/static/logo.png" />
@@ -32,20 +32,20 @@
         <h2 id="name-gate-title">Welcome to SD - 2B</h2>
       </div>
 
-      <div class="auth-tabs" role="tablist" aria-label="Account access">
-        <button type="button" class="auth-tab-btn active" id="auth-tab-login" data-auth-mode="login" role="tab" aria-selected="true">Log In</button>
+      <div class="auth-tabs mode-switch" role="tablist" aria-label="Account access">
+        <button type="button" class="auth-tab-btn active" id="auth-tab-login" data-auth-mode="login" role="tab" aria-selected="true">Log in</button>
         <button type="button" class="auth-tab-btn" id="auth-tab-register" data-auth-mode="register" role="tab" aria-selected="false">Register</button>
       </div>
 
       <form id="auth-login-form" novalidate>
-        <p class="gate-desc">Sign in with your block account to sync scores, quizzes, and live battles.</p>
+        <p class="gate-desc">Use your SD - 2B account.</p>
         <label class="field-label" for="login-username">Username</label>
         <input id="login-username" name="username" type="text" placeholder="e.g., juan.dc" maxlength="32" autocomplete="username" required />
         <label class="field-label" for="login-password">Password</label>
         <input id="login-password" name="password" type="password" placeholder="Enter your password" maxlength="128" autocomplete="current-password" required />
         <div id="auth-login-error" class="field-error hidden" role="alert"></div>
-        <button type="submit" id="auth-login-btn" class="full-btn">Log In</button>
-        <button type="button" data-auth-mode="reset" class="secondary full-btn">Forgot password?</button>
+        <button type="submit" id="auth-login-btn" class="full-btn">Log in</button>
+        <button type="button" data-auth-mode="reset" class="text-action">Forgot password?</button>
       </form>
       <form id="auth-reset-form" class="hidden" novalidate>
         <p class="gate-desc">Ask a block officer for a single-use reset code. It expires in 15 minutes.</p>
@@ -56,25 +56,26 @@
         <label class="field-label" for="reset-pass">New password</label>
         <input id="reset-pass" type="password" name="password" autocomplete="new-password" required minlength="6" maxlength="128" />
         <div id="reset-error" class="field-error hidden" role="alert"></div>
-        <button type="submit" class="full-btn">Reset Password</button>
+        <button type="submit" class="full-btn">Reset password</button>
+        <button type="button" data-auth-mode="login" class="text-action">Back to log in</button>
       </form>
 
       <form id="auth-register-form" class="hidden" novalidate>
         <div class="gate-notice" role="note">
-          Use a name classmates and officers will recognize in quizzes and live matches.
+          Choose a name your classmates will recognize.
         </div>
-        <label class="field-label" for="reg-name">Display Name</label>
+        <label class="field-label" for="reg-name">Display name</label>
         <input id="reg-name" name="display_name" type="text" placeholder="e.g., Juan Dela Cruz" maxlength="80" autocomplete="name" required />
         <label class="field-label" for="reg-username">Username</label>
         <input id="reg-username" name="username" type="text" placeholder="e.g., juan.dc (letters, numbers, ._ -)" maxlength="32" autocomplete="username" required />
         <label class="field-label" for="reg-password">Password</label>
         <input id="reg-password" name="password" type="password" placeholder="At least 6 characters" maxlength="128" autocomplete="new-password" required />
-        <label class="field-label" for="reg-password-confirm">Confirm Password</label>
+        <label class="field-label" for="reg-password-confirm">Confirm password</label>
         <input id="reg-password-confirm" name="password_confirm" type="password" placeholder="Repeat your password" maxlength="128" autocomplete="new-password" required />
         <label class="field-label" for="reg-invite">Block invite code</label>
         <input type="password" id="reg-invite" placeholder="Code from block officer" autocomplete="off" required />
         <div id="auth-register-error" class="field-error hidden" role="alert"></div>
-        <button type="submit" id="auth-register-btn" class="full-btn">Create Account</button>
+        <button type="submit" id="auth-register-btn" class="full-btn">Create account</button>
       </form>
     </div>
   </div>
@@ -109,6 +110,7 @@
           <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
           <input type="search" id="hub-search" placeholder="Search" aria-label="Search subjects, notes, updates and quizzes" aria-controls="hub-results" autocomplete="off">
           <kbd aria-hidden="true">/</kbd>
+          <button type="button" id="close-search" class="icon-btn" aria-label="Close search"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
         </div>
         <div class="header-actions">
           <button type="button" id="theme-toggle-btn" data-theme-switch class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode">
@@ -136,7 +138,7 @@
         <div class="day-heading">
           <h2><svg viewBox="0 0 24 24" class="nav-icon" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="class-alert-title">Today’s classes</span></h2>
           <button type="button" data-alert-schedule>Timetable →</button>
-          <button type="button" id="close-class-alert" aria-label="Dismiss class reminder">×</button>
+          <button type="button" id="close-class-alert" aria-label="Dismiss class reminder"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
         </div>
         <div class="class-alert-content" role="status" aria-live="polite"></div>
       </aside>
@@ -152,8 +154,8 @@
             <div><div id="home-date"></div><h1 id="welcome"><span></span> <b></b></h1></div>
             <div class="home-actions">
               <button type="button" class="achievement" title="View your progress" data-profile>
-                <span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ff8646" d="M4 13C5 9 9 8 10 2c5 1 7 6 7 9 1-1 2-2 2-4 6 8 1 16-7 16-6 0-10-5-8-10Z"/><path fill="#ffdc78" d="M9 17c1-2 3-3 3-6 6 6 4 10 0 10-3 0-4-2-3-4Z"/></svg><b id="home-streak"></b></span>
-                <span><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffc74a" stroke="#dc9029" stroke-linejoin="round" stroke-width="1.3" d="M12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8Z"/></svg><b id="home-xp"></b></span>
+                <span><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3v4m8-4v4M4 10h16M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM9 15l2 2 4-4"/></svg><b id="home-streak"></b></span>
+                <span><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></svg><b id="home-xp"></b></span>
               </button>
               <button class="create-shortcut" type="button" data-create><span aria-hidden="true">＋</span>Create quiz</button>
             </div>
@@ -193,25 +195,19 @@
           </div>
           <div class="home-heading" id="updates-heading"><h2>Class updates</h2><span id="tasks-count" class="meta count-label"></span></div>
           <div class="toolbar">
-            <div class="chips" role="tablist" aria-label="Filter updates">
-              <button type="button" class="chip active" data-filter="all">All</button>
-              <button type="button" class="chip" data-filter="task">Tasks</button>
-              <button type="button" class="chip" data-filter="announcement">Announcements</button>
+            <div class="chips mode-switch" role="group" aria-label="Filter updates">
+              <button type="button" class="chip active" data-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="chip" data-filter="task" aria-pressed="false">Tasks</button>
+              <button type="button" class="chip" data-filter="announcement" aria-pressed="false">Announcements</button>
               <button type="button" class="chip chip-toggle" id="hide-done-btn" aria-pressed="false">Hide done</button>
               <button type="button" class="chip chip-toggle" id="hide-overdue-btn" aria-pressed="false">Hide overdue</button>
-            </div>
-            <div class="toolbar-right">
-              <button type="button" id="sync-btn" class="secondary">
-                <svg class="btn-icon sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5"/></svg>
-                <span>Sync</span>
-              </button>
             </div>
           </div>
           <div id="tasks-list" class="grid-updates"></div>
           <div id="online-now-card" class="card-surface online-now-card hidden">
             <div class="online-now-head">
               <span class="online-live-dot" aria-hidden="true"></span>
-              <strong id="online-now-title">Online Now</strong>
+              <strong id="online-now-title">Online now</strong>
               <span id="online-now-count" class="pill pill-ann">0</span>
             </div>
             <div id="online-now-list" class="online-now-list"></div>
@@ -230,7 +226,7 @@
         </section>
 
         <section id="tab-schedule" class="tab-panel hidden">
-          <div id="plan-modes" role="group" aria-label="Schedule view">
+          <div class="mode-switch" id="plan-modes" role="group" aria-label="Schedule view">
             <button class="chip active" data-view="timetable" aria-pressed="true">
               <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4m8-4v4M3 9h18m-12 0v12M3 15h18"/></svg>Timetable
             </button>
@@ -241,7 +237,7 @@
           <h3 id="plan-heading" class="section-title">Weekly class timetable</h3>
           <div id="weekday-links" role="group" aria-label="Jump to class day"></div>
           <div id="deadline-tools" hidden>
-            <div class="chips" id="deadline-modes" role="group" aria-label="Deadline view">
+            <div class="chips mode-switch" id="deadline-modes" role="group" aria-label="Deadline view">
               <button class="chip" data-view="month" aria-pressed="false">Month</button>
               <button class="chip" data-view="week" aria-pressed="false">Week</button>
               <button class="chip" data-view="day" aria-pressed="false">Day</button>
@@ -287,17 +283,17 @@
         </section>
 
         <section id="tab-quizzes" class="tab-panel hidden gamey-zone">
-          <div class="chips" id="study-modes" aria-label="Quiz section">
+          <div class="chips mode-switch" id="study-modes" role="group" aria-label="Quiz section">
             <button class="chip active" data-mode="solo" aria-pressed="true">Solo practice</button>
             <button class="chip" data-mode="live" aria-pressed="false">Live battle</button>
             <button class="chip" data-mode="rank" aria-pressed="false">Rankings</button>
           </div>
           <div id="arcade-hud" tabindex="-1" class="arcade-hud">
             <div class="hud-left">
-              <div class="hud-lvl-badge" id="hud-level">LVL 1</div>
+              <div class="hud-lvl-badge" id="hud-level">Level 1</div>
               <div>
-                <div class="hud-title">Quiz Arcade</div>
-                <div class="hud-sub" id="hud-xp-text">0 XP · Level up by beating quizzes!</div>
+                <div class="hud-title">Quiz arcade</div>
+                <div class="hud-sub" id="hud-xp-text">0 XP</div>
                 <div class="hud-streak-row">
                   <span id="hud-streak-pill" class="hud-mini-pill">
                     <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2c1 6-6 7-4 12-2-1-3-3-3-5-4 6-1 13 6 13 8 0 11-10 1-20Z"/></svg>
@@ -324,14 +320,14 @@
           <div class="arena-hub card-surface">
             <div class="arena-hub-head">
               <div>
-                <h2 class="arena-title">Live Quiz Arena</h2>
-                <p class="meta" style="margin:2px 0 0;">Compete live with classmates on the same Wi-Fi or online.</p>
+                <h2 class="arena-title">Live battle</h2>
+                <p class="caption-gap meta">Host a quiz or enter a room code.</p>
               </div>
               <span id="arena-lan-pill" class="lan-pill hidden"></span>
             </div>
             <div class="arena-hub-grid">
               <div class="arena-box">
-                <label class="field-label" for="arena-quiz-picker-btn" style="margin-top:0;">Host a Match</label>
+                <label class="flush-top field-label" for="arena-quiz-picker-btn">Host a room</label>
                 <input type="hidden" id="arena-quiz-select" value="" />
                 <button type="button" id="arena-quiz-picker-btn" class="quiz-picker-trigger" aria-haspopup="dialog" aria-expanded="false">
                   <div class="quiz-picker-copy">
@@ -341,12 +337,12 @@
                   </div>
                   <span class="quiz-picker-chevron" aria-hidden="true"><span>Change</span><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
                 </button>
-                <button type="button" id="arena-create-btn" class="game-btn game-btn-mint full-btn">Create Room</button>
+                <button type="button" id="arena-create-btn" class="game-btn action-host full-btn">Create room</button>
               </div>
               <div class="arena-box">
-                <label class="field-label" for="arena-join-code" style="margin-top:0;">Join a Match</label>
-                <input id="arena-join-code" class="code-input" placeholder="CODE (e.g. K7M2)" maxlength="4" autocapitalize="characters" autocomplete="off" />
-                <button type="button" id="arena-join-btn" class="game-btn game-btn-peach full-btn">Join Room</button>
+                <label class="flush-top field-label" for="arena-join-code">Join a room</label>
+                <input id="arena-join-code" class="code-input" placeholder="e.g. K7M2" maxlength="4" autocapitalize="characters" autocomplete="off" />
+                <button type="button" id="arena-join-btn" class="game-btn action-next full-btn">Join room</button>
               </div>
             </div>
             <div id="arena-activity" class="arena-activity"></div>
@@ -355,14 +351,13 @@
           <div class="card-surface leaderboard-card">
             <div class="leaderboard-head">
               <div>
-                <span class="game-tag game-tag-peach">TOP PLAYERS</span>
+                <span class="game-tag tag-highlight">Top players</span>
                 <h2 class="arena-title">Leaderboard</h2>
               </div>
               <select id="leaderboard-filter" class="lb-select" aria-label="Filter leaderboard by quiz">
-                <option value="">All Quizzes (XP)</option>
+                <option value="">All quizzes (XP)</option>
               </select>
             </div>
-            <div id="leaderboard-podium" class="lb-podium"></div>
             <div id="leaderboard-list" class="lb-list"></div>
           </div>
 
@@ -374,10 +369,10 @@
                 <span id="quizzes-count" class="meta count-label"></span>
               </div>
               <div class="card-actions-inline">
-                <button type="button" id="open-lecture-btn" class="icon-btn" aria-label="Scan lecture notes" title="Scan lecture notes">
-                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+                <button type="button" id="open-lecture-btn" class="secondary" aria-label="Scan notes">
+                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg> Scan notes
                 </button>
-                <button type="button" id="open-create-quiz-btn" class="game-btn game-btn-maroon create-quiz-cta">+ Create Quiz</button>
+                <button type="button" id="open-create-quiz-btn" class="game-btn action-primary create-quiz-cta">Create quiz</button>
               </div>
             </div>
             <div class="quiz-search-wrap">
@@ -393,8 +388,8 @@
           </div>
 
           <div class="card-surface scores-panel">
-            <div class="section-header-row" style="margin-bottom:6px;">
-              <h2 class="section-title">Recent Runs</h2>
+            <div class="space-after section-header-row">
+              <h2 class="section-title">Recent runs</h2>
             </div>
             <div id="scores-list"></div>
           </div>
@@ -410,7 +405,7 @@
               <div class="create-meta-grid">
                 <div>
                   <label class="field-label" for="quiz-title">Quiz title</label>
-                  <input id="quiz-title" placeholder="e.g. DBMS Prelim Review" maxlength="140" />
+                  <input id="quiz-title" placeholder="e.g. DBMS prelim review" maxlength="140" />
                 </div>
                 <div>
                   <label class="field-label" for="quiz-course">Subject</label>
@@ -420,7 +415,7 @@
                 </div>
               </div>
               <h3 class="builder-label">Add questions</h3>
-              <div class="method-switch" role="group" aria-label="How to add questions">
+              <div class="method-switch mode-switch" role="group" aria-label="How to add questions">
                 <button type="button" aria-controls="write-question" aria-pressed="true">
                   <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 15 12-12 5 5-12 12-6 1zM13 6l5 5"/></svg>Write
                 </button>
@@ -435,7 +430,7 @@
                 <label class="field-label" for="q-kind">Question type</label>
                 <select id="q-kind">
                   <option value="choice">Multiple choice</option>
-                  <option value="boolean">True / False</option>
+                  <option value="boolean">True or false</option>
                   <option value="identification">Identification</option>
                 </select>
                 <label class="field-label" for="q-prompt">Question</label>
@@ -463,23 +458,28 @@
               </div>
               <div id="paste-questions" class="paste-questions" hidden>
                 <label class="meta" for="paste-text">One question per line. Put the correct answer first, then any alternatives, separated by |.</label>
-                <textarea rows="4" id="paste-text" placeholder="Capital of Japan | Tokyo&#10;2 + 2 = 4 | True&#10;3 × 3 | 9 | 6 | 12"></textarea>
+                <textarea rows="4" id="paste-text" placeholder="Capital of Japan | Tokyo&#10;2 + 2 = 4 | True&#10;3 * 3 | 9 | 6 | 12"></textarea>
                 <button type="button" class="secondary" id="paste-add">Add questions</button>
               </div>
               <div id="lecture-builder" class="lecture-builder" hidden>
-                <small id="scanner-status" role="status">Camera, photo or text</small>
-                <p class="meta">Use a clear photo of printed English text. Photos stay on this device.</p>
-                <div class="lecture-actions">
-                  <button type="button" id="take-photo">
-                    <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
-                    Camera
-                  </button>
-                  <button type="button" class="secondary" id="choose-photo">
-                    <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
-                    Photo
-                  </button>
-                  <input type="file" id="lecture-camera" accept="image/*" capture="environment" hidden />
-                  <input type="file" id="lecture-photo" accept="image/*" hidden />
+                <div class="scan-heading"><h3 id="scan-step" tabindex="-1">Add source text</h3>
+                  <small id="scanner-status" role="status">Camera, photo or text</small>
+                </div>
+                <div id="scan-source">
+                  <p class="meta">Use a clear photo of printed English text. Photos stay on this device.</p>
+                  <div class="lecture-actions">
+                    <button type="button" id="take-photo">
+                      <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+                      Camera
+                    </button>
+                    <button type="button" class="secondary" id="choose-photo">
+                      <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+                      Photo
+                    </button>
+                    <input type="file" id="lecture-camera" accept="image/*" capture="environment" hidden />
+                    <input type="file" id="lecture-photo" accept="image/*" hidden />
+                    <button type="button" class="text-action" id="use-text">Paste text</button>
+                  </div>
                 </div>
                 <div id="scan-message" role="status" class="meta"></div>
                 <button type="button" class="secondary hidden" id="cancel-scan">Cancel scan</button>
@@ -495,48 +495,50 @@
                   </div>
                   <label for="scan-result" class="field-label">Selected text</label>
                   <textarea id="scan-result" rows="3" placeholder="Select words on the photo"></textarea>
-                  <div id="scan-question">
+                  <details id="scan-question">
+                    <summary>Use selection as an answer</summary>
                     <label for="scan-prompt" class="field-label">Question for this answer</label>
                     <textarea id="scan-prompt" rows="2" placeholder="What question does the selected text answer?"></textarea>
                     <button type="button" class="full-btn" id="scan-add-question">Add question to draft</button>
-                  </div>
+                  </details>
                   <div class="lecture-actions">
                     <button type="button" class="secondary" id="scan-copy">Copy text</button>
-                    <button type="button" class="secondary" id="scan-add">Add to notes</button>
+                    <button type="button" class="secondary" id="scan-add">Review text</button>
                   </div>
                 </section>
-                <div class="lecture-editor">
-                <label for="lecture-text" class="field-label">Lecture text</label>
-                <textarea id="lecture-text" rows="4" placeholder="Or paste lecture notes here"></textarea>
-                <div class="lecture-tools">
-                <details id="share-lecture">
-                  <summary>Share to Notes</summary>
-                  <p class="meta">Everyone in the block can read the text above and see your username. Your photo and quiz stay private.</p>
-                  <label class="field-label" for="note-title">Note title</label>
-                  <input id="note-title" maxlength="140" placeholder="Lecture notes" />
-                  <label class="field-label" for="note-course">Subject</label>
-                  <select id="note-course" required>
-                    <option value="">Choose a subject</option>
-                  </select>
-                  <label class="field-label" for="note-term">Term</label>
-                  <select id="note-term">
-                    <option value="">Unassigned</option><option>Prelim</option><option>Midterm</option><option>Finals</option>
-                  </select>
-                  <button type="button" id="send-lecture" class="full-btn">Share text with class</button>
-                </details>
-                <p class="meta">Check the text, then split it into sentences or use Enter. Each line becomes one question.</p>
-                <div class="lecture-actions">
-                  <button type="button" class="secondary" id="split-notes">Split sentences</button>
-                  <button type="button" id="choose-blanks">Choose blanks</button>
+                <div id="scan-editor" class="lecture-editor" hidden>
+                  <button type="button" class="text-action" id="more-source">← Add another photo</button>
+                  <label for="lecture-text" class="field-label">Lecture text</label>
+                  <textarea id="lecture-text" rows="4" placeholder="Paste or edit your notes here"></textarea>
+                  <div class="lecture-tools">
+                    <details id="share-lecture">
+                      <summary>Share to Notes</summary>
+                      <p class="meta">Everyone in the block can read the text above and see your username. Your photo and quiz stay private.</p>
+                      <label class="field-label" for="note-title">Note title</label>
+                      <input id="note-title" maxlength="140" placeholder="Lecture notes" />
+                      <label class="field-label" for="note-course">Subject</label>
+                      <select id="note-course" required>
+                        <option value="">Choose a subject</option>
+                      </select>
+                      <label class="field-label" for="note-term">Term</label>
+                      <select id="note-term">
+                        <option value="">Unassigned</option><option>Prelim</option><option>Midterm</option><option>Finals</option>
+                      </select>
+                      <button type="button" id="send-lecture" class="full-btn">Share text with class</button>
+                    </details>
+                    <p class="meta">Use one line per question. Split sentences automatically or press Enter.</p>
+                    <div class="lecture-actions">
+                      <button type="button" class="secondary" id="split-notes">Split sentences</button>
+                      <button type="button" id="choose-blanks">Choose blanks</button>
+                    </div>
+                  </div>
                 </div>
                 <div id="blank-review" class="hidden">
-                  <h3>Choose the missing words</h3>
+                  <button type="button" id="edit-source" class="text-action">← Edit text</button>
                   <p class="meta">Tap a word to change the suggested answer. Tap a highlighted word to skip that line.</p>
                   <label class="phrase-mode"><input id="phrase-mode" type="checkbox" /> Extend selection into a phrase</label>
                   <div id="blank-lines"></div>
                   <button type="button" class="full-btn" id="add-blanks"></button>
-                </div>
-                </div>
                 </div>
               </div>
             </div>
@@ -554,31 +556,34 @@
               </select>
               </div>
               <div class="create-actions-row">
-                <button type="button" id="save-quiz-btn" class="game-btn game-btn-maroon" style="margin-top:0;">Save draft</button>
+                <button type="button" id="save-quiz-btn" class="flush-top game-btn action-primary">Save draft</button>
               </div>
             </aside>
           </div>
         </section>
 
         <section id="tab-profile" class="tab-panel hidden">
-          <div class="profile-grid">
+          <div class="mode-switch" id="profile-modes" role="group" aria-label="Profile view" hidden>
+            <button aria-pressed="true" aria-controls="personal-settings" id="show-settings">Account</button>
+            <button aria-pressed="false" aria-controls="management-slot" id="show-management">Admin</button>
+          </div>
+          <div id="personal-settings" class="profile-grid">
             <div class="card-surface">
               <div class="panel-heading">
                 <h2>Account</h2>
                 <p id="greeting" class="meta"></p>
               </div>
-              <label class="field-label" for="member-name-input">Display Name</label>
+              <label class="field-label" for="member-name-input">Display name</label>
               <input id="member-name-input" placeholder="Your display name" maxlength="80" />
-              <div class="meta" style="margin:6px 0 0;">Your username always appears beside your name on leaderboards and in matches.</div>
-              <button type="button" id="save-name-btn" class="full-btn">Save Name</button>
+              <div class="meta">Your username stays visible in rankings and live battles.</div>
+              <button type="button" id="save-name-btn" class="full-btn">Save name</button>
               <button type="button" id="recover-queue" class="secondary full-btn hidden">Recover older unsynced items</button>
-              <button type="button" id="logout-btn" class="secondary full-btn">Log Out</button>
+              <button type="button" id="logout-btn" class="secondary full-btn">Log out</button>
             </div>
 
             <div class="card-surface study-snapshot">
               <div class="panel-heading">
-                <h2>My Study Snapshot</h2>
-                <p class="meta">Your personal quiz progress across all subjects.</p>
+                <h2>Study snapshot</h2>
               </div>
               <div id="profile-stats-grid" class="profile-stats-grid"></div>
             </div>
@@ -586,29 +591,29 @@
             <div class="card-surface">
               <div class="panel-heading">
                 <h2>Appearance</h2>
-                <p id="theme-status" class="meta">Switch between Light and Dark mode.</p>
+                <p id="theme-status" class="meta"></p>
               </div>
-              <button type="button" id="profile-theme-btn" class="secondary full-btn">Toggle Dark Mode</button>
+              <button type="button" id="profile-theme-btn" class="secondary full-btn">Switch to dark mode</button>
             </div>
 
             <div class="card-surface">
               <div class="panel-heading">
-                <h2>Install App</h2>
-                <p id="install-status" class="meta">Save 2Byte Block Hub to your home screen for quick offline access.</p>
+                <h2>Home screen</h2>
+                <p id="install-status" class="meta">Open 2BYTE from your home screen.</p>
               </div>
-              <button type="button" id="profile-install-btn" class="full-btn">Download / Install App</button>
+              <button type="button" id="profile-install-btn" hidden class="full-btn">Install 2BYTE</button>
             </div>
 
             <div class="card-surface">
               <div class="panel-heading">
-                <h2>Push Notifications</h2>
+                <h2>Notifications</h2>
                 <p id="push-status" class="meta"></p>
               </div>
-              <button type="button" id="enable-push-btn" class="secondary full-btn">Enable Push Alerts</button>
+              <button type="button" id="enable-push-btn" class="secondary full-btn">Enable notifications</button>
             </div>
 
-            <div id="management-slot" class="hidden"></div>
           </div>
+          <div id="management-slot" hidden></div>
         </section>
       </main>
     </div>
@@ -642,24 +647,24 @@
     <div class="quiz-picker-sheet card-surface">
       <div class="quiz-picker-sheet-head">
         <div>
-          <span class="game-tag">Step 1 of 2 · Select a quiz</span>
-          <h2 id="arena-quiz-modal-title" class="arena-title" style="margin-top:4px;">Choose a Quiz</h2>
+          <span class="game-tag">Live battle</span>
+          <h2 id="arena-quiz-modal-title" class="caption-gap arena-title">Choose a quiz</h2>
         </div>
         <button type="button" id="arena-quiz-modal-close" class="icon-btn quiz-picker-close" aria-label="Close quiz picker"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
       </div>
       <div class="quiz-picker-search-wrap">
-        <input id="arena-quiz-search" type="search" placeholder="Search quizzes or subjects..." autocomplete="off" />
+        <input id="arena-quiz-search" aria-label="Search quizzes or subjects" type="search" placeholder="Search quizzes or subjects..." autocomplete="off" />
       </div>
-      <div id="arena-quiz-chips" class="chips quiz-picker-chips" role="tablist" aria-label="Filter quizzes by subject"></div>
+      <div id="arena-quiz-chips" class="chips quiz-picker-chips" role="group" aria-label="Filter quizzes by subject"></div>
       <div id="arena-quiz-options" class="quiz-picker-options" role="listbox" aria-label="Available quizzes"></div>
     </div>
   </div>
 
-  <div id="arena-stage" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Live Quiz Arena"></div>
-  <div id="quiz-runner" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Quiz Runner"></div>
+  <div id="arena-stage" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Live battle"></div>
+  <div id="quiz-runner" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Quiz runner"></div>
 
   <dialog id="course-tools" aria-labelledby="course-tools-title">
-    <form method="dialog"><strong id="course-tools-title"></strong><button class="secondary" aria-label="Close">✕</button></form>
+    <form method="dialog"><strong id="course-tools-title"></strong><button class="secondary close-control" aria-label="Close"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></form>
     <input type="hidden" id="deck-course">
     <p id="practice-ready" class="meta"></p>
     <button id="save-decks">Save subject offline</button>
@@ -669,17 +674,21 @@
   <dialog id="note-reader" aria-labelledby="note-heading">
     <header>
       <div><span id="note-info" class="meta"></span><h2 id="note-heading"></h2></div>
-      <button class="secondary" type="button" id="note-zoom" aria-pressed="false" aria-label="Enlarge page" hidden>
-        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/><path class="zoom-plus" d="M10 7v6"/></svg>
-      </button>
-      <button class="secondary" type="button" id="note-close" autofocus aria-label="Close notes">✕</button>
+      <button class="secondary close-control" type="button" id="note-close" autofocus aria-label="Close notes"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
     </header>
+    <div id="note-controls">
+      <div id="zoom-tools" role="group" aria-label="Zoom" hidden>
+        <button type="button" id="note-zoom-out" aria-label="Zoom out"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <button type="button" id="zoom-reset" aria-label="Reset zoom" title="Reset zoom" aria-live="polite">100%</button>
+        <button type="button" id="note-zoom" aria-label="Zoom in"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+      </div>
+      <a class="link-btn" id="note-download" download>Download</a>
+    </div>
     <div id="note-content" tabindex="0"></div>
     <footer>
-      <button class="secondary" type="button" id="note-previous">← Prev</button>
+      <button class="secondary" type="button" id="note-previous">← Previous</button>
       <span id="note-position" role="status"></span>
       <button class="secondary" type="button" id="note-next">Next →</button>
-      <a class="link-btn" id="note-download" download>Download</a>
     </footer>
   </dialog>
   <script src="/static/lecture.js"></script>

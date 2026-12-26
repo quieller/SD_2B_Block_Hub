@@ -44,6 +44,9 @@ const notesReader = (() => {
   function rows(items,full=true) {
     return '<div class="note-group">'+items.map(m=>row(m,full)).join("")+'</div>';
   }
+  // The server may acknowledge a shared note before the refreshed library arrives.
+  // Keep the preview tied to the visible row for that brief interval.
+  const pendingRows = new WeakMap();
   function render() {
     const pending = outbox.notes.map(n=>({...n,course_code:n.course,pending:true}));
     const files = [...pending,...cache.modules].filter(m=>!isHiddenCourse(m.course_code));
@@ -66,6 +69,13 @@ const notesReader = (() => {
         title(a).localeCompare(title(b),undefined,{numeric:true,sensitivity:"base"}));
       return `<section class="module-group"><h3>${escapeHtml(c)}${names.get(c) ? " · "+escapeHtml(names.get(c)) : ""}</h3>${rows(group)}</section>`;
     }).join("") || '<div class="empty-state">'+(files.length?"No notes match your filters.":"No notes shared yet.")+'</div>';
+    if (pending.length) {
+      const byId = new Map(pending.map(m=>[String(m.id),m]));
+      for (const button of $("modules-list").querySelectorAll("[data-read-note]")) {
+        const note = byId.get(button.dataset.readNote);
+        if (note) pendingRows.set(button, note);
+      }
+    }
   }
 
   // Read just the document or slide paragraphs. Never insert uploaded markup into the page.
@@ -93,6 +103,19 @@ const notesReader = (() => {
   }
 
   let revision=0, resource, pdf, pdfPage=1, rendering;
+  let zoom=100;
+  function setZoom(value) {
+    const content=$("note-content");
+    const top=content.scrollTop / Math.max(1,content.scrollHeight);
+    zoom=Math.min(300,Math.max(75,value));
+    content.style.setProperty("--zoom",zoom+"%");
+    $("zoom-reset").textContent=zoom+"%";
+    $("zoom-reset").setAttribute("aria-label",zoom+"% · Reset zoom");
+    $("note-zoom-out").disabled=zoom===75;
+    $("note-zoom").disabled=zoom===300;
+    content.scrollTop=top*content.scrollHeight;
+    if (zoom<=100) content.scrollLeft=0;
+  }
   // Only remember the most recently opened note, and only for this account and revision.
   let reading=null;
   function remember() {
@@ -142,7 +165,7 @@ const notesReader = (() => {
       rendering=p.render({canvas,canvasContext:canvas.getContext("2d"),viewport});
       await rendering.promise;
       if(current!==revision) return;
-      $("note-zoom").hidden=false;
+      $("zoom-tools").hidden=false;
       content.replaceChildren(canvas);
       content.scrollTop=0;
       content.scrollLeft=0;
@@ -166,13 +189,12 @@ const notesReader = (() => {
     if (url) link.dataset.module=url;
     else delete link.dataset.module;
     showPaging();
-    $("note-zoom").hidden=true;
-    $("note-zoom").setAttribute("aria-pressed","false");
-    content.classList.remove("enlarged");
+    $("zoom-tools").hidden=true;
+    setZoom(100);
     content.textContent="Opening notes…";
     dialog.showModal();
     content.scrollTop=0;
-    if (m.pending) { content.textContent=m.text; return; }
+    if (m.pending) { $("zoom-tools").hidden=false; content.textContent=m.text; return; }
     if (!["Note","TXT","MD","CSV","JSON","JAVA","PY","JS","CSS","HTML","SQL","Image","PDF","DOCX","PPTX"].includes(format)) {
       content.textContent="Download this file to open it on your device.";
       return;
@@ -187,7 +209,7 @@ const notesReader = (() => {
         const img=new Image();
         img.alt=title(m);
         resource=URL.createObjectURL(blob);
-        img.onload=()=>{ if (current===revision) $("note-zoom").hidden=false; };
+        img.onload=()=>{ if (current===revision) $("zoom-tools").hidden=false; };
         img.onerror=()=>{ if (current===revision) content.textContent="Image unavailable. Try downloading this file."; };
         img.src=resource;
         content.replaceChildren(img);
@@ -201,6 +223,7 @@ const notesReader = (() => {
         const text=["DOCX","PPTX"].includes(format)
           ? await officeText(new Uint8Array(await response.arrayBuffer())) : await response.text();
         if (current===revision) {
+          $("zoom-tools").hidden=false;
           content.textContent=text || "This note is empty.";
           content.scrollTop=reading.scroll;
         }
@@ -222,18 +245,14 @@ const notesReader = (() => {
       const row=e.target.closest("[data-read-note]");
       if (row) {
         const id=row.dataset.readNote;
-        const pending=outbox.notes.find(n=>String(n.id)===id);
-        open(pending ? {...pending,pending:true} : cache.modules.find(m=>String(m.id)===id));
+        open(pendingRows.get(row) || cache.modules.find(m=>String(m.id)===id));
       }
       const save=e.target.closest("[data-cache-file]");
       if (save) library.toggle(save.dataset.cacheFile);
     });
-    $("note-zoom").onclick=()=>{
-      const content=$("note-content");
-      const enlarged=content.classList.toggle("enlarged");
-      $("note-zoom").setAttribute("aria-pressed",String(enlarged));
-      content.scrollLeft=0;
-    };
+    $("note-zoom").onclick=()=>setZoom(zoom+25);
+    $("note-zoom-out").onclick=()=>setZoom(zoom-25);
+    $("zoom-reset").onclick=()=>setZoom(100);
     $("note-previous").onclick=()=>displayPage(-1);
     $("note-next").onclick=()=>displayPage(1);
     const dialog=$("note-reader");

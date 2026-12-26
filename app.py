@@ -879,7 +879,7 @@ def seed_quizzes_from_files(conn):
                         continue
                     qid = f"{prefix}-{lesson_id}"
                     full_title = f"M{mod_id} · {lesson_title}" if mod_id != "" else lesson_title
-                    _upsert_quiz_questions(conn, qid, full_title, course_code, "2Byte Quiz Bank", questions, ts)
+                    _upsert_quiz_questions(conn, qid, full_title, course_code, "2BYTE quiz bank", questions, ts)
                     seeded_quiz_ids.append(qid)
             else:
                 questions = mod.get("questions") or []
@@ -887,7 +887,7 @@ def seed_quizzes_from_files(conn):
                     continue
                 qid = f"{prefix}-m{mod_id}"
                 full_title = f"M{mod_id} · {mod_title}" if mod_title else f"Module {mod_id}"
-                _upsert_quiz_questions(conn, qid, full_title, course_code, "2Byte Reviewer Bank", questions, ts)
+                _upsert_quiz_questions(conn, qid, full_title, course_code, "2BYTE reviewer bank", questions, ts)
                 seeded_quiz_ids.append(qid)
 
         conn.execute(
@@ -2800,7 +2800,7 @@ def class_notification(lesson, diff, settings):
     body = (f"{IT_SUBJECTS[code]}\n{lesson['start_time']} – {lesson['end_time']} · "
             f"{room} · {lesson['professor_name']}")
     if can_join:
-        body += "\nJoin Google Meet ↗"
+        body += "\nJoin Google Meet"
     return title, body, f"/join/{code[-4:]}" if can_join else "/"
 
 

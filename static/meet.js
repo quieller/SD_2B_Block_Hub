@@ -1,3 +1,10 @@
+// Use the same appearance as the student's main window.
+let theme;
+try { theme = localStorage.getItem("sd2b_theme"); } catch {}
+const dark = theme ? theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+document.documentElement.dataset.theme = dark ? "dark" : "light";
+document.querySelector('meta[name="theme-color"]').content = dark ? "#121314" : "#ffffff";
+
 // A notification opens this authenticated page, never a Play Store listing.
 const openMeet = document.getElementById("open-meet");
 const manual = new URL(location.href);
@@ -10,7 +17,7 @@ document.getElementById("copy-meet").onclick = async function () {
   const code = document.querySelector("code");
   try {
     await navigator.clipboard.writeText(code.textContent);
-    this.textContent = "Copied ✓";
+    this.textContent = "Copied";
   } catch {
     const range = document.createRange();
     range.selectNodeContents(code);

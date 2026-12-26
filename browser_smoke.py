@@ -9,7 +9,6 @@ from unittest.mock import patch
 from playwright.sync_api import sync_playwright
 from werkzeug.serving import make_server
 
-
 def check_offline_lecture(page, context):
     page.locator("#scanner-status", has_text="Ready offline").wait_for(state="attached", timeout=30000)
     context.set_offline(True)
@@ -30,7 +29,8 @@ def check_offline_lecture(page, context):
     }""")
     page.set_input_files("#lecture-camera", dict(name="slide.png", mimeType="image/png",
                                                 buffer=base64.b64decode(slide)))
-    page.wait_for_selector("#take-photo:enabled", timeout=35000)
+    page.wait_for_selector("#scan-selection", timeout=35000)
+    assert page.is_enabled("#take-photo") and page.is_hidden("#scan-source")
     page.click('#scan-image button[aria-label="database"]')
     assert page.input_value("#scan-result") == "database"
     page.evaluate("navigator.clipboard.writeText = async value => { window.copiedText = value; }")
@@ -40,6 +40,8 @@ def check_offline_lecture(page, context):
     page.click("#scan-none")
     page.drag_and_drop('#scan-image button[aria-label="primary"]', '#scan-image button[aria-label="key"]')
     assert page.input_value("#scan-result") == "primary key"
+    assert page.is_hidden("#scan-editor")
+    page.click("#scan-question summary")
     page.fill("#scan-prompt", "What uniquely identifies a record?")
     page.click("#scan-add-question")
     assert page.input_value("#scan-result") == ""
@@ -53,6 +55,7 @@ def check_offline_lecture(page, context):
     page.click("#split-notes")
     page.click("#choose-blanks")
     assert page.locator(".blank-line").count() == 2
+    assert page.is_hidden("#scan-editor") and page.is_hidden("#scan-source")
     assert page.locator('.blank-line [aria-pressed=true]').all_text_contents() == ["database", "primary", "key"]
     for width in [320, 390, 1280]:
         page.set_viewport_size(dict(width=width, height=840))
@@ -106,7 +109,6 @@ def check_offline_lecture(page, context):
     assert page.locator('.read-note:has-text("Database notes")').count() == 1
     page.click("#note-close")
     print("Offline lecture scan, blank selection, draft recovery and private practice passed")
-
 
 def check_planner(page, context):
     page.wait_for_function("() => !isSyncing")
@@ -165,9 +167,12 @@ def check_planner(page, context):
     page.click('[data-tab="quizzes"]:visible')
     page.click('#study-modes [data-mode="live"]')
     assert page.is_visible(".arena-hub")
+    assert page.is_visible("#arcade-hud")
     page.click('#study-modes [data-mode="rank"]')
     assert page.is_visible(".leaderboard-card")
+    assert page.is_visible("#arcade-hud")
     page.click('#study-modes [data-mode="solo"]')
+    assert page.is_visible("#arcade-hud")
     page.evaluate("openSubject('IT 2206')")
     page.click('[data-study-course="IT 2206"]')
     page.click("#save-decks")
@@ -226,17 +231,27 @@ def check_planner(page, context):
     assert page.evaluate("getSubjectCode('JAVA') === 'IT 2207' && isHiddenCourse('PE 4') && isHiddenCourse('GEM')")
     print("Inbox, global search, calendar export, offline practice and reconnect passed")
 
-
-
 def check_studio(page):
     page.wait_for_selector("#course-row button")
     assert page.locator("#course-row button").count() == 6
     assert page.evaluate('document.fonts.ready.then(()=>document.fonts.check("16px Geist"))')
     assert page.locator(".challenge button").count() == 1
     assert page.is_visible("#daily-start")
+    # The panel and its children have distinct entrances, including on repeat visits.
+    assert page.evaluate("""() => {
+        const animation = selector => getComputedStyle(document.querySelector(selector)).animationName;
+        return animation('#tab-home') === 'panelIn' && animation('.challenge') === 'enter';
+    }""")
     page.emulate_media(reduced_motion="reduce")
     page.wait_for_function("""() => matchMedia('(prefers-reduced-motion: reduce)').matches &&
-        getComputedStyle(document.querySelector('.challenge')).animationName === 'none'""")
+        ['.challenge','#tab-home','#course-row button'].every(selector =>
+            getComputedStyle(document.querySelector(selector)).animationName === 'none')""")
+    page.keyboard.press("/")
+    assert page.is_visible("#close-search")
+    page.fill("#hub-search", "IT 2207")
+    page.click("#close-search")
+    assert page.input_value("#hub-search") == "" and page.is_hidden("#hub-results")
+    assert page.is_visible(".topbar .wordmark") and page.is_hidden("#close-search")
     page.click("#daily-start")
     page.wait_for_selector("#quiz-runner .arcade-prompt")
     page.click("#cancel-quiz-btn")
@@ -257,6 +272,12 @@ def check_studio(page):
     page.click('[data-quiz-course-pill=""]')
     assert page.is_visible("#quizzes-list [data-open-quiz-course]")
     live=page.input_value("#arena-quiz-select")
+    page.click("#solo-quiz-picker-btn")
+    page.focus("#arena-quiz-search")
+    page.keyboard.press("ArrowDown")
+    assert page.evaluate("document.activeElement.matches('[role=option]')")
+    page.keyboard.press("Escape")
+    assert page.evaluate("document.activeElement.id === 'solo-quiz-picker-btn'")
     page.click("#solo-quiz-picker-btn")
     page.click('[data-picker-course="IT 2207"]')
     page.fill("#arena-quiz-search","Java")
@@ -299,7 +320,6 @@ def check_studio(page):
     page.emulate_media(reduced_motion="no-preference")
     print("Home, Practice, timetable, motion preferences, flashcards, search and desktop navigation passed")
 
-
 def check_class_alerts(page, captures=None):
     # Freeze only the app clock, not browser requests or timeouts.
     page.wait_for_selector("#pause-classes:enabled", state="attached")
@@ -329,7 +349,7 @@ def check_class_alerts(page, captures=None):
     assert "In 15 min" in page.inner_text("#class-alert")
     page.click("#close-class-alert")
     page.click("#admin-test-push-btn")
-    page.locator("#test-status",has_text="Enable Push Alerts").wait_for()
+    page.locator("#test-status",has_text="Enable notifications").wait_for()
     assert page.evaluate("cache.class_reminders.paused")
     if captures:
         page.wait_for_selector("#toast", state="hidden")
@@ -400,16 +420,21 @@ def check_class_alerts(page, captures=None):
     page.click('[data-tab="profile"]:visible')
     print("Admin pause, resume, back-to-back classes and Google Meet reminder passed")
 
-
 def check(browser, url, app):
     errors = []
-    context = browser.new_context(viewport=dict(width=390, height=844), timezone_id="America/Los_Angeles")
+    context = browser.new_context(viewport=dict(width=390, height=844), timezone_id="America/Los_Angeles", reduced_motion="no-preference")
     page = context.new_page()
     page.set_default_timeout(6500)
     page.on("pageerror", lambda e: (errors.append(e), print(e)))
     page.on("response", lambda res: errors.append((res.status, res.url)) if res.status >= 500 else None)
     page.route("https://**", lambda route: route.abort())
+    # Start outside a class reminder window. check_class_alerts sets its own PHT times.
+    page.clock.set_fixed_time("2026-12-23T01:12:00Z")
     page.goto(url)
+    assert page.is_hidden(".bottom-nav")
+    page.click('[data-auth-mode="reset"]')
+    page.click('#auth-reset-form [data-auth-mode="login"]')
+    assert page.is_visible("#auth-login-form")
     page.click("#auth-tab-register")
     for key, value in (("name", "Sample Student"), ("username", "sample"),
                        ("password", "test-password"), ("password-confirm", "test-password"),
@@ -538,8 +563,16 @@ def check(browser, url, app):
     page.click("#auth-login-btn")
     page.wait_for_selector("#admin-panel", state="attached")
     page.click('[data-tab="profile"]:visible')
+    assert page.is_hidden("#admin-panel")
+    assert page.evaluate("!!deferredInstallPrompt === !document.getElementById('profile-install-btn').hidden")
+    page.click("#show-management")
+    assert page.is_hidden("#personal-settings")
+    page.click("#show-settings")
+    assert page.is_hidden("#admin-panel") and page.is_visible("#personal-settings")
+    page.click("#show-management")
     page.wait_for_selector("#admin-members-list .admin-member-row")
     check_class_alerts(page)
+    assert page.is_visible("#personal-settings")
     for theme in ["light", "dark"]:
         if theme == "dark":
             page.click("#profile-theme-btn")
@@ -613,7 +646,6 @@ def check(browser, url, app):
     print("Admin panel, theme and logout passed")
     context.close()
 
-
 def check_readers(browser, url, app):
     """Exercise the saved PDF worker and text previews after an offline reload."""
     from zipfile import ZipFile, ZIP_DEFLATED
@@ -634,6 +666,8 @@ def check_readers(browser, url, app):
         for name, filename in fixtures:
             conn.execute("INSERT INTO modules (id,title,file_name,course_code,updated_at,term) "
                          "VALUES (?,?,?,'IT 2206','now','Midterm')",(filename,name,filename))
+    # Start outside a class reminder window. check_class_alerts sets its own PHT times.
+    page.clock.set_fixed_time("2026-12-23T01:12:00Z")
     page.goto(url)
     page.fill("#login-username", "sample")
     page.fill("#login-password", "test-password")
@@ -655,6 +689,12 @@ def check_readers(browser, url, app):
     assert page.inner_text("#note-position") == "1 / 2"
     page.click("#note-zoom")
     assert page.evaluate("document.querySelector('#note-content canvas').clientWidth > innerWidth")
+    assert page.inner_text("#zoom-reset") == "125%"
+    page.click("#note-zoom")
+    page.click("#note-zoom-out")
+    assert page.inner_text("#zoom-reset") == "125%"
+    page.click("#zoom-reset")
+    assert page.inner_text("#zoom-reset") == "100%"
     page.click("#note-next")
     page.wait_for_selector('#note-content [aria-label="Page 2"]')
     page.click("#note-close")
@@ -682,7 +722,6 @@ def check_readers(browser, url, app):
     assert not errors, errors
     context.close()
     print("Notes search and filters, subject shortcuts and offline PDF, image, Word and slide previews passed")
-
 
 if __name__ == "__main__":
     logging.getLogger("werkzeug").setLevel(logging.ERROR)

@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.title }} — Folio{% endblock %}
+{% block body_class %}page-reader{% endblock %}
+
+{% block body %}
+<div
+  class="reader-root"
+  id="readerRoot"
+  data-theme="{{ doc.theme }}"
+  data-night-invert="{{ 'true' if doc.night_invert else 'false' }}"
+  data-view-mode="{{ doc.view_mode }}"
+  data-fit-mode="{{ doc.fit_mode }}"
+>
+  <header class="reader-topbar chrome-bar" id="readerTopbar">
+    <div class="topbar-left">
+      <a href="{{ url_for('index') }}" class="chrome-icon-btn nav-home-link" id="backToShelfLink" title="Back to Shelf" aria-label="Back to Shelf">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 12H5M11 6l-6 6 6 6"></path>
+        </svg>
+        <span class="hide-sm">Shelf</span>
+      </a>
+
+      <button type="button" class="chrome-icon-btn" id="toggleLeftDrawerBtn" title="Contents &amp; Bookmarks" aria-label="Open Contents and Bookmarks" aria-expanded="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="1.5"></rect>
+          <path d="M9 4v16"></path>
+        </svg>
+      </button>
+
+      <div class="reader-doc-meta">
+        <span class="reader-doc-title" title="{{ doc.title }}">{{ doc.title }}</span>
+        <span class="reader-doc-type hide-md">{{ 'Book' if doc.category == 'book' else 'Module' }}</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="toolbar-cluster hide-sm" role="group" aria-label="Zoom">
+        <button type="button" class="chrome-icon-btn compact" id="zoomOutBtn" title="Zoom out" aria-label="Zoom out">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 12h14"></path></svg>
+        </button>
+        <button type="button" class="zoom-readout tabular" id="zoomResetBtn" title="Reset fit / zoom">100%</button>
+        <button type="button" class="chrome-icon-btn compact" id="zoomInBtn" title="Zoom in" aria-label="Zoom in">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        </button>
+      </div>
+
+      <span class="toolbar-divider hide-sm" aria-hidden="true"></span>
+
+      <button type="button" class="chrome-icon-btn" id="toggleFitBtn" title="Toggle reading column / fit width" aria-label="Toggle fit mode">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7v10M20 7v10M8 12h8M8 12l2.5-2.5M8 12l2.5 2.5M16 12l-2.5-2.5M16 12l-2.5 2.5"></path>
+        </svg>
+      </button>
+
+      <button type="button" class="chrome-icon-btn" id="toggleViewModeBtn" title="Switch Continuous / Single Page" aria-label="Toggle continuous or single page mode">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" id="viewModeIcon">
+          <rect x="6" y="3" width="12" height="8" rx="1"></rect>
+          <rect x="6" y="13" width="12" height="8" rx="1"></rect>
+        </svg>
+      </button>
+
+      <button type="button" class="chrome-icon-btn" id="toggleSearchBtn" title="Search in document (Ctrl+F or /)" aria-label="Search in document">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
+      </button>
+
+      <span class="toolbar-divider hide-xs" aria-hidden="true"></span>
+
+      <div class="theme-swatches" role="group" aria-label="Reader theme">
+        <button type="button" class="theme-swatch swatch-paper" data-set-theme="paper" title="Paper theme" aria-label="Paper theme"></button>
+        <button type="button" class="theme-swatch swatch-white" data-set-theme="white" title="White theme" aria-label="White theme"></button>
+        <button type="button" class="theme-swatch swatch-night" data-set-theme="night" title="Night theme" aria-label="Night theme"></button>
+        <button type="button" class="chrome-icon-btn compact invert-toggle" id="toggleInvertBtn" title="Invert PDF pages for night reading" aria-label="Invert PDF pages">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="8"></circle>
+            <path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path>
+          </svg>
+        </button>
+      </div>
+
+      <button type="button" class="chrome-icon-btn" id="toggleSwitcherBtn" title="Quick Switcher" aria-label="Open Quick Switcher" aria-expanded="false">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19V5a1 1 0 0 1 1-1h3v16H5a1 1 0 0 1-1-1z"></path>
+          <path d="M10 19V5h4v14h-4z"></path>
+          <path d="M16 19V6.5l3.5-1 .5 13-4 .5z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <button type="button" class="bookmark-ribbon" id="bookmarkRibbonBtn" title="Bookmark page (b)" aria-label="Toggle bookmark on current page" aria-pressed="false">
+    <svg width="16" height="24" viewBox="0 0 16 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 1.5h12v20.5l-6-4.5-6 4.5V1.5z" class="ribbon-shape"></path>
+    </svg>
+  </button>
+
+  <div class="bookmark-popover" id="bookmarkPopover" hidden>
+    <label for="bookmarkNoteInput" class="sr-only">Bookmark note</label>
+    <input type="text" id="bookmarkNoteInput" class="bookmark-note-input" placeholder="Optional one-line note…" maxlength="240" autocomplete="off">
+    <div class="bookmark-popover-actions">
+      <button type="button" class="btn-text-xs" id="removeBookmarkPopoverBtn">Remove</button>
+      <button type="button" class="btn-accent-xs" id="saveBookmarkNoteBtn">Save</button>
+    </div>
+  </div>
+
+  <div class="find-bar" id="findBar" hidden role="search" aria-label="Search in document">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="M20 20l-3.5-3.5"></path>
+    </svg>
+    <input type="search" id="findInput" class="find-input" placeholder="Find in document…" autocomplete="off">
+    <span class="find-count tabular" id="findCount"></span>
+    <button type="button" class="chrome-icon-btn compact" id="findPrevBtn" title="Previous match (Shift+Enter)" aria-label="Previous match">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"></path></svg>
+    </button>
+    <button type="button" class="chrome-icon-btn compact" id="findNextBtn" title="Next match (Enter)" aria-label="Next match">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+    </button>
+    <button type="button" class="chrome-icon-btn compact" id="findCloseBtn" title="Close search (Esc)" aria-label="Close search">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+    </button>
+  </div>
+
+  <main class="reader-scroller" id="readerScroller" tabindex="0">
+    <div class="reader-loading" id="readerLoading">
+      <span>Opening document…</span>
+    </div>
+    <div class="reader-error" id="readerError" hidden></div>
+    <div class="pages-stage" id="pagesStage"></div>
+  </main>
+
+  <footer class="reader-bottombar chrome-bar" id="readerBottombar">
+    <div class="bottombar-inner">
+      <div class="page-nav-group">
+        <button type="button" class="chrome-icon-btn compact" id="prevPageBtn" title="Previous page" aria-label="Previous page">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>
+        </button>
+        <label class="page-jump-wrap">
+          <span class="sr-only">Current page</span>
+          <input type="text" inputmode="numeric" id="pageJumpInput" class="page-jump-input tabular" value="{{ doc.current_page }}" aria-label="Page number">
+        </label>
+        <span class="page-total tabular" id="pageTotalLabel">/ {{ doc.page_count or '—' }}</span>
+        <button type="button" class="chrome-icon-btn compact" id="nextPageBtn" title="Next page" aria-label="Next page">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg>
+        </button>
+      </div>
+
+      <span class="reader-status-msg" id="readerStatusMsg" aria-live="polite"></span>
+
+      <span class="reader-percent tabular" id="readerPercent">{{ doc.progress_pct|round(0)|int }}%</span>
+    </div>
+    <div class="reader-progress-edge">
+      <div class="reader-progress-fill" id="readerProgressFill" style="width: {{ doc.progress_pct }}%"></div>
+    </div>
+  </footer>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+
+  <aside class="side-drawer drawer-left" id="leftDrawer" aria-label="Document navigation" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-tabs" role="tablist">
+        <button type="button" role="tab" class="drawer-tab is-active" data-drawer-tab="contents" aria-selected="true">Contents</button>
+        <button type="button" role="tab" class="drawer-tab" data-drawer-tab="bookmarks" aria-selected="false">Bookmarks</button>
+        <button type="button" role="tab" class="drawer-tab" data-drawer-tab="thumbnails" aria-selected="false">Pages</button>
+      </div>
+      <button type="button" class="chrome-icon-btn compact" data-close-drawer aria-label="Close drawer">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="drawer-pane" id="paneContents">
+        <p class="drawer-empty" id="outlineEmpty">No table of contents embedded in this PDF.</p>
+        <ul class="outline-list" id="outlineList"></ul>
+      </div>
+
+      <div class="drawer-pane" id="paneBookmarks" hidden>
+        <button type="button" class="drawer-action-btn" id="drawerAddBookmarkBtn">
+          <svg width="13" height="13" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2 1.5h12v16.5l-6-4-6 4V1.5z"></path></svg>
+          <span id="drawerAddBookmarkLabel">Bookmark current page</span>
+        </button>
+        <p class="drawer-empty" id="bookmarksEmpty">No bookmarks yet.</p>
+        <ul class="bookmarks-list" id="bookmarksList"></ul>
+      </div>
+
+      <div class="drawer-pane" id="paneThumbnails" hidden>
+        <div class="thumbs-list" id="thumbsList"></div>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="side-drawer drawer-right" id="switcherDrawer" aria-label="Switch PDF" aria-hidden="true">
+    <div class="drawer-header">
+      <span class="drawer-title">On your shelf</span>
+      <button type="button" class="chrome-icon-btn compact" data-close-drawer aria-label="Close switcher">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      {% if other_docs %}
+      <ul class="switcher-list" id="switcherList">
+        {% for item in other_docs %}
+        <li>
+          <a href="{{ url_for('reader', doc_id=item.id) }}" class="switcher-item" data-switch-link>
+            <div class="switcher-thumb-slot">
+              {% if item.thumbnail_url %}
+              <img src="{{ item.thumbnail_url }}" alt="" class="switcher-thumb">
+              {% else %}
+              <div class="cover-fallback switcher-thumb"><span>PDF</span></div>
+              {% endif %}
+            </div>
+            <div class="switcher-meta">
+              <div class="switcher-title">{{ item.title }}</div>
+              <div class="switcher-sub">
+                <span>{{ 'Book' if item.category == 'book' else 'Module' }}</span>
+                <span class="dot-sep" aria-hidden="true">·</span>
+                <span class="tabular">
+                  {% if item.page_count %}
+                    p. {{ item.current_page }} / {{ item.page_count }}
+                  {% else %}
+                    p. {{ item.current_page }}
+                  {% endif %}
+                </span>
+              </div>
+              <div class="progress-track thin">
+                <div class="progress-fill" style="width: {{ item.progress_pct }}%"></div>
+              </div>
+            </div>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="drawer-empty">No other PDFs on your shelf yet.</p>
+      {% endif %}
+    </div>
+  </aside>
+</div>
+
+<script id="initialReaderData" type="application/json">
+{{ {"doc": doc, "bookmarks": bookmarks} | tojson }}
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reader.js') }}"></script>
+{% endblock %}

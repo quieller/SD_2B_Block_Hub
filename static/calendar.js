@@ -87,9 +87,9 @@ const agenda = (() => {
       const label=shortDate(day)+", "+tasks.length+(tasks.length===1?" open deadline":" open deadlines");
       parts.push('<button type="button" data-day="'+day+'" aria-label="'+label+'" aria-pressed="'+
         (day===cursor)+'"'+(day===today?' aria-current="date"':'')+'>'+n+
-        '<span aria-hidden="true">'+(tasks.length?'<em>◆</em>':'')+'</span></button>');
+        '<span aria-hidden="true">'+(tasks.length?'<em class="deadline-marker" aria-hidden="true"></em>':'')+'</span></button>');
     }
-    grid.innerHTML=parts.join("")+'<small><em>◆</em> Open deadline &nbsp; · &nbsp; Philippine time</small>';
+    grid.innerHTML=parts.join("")+'<small><em class="deadline-marker" aria-hidden="true"></em> Open deadline &nbsp; · &nbsp; Philippine time</small>';
   }
   function nextMonth(day,n) {
     const stamp = new Date(day*campus.DAY);
@@ -164,7 +164,7 @@ const agenda = (() => {
     const stamp=d=>d.toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";
     const text=v=>String(v).replace(/\\/g,"\\\\").replace(/[\r\n]+/g,"\\n").replace(/[,;]/g,"\\$&");
     const events=eventIndex();
-    const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//2Byte//Block Hub//EN"];
+    const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//2BYTE//SD - 2B//EN"];
     for (const day of week()) {
       for (const r of events(day)) {
         if (completedTaskIds.has(r.task.external_id)) continue;

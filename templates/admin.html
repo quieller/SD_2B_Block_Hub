@@ -41,41 +41,41 @@
     </section>
 
     <div class="admin-section">
-      <h3 class="admin-section-title">Import Quizzes (JSON)</h3>
+      <h3 class="admin-section-title">Import quizzes (JSON)</h3>
       <div id="admin-json-dropzone" class="json-dropzone" role="button" tabindex="0" aria-label="Drop JSON file to import quizzes">
         <div class="json-dropzone-text">
           <strong>Drop a quiz .json file here</strong>
-          <span class="meta" style="margin:2px 0 0;">or click to browse · supports single quiz, array, or seed format</span>
+          <span class="caption-gap meta">or click to browse · supports single quiz, array, or seed format</span>
         </div>
         <input id="admin-json-file" type="file" accept=".json,application/json" class="hidden" />
       </div>
     </div>
 
     <div class="admin-section">
-      <h3 class="admin-section-title">Send Message</h3>
+      <h3 class="admin-section-title">Send message</h3>
       <form id="admin-message-form" class="admin-msg-form">
-        <label class="field-label" for="admin-msg-target" style="margin-top:0;">Recipient</label>
+        <label class="flush-top field-label" for="admin-msg-target">Recipient</label>
         <select id="admin-msg-target">
-          <option value="">All Members (Broadcast)</option>
+          <option value="">All members (broadcast)</option>
         </select>
         <label class="field-label" for="admin-msg-title">Title</label>
-        <input id="admin-msg-title" type="text" placeholder="e.g., Reminder from Admin" maxlength="120" />
+        <input id="admin-msg-title" type="text" placeholder="e.g., Reminder from an admin" maxlength="120" />
         <label class="field-label" for="admin-msg-body">Message</label>
         <textarea id="admin-msg-body" rows="3" placeholder="Type your message to members..." maxlength="1000" required></textarea>
-        <button type="submit" id="admin-send-msg-btn" class="full-btn">Send Message</button>
+        <button type="submit" id="admin-send-msg-btn" class="full-btn">Send message</button>
       </form>
     </div>
 
     <div class="admin-section">
-      <div class="section-header-row" style="margin-bottom:8px;">
-        <h3 class="admin-section-title" style="margin:0;">Members</h3>
+      <div class="space-after section-header-row">
+        <h3 class="no-margin admin-section-title">Members</h3>
         <span id="admin-members-count" class="meta count-label"></span>
       </div>
       <div id="admin-members-list" class="admin-members-list"></div>
     </div>
 
     <div class="admin-section">
-      <h3 class="admin-section-title">Sent Messages</h3>
+      <h3 class="admin-section-title">Sent messages</h3>
       <div id="admin-sent-messages" class="admin-sent-messages"></div>
     </div>
   </div>

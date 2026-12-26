@@ -28,7 +28,7 @@ const studio = (() => {
     const seeds=pool.filter(q=>q.source==="bot");
     const options=(seeds.length?seeds:pool).slice().sort((a,b)=>a.id.localeCompare(b.id));
     daily=options.length ? options[featuredDay%options.length] : null;
-    $("daily-code").textContent=daily?getSubjectCode(daily.course_code)+" · "+(parseQuizModule(daily.title).modLabel||"Solo quiz"):"SD-2B · Practice";
+    $("daily-code").textContent=daily?getSubjectCode(daily.course_code)+" · "+(parseQuizModule(daily.title).modLabel||"Solo quiz"):"SD - 2B · Practice";
     $("daily-title").textContent=daily ? uiText(parseQuizModule(daily.title).shortTitle) : "";
     const count=daily?.questions.length;
     $("daily-details").textContent=daily?

@@ -36,7 +36,7 @@ function renderAdminUI() {
     const messages = (adminStats && adminStats.messages) || [];
 
     const items = [
-      ["Online Now", counts.online ?? 0],
+      ["Online now", counts.online ?? 0],
       ["Accounts", users.length || counts.members || 0],
       ["Updates", counts.tasks ?? "—"],
       ["Quizzes", counts.quizzes ?? "—"],
@@ -51,7 +51,7 @@ function renderAdminUI() {
     if (targetSelect) {
       const prev = targetSelect.value;
       targetSelect.innerHTML =
-        `<option value="">All Members (Broadcast)</option>` +
+        `<option value="">All members (broadcast)</option>` +
         users
           .map(
             (u) =>
@@ -86,7 +86,7 @@ function renderAdminUI() {
 
     if (membersList) {
       if (!totalCount) {
-        membersList.innerHTML = `<div class="meta" style="margin:0;">No members yet.</div>`;
+        membersList.innerHTML = `<div class="no-margin meta">No members yet.</div>`;
       } else {
         const usersHtml = users
           .map((u) => {
@@ -105,11 +105,11 @@ function renderAdminUI() {
                       : `<span class="pill pill-task">Offline</span>`
                   }
                 </div>
-                <div class="meta" style="margin:2px 0 0;">@${escapeHtml(u.username)}${isOnline && u.activity ? ` · <strong>${escapeHtml(u.activity)}</strong>` : ""}${!isOnline && joined ? ` · Joined ${escapeHtml(joined)}` : ""}${banned && u.ban_reason ? ` · ${escapeHtml(u.ban_reason)}` : ""}</div>
+                <div class="caption-gap meta">@${escapeHtml(u.username)}${isOnline && u.activity ? ` · <strong>${escapeHtml(u.activity)}</strong>` : ""}${!isOnline && joined ? ` · Joined ${escapeHtml(joined)}` : ""}${banned && u.ban_reason ? ` · ${escapeHtml(u.ban_reason)}` : ""}</div>
               </div>
               <div class="admin-member-actions">
                 <button type="button" class="secondary admin-mini-btn" data-user-action="msg" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Message</button>
-                ${u.role === "student" ? `<button type="button" class="secondary admin-mini-btn" data-user-action="reset" data-user-id="${escapeHtml(u.id)}" data-user-name="@${escapeHtml(u.username)}">Reset Password</button>` : ""}
+                ${u.role === "student" ? `<button type="button" class="secondary admin-mini-btn" data-user-action="reset" data-user-id="${escapeHtml(u.id)}" data-user-name="@${escapeHtml(u.username)}">Reset password</button>` : ""}
                 <button type="button" class="secondary admin-mini-btn" data-user-action="kick" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Kick</button>
                 ${
                   banned
@@ -128,7 +128,7 @@ function renderAdminUI() {
                   <strong>${escapeHtml(m.display_name)}</strong>
                   <span class="pill pill-task">Guest</span>
                 </div>
-                <div class="meta" style="margin:2px 0 0;">Legacy name entry</div>
+                <div class="caption-gap meta">Legacy name entry</div>
               </div>
             </div>`
           )
@@ -139,7 +139,7 @@ function renderAdminUI() {
 
     if (sentList) {
       if (!messages.length) {
-        sentList.innerHTML = `<div class="meta" style="margin:0;">Send a message above to start your history of class and private updates.</div>`;
+        sentList.innerHTML = `<div class="no-margin meta">Send a message above to start your history of class and private updates.</div>`;
       } else {
         const userMap = new Map(users.map((u) => [u.id, u]));
         sentList.innerHTML = messages
@@ -157,8 +157,8 @@ function renderAdminUI() {
                   <strong>${escapeHtml(m.title)}</strong>
                   <span class="pill ${m.target_user_id ? "pill-task" : "pill-ann"}">${escapeHtml(targetLabel)}</span>
                 </div>
-                <div class="meta" style="margin:3px 0 0;">${escapeHtml(m.body)}</div>
-                ${when ? `<div class="meta" style="margin:2px 0 0;font-size:11px;">${escapeHtml(when)}</div>` : ""}
+                <div class="caption-gap meta">${escapeHtml(m.body)}</div>
+                ${when ? `<div class="time-caption meta">${escapeHtml(when)}</div>` : ""}
               </div>
               <button type="button" class="admin-delete-btn admin-mini-btn" data-delete-msg-id="${escapeHtml(m.id)}">Delete</button>
             </div>`;
@@ -177,7 +177,7 @@ async function handleAdminSendMessage(event) {
   const bodyEl = document.getElementById("admin-msg-body");
   const btn = document.getElementById("admin-send-msg-btn");
   const target_user_id = (targetEl.value || "").trim();
-  const title = (titleEl.value || "").trim() || "Message from Admin";
+  const title = (titleEl.value || "").trim() || "Message from an admin";
   const body = (bodyEl.value || "").trim();
   if (!body) {
     toast("Type a message first.", true);
@@ -216,7 +216,7 @@ async function handleAdminSendMessage(event) {
     toast("Unable to reach server.", true);
   } finally {
     btn.disabled = false;
-    btn.textContent = "Send Message";
+    btn.textContent = "Send message";
   }
 }
 
@@ -270,7 +270,7 @@ function bindReminderTest() {
         const reg = await navigator.serviceWorker?.getRegistration();
         const sub = await reg?.pushManager?.getSubscription();
         if (!sub || window.Notification?.permission !== "granted") {
-          status.textContent = "Select Enable Push Alerts in Profile on this device first.";
+          status.textContent = "Open Profile and select Enable notifications first.";
           return;
         }
         delete dataTarget.target_user_id;

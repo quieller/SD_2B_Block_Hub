@@ -146,7 +146,7 @@ function classCard(lesson, now, alert = false) {
     const href = android
       ? "intent://" + url.slice(8) + "#Intent;scheme=https;package=com.google.android.apps.tachyon;S.browser_fallback_url=" + encodeURIComponent(location.origin + "/join/" + subject.slice(-4) + "?android=1#manual") + ";end"
       : url;
-    return `<a class="lesson" href="${escapeHtml(href)}" target="${android?"_self":"_blank"}" rel="noopener noreferrer">${content}<span class="meet-link">Join Google Meet ↗</span></a>`;
+    return `<a class="lesson" href="${escapeHtml(href)}" target="${android?"_self":"_blank"}" rel="noopener noreferrer">${content}<span class="meet-link">Join Google Meet <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></span></a>`;
   }
   return `<button type="button" class="lesson" data-open-subject="${escapeHtml(subject)}">${content}${online && (alert || live) ? '<span class="meet-link">No Meet link yet · View subject →</span>' : ""}</button>`;
 }
@@ -256,6 +256,15 @@ function moduleLink(url) {
   return escapeHtml(url);
 }
 let isAdmin = false;
+function showProfileView(admin) {
+  const manage = admin && isAdmin;
+  document.getElementById("profile-modes").hidden = !isAdmin;
+  document.getElementById("personal-settings").hidden = manage;
+  document.getElementById("management-slot").hidden = !manage;
+  document.getElementById("show-settings").setAttribute("aria-pressed", String(!manage));
+  document.getElementById("show-management").setAttribute("aria-pressed", String(manage));
+}
+
 async function loadManagement() {
   const slot = document.getElementById("management-slot");
   const panel = await fetch("/api/admin/panel");
@@ -271,7 +280,7 @@ async function loadManagement() {
   if (!navigator.onLine || getCachedUser()?.id !== ownerId) return;
   isAdmin = true;
   slot.innerHTML = html;
-  slot.classList.remove("hidden");
+  showProfileView(false);
   bindManagement();
   await fetchAdminStats();
   renderAll();
@@ -284,7 +293,7 @@ function clearManagement() {
   onlineUsers = [];
   const slot = document.getElementById("management-slot");
   slot.replaceChildren();
-  slot.classList.add("hidden");
+  showProfileView(false);
   renderOnlineNow();
 }
 let adminStats = null;
@@ -493,12 +502,9 @@ function saveLocal() {
 }
 
 function setSyncingUI(active) {
-  ["sync-btn", "header-sync-btn"].forEach((id) => {
-    const btn = document.getElementById(id);
-    if (!btn) return;
-    btn.classList.toggle("is-syncing", active);
-    btn.disabled = active;
-  });
+  const btn = document.getElementById("header-sync-btn");
+  btn.classList.toggle("is-syncing", active);
+  btn.disabled = active;
 }
 
 function updateStatus() {
@@ -574,14 +580,14 @@ function renderProfileStats() {
     const pct = Math.round((val.score / val.total) * 100);
     if (pct > bestPct) {
       bestPct = pct;
-      strongest = `${code} (${pct}%)`;
+      strongest = `${quizCourseLabel(code)} (${pct}%)`;
     }
   }
   const { streak } = computeDailyStreak((cache.attempts || []).filter(a => a.user_id === ownerId));
 
   grid.innerHTML = [
-    ["Quizzes Done", completed],
-    ["Avg Score", `${avgPct}%`],
+    ["Quizzes done", completed],
+    ["Average score", `${avgPct}%`],
     ["Strongest", strongest],
     ["Streak", `${streak}d`],
   ]
@@ -1009,8 +1015,8 @@ function renderSubjects() {
                 <span class="subject-code">${escapeHtml(s.code)}</span>
                 <span class="subject-arrow" aria-hidden="true">→</span>
               </div>
-              <div class="subject-name">${escapeHtml(s.name || "Class Subject")}</div>
-              ${s.professor ? `<div class="meta" style="margin:0 0 10px;">${escapeHtml(s.professor)}</div>` : ""}
+              <div class="subject-name">${escapeHtml(s.name || "Subject")}</div>
+              ${s.professor ? `<div class="space-after meta">${escapeHtml(s.professor)}</div>` : ""}
               <div class="subject-stats">
                 <span class="pill pill-task">${taskCount} Task${taskCount === 1 ? "" : "s"}</span>
                 <span class="pill pill-task">${annCount} Ann</span>
@@ -1046,14 +1052,14 @@ function renderSubjects() {
     ? `<div class="grid-quizzes">${subj.quizzes
         .map((q, idx) => {
           const count = (q.questions || []).length;
-          const author = q.source === "bot" ? "2Byte Quiz Bank" : q.created_by || "Classmate";
+          const author = q.source === "bot" ? "2BYTE quiz bank" : q.created_by || "Classmate";
           return `<article class="card card-animate" style="--i:${idx}">
             <div class="card-top">
               <span class="pill ${q.source === "bot" ? "pill-ann" : "pill-task"}">${copyHtml(author)}</span>
               <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
             </div>
             <h3>${copyHtml(q.title)}</h3>
-            <button type="button" class="start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}">Start Quiz</button>
+            <button type="button" class="start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}">Start quiz</button>
           </article>`;
         })
         .join("")}</div>`
@@ -1067,7 +1073,7 @@ function renderSubjects() {
     <div class="subject-hero card-surface">
       <button type="button" id="back-to-subjects-btn" class="secondary back-btn">← ${subjectOrigin?.tab && subjectOrigin.tab!=="subjects" ? TAB_TITLES[subjectOrigin.tab] : "All subjects"}</button>
       <h2 class="subject-hero-title">${escapeHtml(subj.code)}${subj.name ? ` — ${escapeHtml(subj.name)}` : ""}</h2>
-      <div class="meta" style="margin:0;">${escapeHtml(
+      <div class="no-margin meta">${escapeHtml(
         [subj.professor, `${subj.tasks.length} update${subj.tasks.length===1?"":"s"}`,
          `${subj.quizzes.length} quiz${subj.quizzes.length===1?"":"zes"}`,
          `${subj.modules.length} note${subj.modules.length===1?"":"s"}`]
@@ -1075,7 +1081,7 @@ function renderSubjects() {
           .join(" · ")
       )}</div>
       ${planner.subject(subj)}
-      <div class="chips" style="margin-top:12px;">
+      <div class="space-before chips">
         <button type="button" class="chip ${subjectSubTab === "all" ? "active" : ""}" data-subj-tab="all">All</button>
         <button type="button" class="chip ${subjectSubTab === "updates" ? "active" : ""}" data-subj-tab="updates">Updates (${subj.tasks.length})</button>
         <button type="button" class="chip ${subjectSubTab === "quizzes" ? "active" : ""}" data-subj-tab="quizzes">Quizzes (${subj.quizzes.length})</button>
@@ -1216,32 +1222,32 @@ function renderFlashcard() {
   runner.innerHTML = `<div class="card-surface runner-card arcade-runner flashcard-runner">
     <div class="card-top">
       <div class="card-actions-inline">
-        <span class="game-tag">FLASHCARD ${index + 1}/${total}</span>
+        <span class="game-tag">Flashcard ${index + 1}/${total}</span>
       </div>
       <div class="card-actions-inline">
         <button type="button" id="fc-shuffle-btn" class="secondary">Shuffle</button>
         <button type="button" id="fc-close-btn" class="secondary">Exit</button>
       </div>
     </div>
-    <div class="meta" style="margin-bottom:10px;">${copyHtml(title)} · Tap card to flip</div>
+    <div class="space-after meta">${copyHtml(title)} · Tap card to flip</div>
     <div class="flashcard-stage ${flipped ? "is-flipped" : ""}" id="fc-flip-area" role="button" tabindex="0" aria-label="Flip flashcard" aria-pressed="${flipped}">
       <div class="flashcard-inner">
         <div class="flashcard-face flashcard-front" aria-hidden="${flipped}">
-          <span class="game-tag game-tag-peach">QUESTION</span>
+          <span class="game-tag tag-highlight">Question</span>
           <div class="flashcard-text">${copyHtml(card.prompt)}</div>
-          <span class="meta">Tap to reveal answer</span>
+          <span class="meta">Tap to reveal the answer</span>
         </div>
         <div class="flashcard-face flashcard-back" aria-hidden="${!flipped}">
-          <span class="game-tag">ANSWER</span>
+          <span class="game-tag">Answer</span>
           <div class="flashcard-answer">${copyHtml(correctText || "—")}</div>
-          ${card.explanation ? `<div class="exp-box" style="margin-top:10px;">${copyHtml(card.explanation)}</div>` : ""}
-          <span class="meta" style="margin-top:8px;">Tap to flip back</span>
+          ${card.explanation ? `<div class="space-before exp-box">${copyHtml(card.explanation)}</div>` : ""}
+          <span class="space-before meta">Tap to flip back</span>
         </div>
       </div>
     </div>
     <div class="flashcard-controls">
       <button type="button" id="fc-prev-btn" class="secondary" ${index <= 0 ? "disabled" : ""}>← Prev</button>
-      <button type="button" id="fc-toggle-btn" class="game-btn game-btn-maroon">${flipped ? "Show Question" : "Flip Card"}</button>
+      <button type="button" id="fc-toggle-btn" class="game-btn action-primary">${flipped ? "Show question" : "Flip card"}</button>
       <button type="button" id="fc-next-btn" class="secondary" ${index + 1 >= total ? "disabled" : ""}>Next →</button>
     </div>
   </div>`;
@@ -1249,9 +1255,9 @@ function renderFlashcard() {
 
 function renderQuizStageCard(q, idx, showCourse = true) {
   const count = (q.questions || []).length;
-  const author = q.source === "bot" ? "2Byte Quiz Bank" : q.created_by || "Classmate";
+  const author = q.source === "bot" ? "2BYTE quiz bank" : q.created_by || "Classmate";
   const myBest = planner.best(q.id);
-  const badgeBest = myBest >= 0 ? `<span class="best-pill">BEST ${myBest}/${count}</span>` : "";
+  const badgeBest = myBest >= 0 ? `<span class="best-pill">Best ${myBest}/${count}</span>` : "";
   const { shortTitle } = parseQuizModule(q.title);
   return `<article class="card card-animate stage-card" style="--i:${idx}">
     <div class="card-top">
@@ -1264,11 +1270,11 @@ function renderQuizStageCard(q, idx, showCourse = true) {
       </div>
     </div>
     <h3>${copyHtml(showCourse ? q.title : shortTitle)}</h3>
-    ${showCourse ? `<div class="meta">${escapeHtml(q.course_code || "SD-2B")}</div>` : ""}
+    ${showCourse ? `<div class="meta">${escapeHtml(q.course_code || "SD - 2B")}</div>` : ""}
     <div class="stage-actions">
-      <button type="button" class="game-btn game-btn-maroon start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l12-8Z"/></svg> ${navigator.onLine?"Play Solo":planner.hasDeck(q.id)?"Practice offline":"Online only"}</button>
-      <button type="button" class="game-btn game-btn-mint host-stage-btn" data-host-quiz-id="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12h.01M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg> Host Now</button>
-      <button type="button" class="secondary flashcard-open-btn" data-flashcards-id="${escapeHtml(q.id)}" title="Quick-flip Flashcard Mode">Cards</button>
+      <button type="button" class="game-btn action-primary start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l12-8Z"/></svg> ${navigator.onLine?"Play solo":planner.hasDeck(q.id)?"Practice offline":"Online only"}</button>
+      <button type="button" class="game-btn action-host host-stage-btn" data-host-quiz-id="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12h.01M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg> Host now</button>
+      <button type="button" class="secondary flashcard-open-btn" data-flashcards-id="${escapeHtml(q.id)}" title="Review flashcards">Cards</button>
     </div>
   </article>`;
 }
@@ -1287,6 +1293,11 @@ function getAvailableQuizzes() {
 function getQuizFolderCode(raw) {
   const code = getSubjectCode(raw);
   return code === "General" ? "SD-2B" : code;
+}
+
+// Keep folder IDs unchanged in storage, filters and admin requests.
+function quizCourseLabel(code) {
+  return code === "SD-2B" ? "SD - 2B" : code;
 }
 
 let pickerMode="arena";
@@ -1317,7 +1328,7 @@ function updateArenaQuizPickerTrigger(mode="arena",quizzes=getAvailableQuizzes()
   const qCount = (selected.questions || []).length;
   const parsed = parseQuizModule(selected.title);
   if (badgeEl) {
-    badgeEl.textContent = course;
+    badgeEl.textContent = quizCourseLabel(course);
     badgeEl.classList.remove("hidden");
   }
   titleEl.textContent = uiText(parsed.shortTitle || selected.title);
@@ -1340,9 +1351,9 @@ function renderArenaQuizPickerModal() {
 
   chipsEl.innerHTML = [`ALL`, ...courses]
     .map((c) => {
-      const label = c === "ALL" ? "All" : c;
+      const label = c === "ALL" ? "All" : quizCourseLabel(c);
       const active = arenaPickerCourse === c;
-      return `<button type="button" class="chip ${active ? "active" : ""}" data-picker-course="${escapeHtml(c)}">${escapeHtml(label)}</button>`;
+      return `<button type="button" class="chip ${active ? "active" : ""}" aria-pressed="${active}" data-picker-course="${escapeHtml(c)}">${escapeHtml(label)}</button>`;
     })
     .join("");
 
@@ -1355,7 +1366,7 @@ function renderArenaQuizPickerModal() {
   });
 
   if (!filtered.length) {
-    optionsEl.innerHTML = `<div class="empty-state" style="margin:6px 0;">No matching quizzes found.</div>`;
+    optionsEl.innerHTML = `<div class="compact-gap empty-state">No matching quizzes found.</div>`;
     return;
   }
 
@@ -1369,7 +1380,7 @@ function renderArenaQuizPickerModal() {
       return `<button type="button" class="quiz-picker-option ${isSelected ? "selected" : ""}" role="option" aria-selected="${isSelected}" data-select-arena-quiz="${escapeHtml(q.id)}">
         <div class="quiz-picker-opt-body">
           <div class="quiz-picker-opt-top">
-            <span class="pill pill-ann">${escapeHtml(course)}</span>
+            <span class="pill pill-ann">${escapeHtml(quizCourseLabel(course))}</span>
             <span class="meta count-label">${escapeHtml(subParts)}</span>
           </div>
           <div class="quiz-picker-opt-title">${copyHtml(parsed.shortTitle || q.title)}</div>
@@ -1383,7 +1394,7 @@ function renderArenaQuizPickerModal() {
 function openArenaQuizPicker(mode="arena") {
   pickerMode=mode;
   arenaPickerCourse="ALL";
-  document.querySelector("#arena-quiz-modal .game-tag").textContent=mode==="solo"?"Solo practice":"Step 1 of 2 · Select a quiz";
+  document.querySelector("#arena-quiz-modal .game-tag").textContent=mode==="solo"?"Solo practice":"Live battle";
   const modal = document.getElementById("arena-quiz-modal");
   const triggerBtn = document.getElementById(pickerMode+"-quiz-picker-btn");
   const searchInput = document.getElementById("arena-quiz-search");
@@ -1395,6 +1406,7 @@ function openArenaQuizPicker(mode="arena") {
   modal.classList.remove("hidden");
   document.getElementById("arena-quiz-options").scrollTop=0;
   if (matchMedia("(pointer:fine)").matches) searchInput.focus();
+  else document.getElementById("arena-quiz-modal-close").focus({preventScroll:true});
   if (triggerBtn) triggerBtn.setAttribute("aria-expanded", "true");
   document.body.classList.add("modal-open");
 }
@@ -1433,7 +1445,7 @@ function renderQuizzes() {
   if (lbFilter) {
     const prev = leaderboardQuizFilter;
     lbFilter.innerHTML =
-      `<option value="">All Quizzes (XP)</option>` +
+      `<option value="">All quizzes (XP)</option>` +
       quizzes
         .map(
           (q) => `<option value="${escapeHtml(q.id)}">${escapeHtml(q.course_code || "")} · ${copyHtml(q.title)}</option>`
@@ -1454,14 +1466,14 @@ function renderQuizzes() {
   if (quizCourseFilter && !courseMap.has(quizCourseFilter)) quizCourseFilter = "";
   const filterButton=document.getElementById("filter-quizzes");
   filterButton.hidden=courses.length<=1;
-  filterButton.querySelector("span").textContent=quizCourseFilter||"Filter";
+  filterButton.querySelector("span").textContent=quizCourseLabel(quizCourseFilter)||"Filter";
   filterButton.classList.toggle("has-filter",Boolean(quizCourseFilter));
   const coursePillsEl = document.getElementById("quiz-course-pills");
   if (coursePillsEl) {
     const allBtn = `<button type="button" aria-pressed="${!quizCourseFilter}" class="chip ${!quizCourseFilter ? "active" : ""}" data-quiz-course-pill="">All</button>`;
     const pillBtns = courses
       .map(
-        (c) => `<button type="button" aria-pressed="${quizCourseFilter === c}" class="chip ${quizCourseFilter === c ? "active" : ""}" data-quiz-course-pill="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+        (c) => `<button type="button" aria-pressed="${quizCourseFilter === c}" class="chip ${quizCourseFilter === c ? "active" : ""}" data-quiz-course-pill="${escapeHtml(c)}">${escapeHtml(quizCourseLabel(c))}</button>`
       )
       .join("");
     coursePillsEl.innerHTML = courses.length > 1 ? allBtn + pillBtns : "";
@@ -1479,7 +1491,7 @@ function renderQuizzes() {
     if (qCountEl) qCountEl.textContent = "0 folders";
     if (breadcrumbEl) breadcrumbEl.classList.add("hidden");
     listEl.className = "grid-folders";
-    listEl.innerHTML = `<div class="empty-state">No quizzes yet. Tap <strong>+ Create Quiz</strong> to make the first folder!</div>`;
+    listEl.innerHTML = `<div class="empty-state">No quizzes yet. Select <strong>Create quiz</strong> to get started.</div>`;
   } else if (isFiltering) {
     const matches = quizzes.filter((q) => {
       const course = getQuizFolderCode(q.course_code);
@@ -1512,10 +1524,10 @@ function renderQuizzes() {
             <svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4.1l2 2h6.9A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
           </div>
           <div class="folder-body">
-            <div class="folder-title">${escapeHtml(course)}</div>
+            <div class="folder-title">${escapeHtml(quizCourseLabel(course))}</div>
             <div class="folder-meta">${escapeHtml(subInfo)}</div>
           </div>
-          ${isAdmin ? `<button type="button" class="admin-delete-btn folder-delete-btn" data-admin-delete="quiz-folder" data-id="${escapeHtml(course)}">Delete Folder</button>` : ""}
+          ${isAdmin ? `<button type="button" class="admin-delete-btn folder-delete-btn" data-admin-delete="quiz-folder" data-id="${escapeHtml(course)}">Delete folder</button>` : ""}
           <span class="folder-arrow" aria-hidden="true">›</span>
         </div>`;
       })
@@ -1539,11 +1551,11 @@ function renderQuizzes() {
     if (breadcrumbEl) {
       breadcrumbEl.classList.remove("hidden");
       const parts = [
-        `<button type="button" class="crumb-btn" data-crumb="root">All Folders</button>`,
+        `<button type="button" class="crumb-btn" data-crumb="root">All folders</button>`,
         `<span class="crumb-sep">/</span>`,
         quizFolderModule
-          ? `<button type="button" class="crumb-btn" data-crumb="course">${escapeHtml(quizFolderCourse)}</button><span class="crumb-sep">/</span><span class="crumb-current">${escapeHtml(modMap.get(quizFolderModule).label)}</span>`
-          : `<span class="crumb-current">${escapeHtml(quizFolderCourse)}</span>`,
+          ? `<button type="button" class="crumb-btn" data-crumb="course">${escapeHtml(quizCourseLabel(quizFolderCourse))}</button><span class="crumb-sep">/</span><span class="crumb-current">${escapeHtml(modMap.get(quizFolderModule).label)}</span>`
+          : `<span class="crumb-current">${escapeHtml(quizCourseLabel(quizFolderCourse))}</span>`,
       ];
       breadcrumbEl.innerHTML = parts.join("");
     }
@@ -1565,7 +1577,7 @@ function renderQuizzes() {
               <div class="folder-title">${escapeHtml(entry.label)}</div>
               <div class="folder-meta">${entry.items.length} lesson${entry.items.length === 1 ? "" : "s"} · ${totalQs} Qs</div>
             </div>
-            ${isAdmin ? `<button type="button" class="admin-delete-btn folder-delete-btn" data-admin-delete="quiz-module" data-id="${escapeHtml(quizFolderCourse)}" data-module="${escapeHtml(mk)}" data-label="${escapeHtml(entry.label)}">Delete Folder</button>` : ""}
+            ${isAdmin ? `<button type="button" class="admin-delete-btn folder-delete-btn" data-admin-delete="quiz-module" data-id="${escapeHtml(quizFolderCourse)}" data-module="${escapeHtml(mk)}" data-label="${escapeHtml(entry.label)}">Delete folder</button>` : ""}
             <span class="folder-arrow" aria-hidden="true">›</span>
           </div>`;
         })
@@ -1585,7 +1597,7 @@ function renderQuizzes() {
   draftListEl.innerHTML = draftQuestions
     .map(
       (dq, i) => `<div class="draft-item">
-        <span><strong>${i + 1}.</strong> ${copyHtml(dq.prompt)} <span class="meta">(${dq.kind === "identification" ? "Identification" : dq.kind === "boolean" ? "True / False" : dq.options.length + " choices"})</span></span>
+        <span><strong>${i + 1}.</strong> ${copyHtml(dq.prompt)} <span class="meta">(${dq.kind === "identification" ? "Identification" : dq.kind === "boolean" ? "True or false" : dq.options.length + " choices"})</span></span>
         <button type="button" class="secondary remove-draft-btn" data-idx="${i}">Remove</button>
       </div>`
     )
@@ -1610,7 +1622,7 @@ function renderQuizzes() {
           return `<div class="score-row">
             <div>
               <strong>${playerLabel(a)}</strong>
-              <div class="meta" style="margin:0;">${copyHtml(qTitle)}${when ? ` · ${escapeHtml(when)}` : ""}</div>
+              <div class="no-margin meta">${copyHtml(qTitle)}${when ? ` · ${escapeHtml(when)}` : ""}</div>
             </div>
             <div class="card-actions-inline">
               ${missedCount > 0 ? `<button type="button" class="secondary retry-missed-btn" data-retry-quiz-id="${escapeHtml(a.quiz_id)}">Retry Missed (${missedCount})</button>` : ""}
@@ -1619,7 +1631,7 @@ function renderQuizzes() {
           </div>`;
         })
         .join("")
-    : `<div class="meta" style="margin:0;">Play a solo quiz or join a live room to see recent scores here.</div>`;
+    : `<div class="no-margin meta">Play a solo quiz or join a live room to see recent scores here.</div>`;
 
   updateArcadeHud();
   renderProfileStats();
@@ -1641,7 +1653,7 @@ function updateArcadeHud() {
   const intoLevel = xp % 500;
   const pct = Math.min(100, Math.round((intoLevel / 500) * 100));
 
-  lvlEl.textContent = `LVL ${level}`;
+  lvlEl.textContent = `Level ${level}`;
   txtEl.textContent = `${xp} XP · ${500 - intoLevel} XP to Level ${level + 1} · ${runs} run${runs === 1 ? "" : "s"}`;
   barEl.style.width = `${pct}%`;
 
@@ -1717,15 +1729,12 @@ async function fetchLeaderboard(quizId = leaderboardQuizFilter) {
 }
 
 function renderLeaderboard() {
-  const podiumEl = document.getElementById("leaderboard-podium");
   const listEl = document.getElementById("leaderboard-list");
-  if (!podiumEl || !listEl) return;
+  if (!listEl) return;
 
   const board = (leaderboardData.length ? leaderboardData : computeLocalLeaderboard(leaderboardQuizFilter)).slice(0, 5);
-  podiumEl.innerHTML = "";
-  podiumEl.classList.add("hidden");
   if (!board.length) {
-    listEl.innerHTML = `<div class="meta" style="text-align:center;padding:12px 0;">Finish a quiz to claim the first spot on this leaderboard.</div>`;
+    listEl.innerHTML = `<div class="empty-ranking meta">Finish a quiz to claim the first spot on this leaderboard.</div>`;
     return;
   }
 
@@ -1735,7 +1744,7 @@ function renderLeaderboard() {
         <tr>
           <th class="lb-col-rank">#</th>
           <th class="lb-col-player">Player</th>
-          <th class="lb-col-num">LVL</th>
+          <th class="lb-col-num">Level</th>
           <th class="lb-col-num">Acc</th>
           <th class="lb-col-num">Runs</th>
           <th class="lb-col-xp">XP</th>
@@ -1976,7 +1985,7 @@ function shortAnswerForm(mode) {
   return `<form class="short-answer" data-mode="${mode}">
     <label class="field-label" for="${mode}-answer">Your answer</label>
     <input id="${mode}-answer" name="answer" required maxlength="500" autocomplete="off" />
-    <button type="submit" class="full-btn">Submit Answer</button>
+    <button type="submit" class="full-btn">Submit answer</button>
   </form>`;
 }
 
@@ -1999,25 +2008,25 @@ function renderArenaStage() {
       .map(
         (p) => `<div class="lobby-player">
           <span>${playerLabel(p)}</span>
-          <span class="pill ${p.is_host ? "pill-today" : "pill-ann"}">${p.is_host ? "HOST" : "READY"}</span>
+          <span class="pill ${p.is_host ? "pill-today" : "pill-ann"}">${p.is_host ? "Host" : "Ready"}</span>
         </div>`
       )
       .join("");
     stage.innerHTML = `<div class="card-surface arena-card">
       <div class="card-top">
-        <span class="game-tag">LOBBY · LIVE</span>
+        <span class="game-tag">Live lobby</span>
         <button type="button" class="secondary arena-leave-btn">Leave</button>
       </div>
       <div class="arena-code-banner">
-        <div class="meta" style="margin:0;color:inherit;">ROOM CODE</div>
+        <div class="inherit-meta meta">Room code</div>
         <div class="arena-code">${escapeHtml(r.code)}</div>
         ${lanJoinUrl ? `<div class="arena-join-hint">Join at: <strong>${escapeHtml(lanJoinUrl)}</strong></div>` : ""}
       </div>
-      <div class="meta" style="margin:8px 0;">Quiz · <strong>${copyHtml(r.quiz_title)}</strong> · ${r.total_questions} Qs · ${r.player_count} player${r.player_count === 1 ? "" : "s"}</div>
+      <div class="compact-gap meta">Quiz · <strong>${copyHtml(r.quiz_title)}</strong> · ${r.total_questions} Qs · ${r.player_count} player${r.player_count === 1 ? "" : "s"}</div>
       <div class="lobby-list">${playersHtml}</div>
       ${
         r.is_host
-          ? `<button type="button" id="arena-start-btn" class="game-btn game-btn-mint full-btn" style="margin-top:12px;">Start Match (${r.player_count})</button>`
+          ? `<button type="button" id="arena-start-btn" class="space-before game-btn action-host full-btn">Start Match (${r.player_count})</button>`
           : `<div class="waiting-banner">Waiting for the host to start the match...</div>`
       }
     </div>`;
@@ -2057,13 +2066,13 @@ function renderArenaStage() {
 
     stage.innerHTML = `<div class="card-surface arena-card">
       <div class="card-top">
-        <span class="game-tag">Q ${q.index + 1} / ${q.total}</span>
+        <span class="game-tag">Question ${q.index + 1} / ${q.total}</span>
         <div class="card-actions-inline">
-          <span class="timer-pill ${r.remaining_seconds <= 5 && !isReveal ? "urgent" : ""}">${isReveal ? "REVEAL" : `${r.remaining_seconds}s`}</span>
-          <button type="button" class="secondary arena-leave-btn" style="min-height:28px;padding:2px 8px;font-size:11px;">Exit</button>
+          <span class="timer-pill ${r.remaining_seconds <= 5 && !isReveal ? "urgent" : ""}">${isReveal ? "Answer" : `${r.remaining_seconds}s`}</span>
+          <button type="button" class="compact-action secondary arena-leave-btn">Exit</button>
         </div>
       </div>
-      <div class="battery-bar" style="margin:6px 0 12px;">
+      <div class="runner-gap battery-bar">
         <div class="battery-fill ${r.remaining_seconds <= 5 && !isReveal ? "bar-urgent" : ""}" style="width:${isReveal ? 0 : pct}%"></div>
       </div>
       <h3 class="arcade-prompt">${copyHtml(q.prompt)}</h3>
@@ -2074,18 +2083,18 @@ function renderArenaStage() {
         va
           ? `<div class="feedback-banner ${va.is_correct ? "fb-correct" : "fb-wrong"}">
               ${va.is_correct ? `Correct! +${va.points_earned} pts` : "Not quite. Keep going!"}
-              <span class="meta" style="margin:0;color:inherit;"> (${r.answered_count}/${r.player_count} locked in)</span>
+              <span class="inherit-meta meta"> (${r.answered_count}/${r.player_count} locked in)</span>
             </div>`
           : !isReveal
-          ? `<div class="meta" style="margin-top:8px;">${r.answered_count}/${r.player_count} players answered</div>`
+          ? `<div class="space-before meta">${r.answered_count}/${r.player_count} players answered</div>`
           : ""
       }
       ${isReveal && q.explanation ? `<div class="exp-box">${copyHtml(q.explanation)}</div>` : ""}
       <div class="mini-board">${miniBoard}</div>
       ${
         r.is_host && isReveal
-          ? `<button type="button" id="arena-next-btn" class="game-btn game-btn-peach full-btn" style="margin-top:12px;">${
-              q.index + 1 >= q.total ? "Show Podium" : "Next Question →"
+          ? `<button type="button" id="arena-next-btn" class="space-before game-btn action-next full-btn">${
+              q.index + 1 >= q.total ? "Show podium" : "Next question"
             }</button>`
           : isReveal
           ? `<div class="waiting-banner">Waiting for host to continue...</div>`
@@ -2102,7 +2111,7 @@ function renderArenaStage() {
         <span class="lb-rank">${i + 1}</span>
         <div class="lb-player">
           <strong>${playerLabel(p)}</strong>
-          <span class="meta" style="margin:0;">${p.correct_count}/${r.total_questions} correct</span>
+          <span class="no-margin meta">${p.correct_count}/${r.total_questions} correct</span>
         </div>
         <span class="lb-xp">${p.points} pts</span>
       </div>`
@@ -2110,14 +2119,14 @@ function renderArenaStage() {
     .join("");
   stage.innerHTML = `<div class="card-surface arena-card">
     <div class="card-top">
-      <span class="game-tag game-tag-peach">MATCH COMPLETE</span>
+      <span class="game-tag tag-highlight">Match complete</span>
       <button type="button" class="secondary arena-leave-btn">Done</button>
     </div>
-    <h2 class="arena-title" style="margin-bottom:10px;">Final Standings — ${copyHtml(r.quiz_title)}</h2>
+    <h2 class="space-after arena-title">Final Standings — ${copyHtml(r.quiz_title)}</h2>
     <div class="lb-list">${rows}</div>
     ${
       r.is_host
-        ? `<button type="button" id="arena-start-btn" class="game-btn game-btn-mint full-btn" style="margin-top:12px;">Rematch</button>`
+        ? `<button type="button" id="arena-start-btn" class="space-before game-btn action-host full-btn">Rematch</button>`
         : `<div class="waiting-banner">Scores saved to the global leaderboard!</div>`
     }
   </div>`;
@@ -2139,24 +2148,15 @@ async function copySourceLink(href) {
 
 function updateInstallUI() {
   const isStandalone = isStandaloneApp();
-  const headerBtn = document.getElementById("install-app-btn");
-  const profileBtn = document.getElementById("profile-install-btn");
-  const statusEl = document.getElementById("install-status");
-
-  if (headerBtn) headerBtn.classList.toggle("hidden", isStandalone || !deferredInstallPrompt);
-  if (profileBtn) {
-    profileBtn.disabled = isStandalone;
-    profileBtn.textContent = isStandalone ? "App Installed" : "Download / Install App";
-  }
-  if (statusEl) {
-    if (isStandalone) {
-      statusEl.textContent = "2Byte Block Hub is installed on this device.";
-    } else if (deferredInstallPrompt) {
-      statusEl.textContent = "Ready to install on your device for quick offline access.";
-    } else {
-      statusEl.textContent = "On iPhone/Safari: tap Share → Add to Home Screen. On Android/Chrome: tap ⋮ → Install app.";
-    }
-  }
+  const canInstall = !isStandalone && !!deferredInstallPrompt;
+  document.getElementById("install-app-btn").classList.toggle("hidden", !canInstall);
+  document.getElementById("profile-install-btn").hidden = !canInstall;
+  document.getElementById("install-status").textContent = isStandalone
+    ? "Installed on this device."
+    : canInstall ? "Open 2BYTE from your home screen, even offline."
+    : /iPhone|iPad|iPod/i.test(navigator.userAgent)
+      ? "In Safari, tap Share → Add to Home Screen."
+      : "Look for Install app or Add to Home screen in your browser menu.";
 }
 
 async function triggerInstall() {
@@ -2164,7 +2164,7 @@ async function triggerInstall() {
     deferredInstallPrompt.prompt();
     const choice = await deferredInstallPrompt.userChoice.catch(() => ({ outcome: "dismissed" }));
     if (choice.outcome === "accepted") {
-      toast("Installing 2Byte Block Hub...");
+      toast("Installing 2BYTE...");
     }
     deferredInstallPrompt = null;
     updateInstallUI();
@@ -2174,7 +2174,7 @@ async function triggerInstall() {
   if (isIOS) {
     toast("Tap Share → Add to Home Screen to install.");
   } else {
-    toast("Open your browser menu (⋮) and select Install app / Add to Home screen.");
+    toast("Choose Install app or Add to Home screen in your browser menu.");
   }
 }
 
@@ -2224,9 +2224,9 @@ function dismissAdminMessage(msgId) {
 function getCurrentActivity() {
   if (arenaRoom) {
     const code = arenaRoom.code ? ` (${arenaRoom.code})` : "";
-    if (arenaRoom.status === "lobby") return `In Arena Lobby${code}`;
-    if (arenaRoom.status === "finished") return `Viewing Battle Results${code}`;
-    return `In Live Battle${code}`;
+    if (arenaRoom.status === "lobby") return `In the battle lobby${code}`;
+    if (arenaRoom.status === "finished") return `Viewing battle results${code}`;
+    return `In a live battle${code}`;
   }
   if (activeQuiz && soloState) {
     if (soloState.practice) return "Private practice";
@@ -2241,17 +2241,17 @@ function getCurrentActivity() {
     return `Viewing ${selectedSubjectCode}`;
   }
   if (currentTab === "quizzes") {
-    return quizFolderCourse ? `Browsing ${quizFolderCourse} quizzes` : "In Quiz Arcade";
+    return quizFolderCourse ? `Browsing ${quizCourseLabel(quizFolderCourse)} quizzes` : "In quiz arcade";
   }
   const map = {
-    home: "Checking Updates",
-    subjects: "Browsing Subjects",
-    schedule: "Viewing Schedule",
+    home: "Checking updates",
+    subjects: "Browsing subjects",
+    schedule: "Viewing schedule",
     modules: "Reading notes",
     "quiz-create": "Creating a quiz",
-    profile: "Viewing Profile",
+    profile: "Viewing profile",
   };
-  return map[currentTab] || "Browsing Hub";
+  return map[currentTab] || "Browsing hub";
 }
 
 function renderOnlineNow() {
@@ -2358,10 +2358,10 @@ function renderAdminMessagesBar() {
       return `<div class="admin-msg-banner">
         <div class="admin-msg-banner-body">
           <div class="admin-msg-banner-top">
-            <span class="pill ${isDirect ? "pill-today" : "pill-ann"}">${isDirect ? "Direct Message" : "Admin Notice"}</span>
+            <span class="pill ${isDirect ? "pill-today" : "pill-ann"}">${isDirect ? "Direct message" : "Admin notice"}</span>
             ${when ? `<span class="meta">${escapeHtml(when)}</span>` : ""}
           </div>
-          <div class="admin-msg-banner-title">${copyHtml(m.title || "Message from Admin")}</div>
+          <div class="admin-msg-banner-title">${copyHtml(m.title || "Message from an admin")}</div>
           <div class="admin-msg-banner-text">${copyHtml(m.body)}</div>
         </div>
         <button type="button" class="secondary admin-msg-dismiss-btn" data-dismiss-msg="${escapeHtml(m.id)}" aria-label="Dismiss message">Dismiss</button>
@@ -2459,7 +2459,7 @@ function saveDraft() {
   const correct = document.querySelector('input[name="q-correct"]:checked')?.value;
   try {
     localStorage.setItem(draftKey, JSON.stringify({ fields, correct, questions: draftQuestions }));
-    document.getElementById("open-create-quiz-btn").textContent = "Resume Draft";
+    document.getElementById("open-create-quiz-btn").textContent = "Resume draft";
     return true;
   } catch (_) {
     toast("Draft could not be saved. Check device storage.", true);
@@ -2592,7 +2592,7 @@ function saveQuizBuilder() {
   lectureBuilder.clear();
   localStorage.removeItem(draftKey);
   document.getElementById("quiz-visibility").value = "draft";
-  document.getElementById("open-create-quiz-btn").textContent = "+ Create Quiz";
+  document.getElementById("open-create-quiz-btn").textContent = "Create quiz";
   document.getElementById("quiz-title").value = "";
   quizFolderCourse = course;
   quizFolderModule = null;
@@ -2682,13 +2682,13 @@ function renderSoloQuestion() {
   runner.innerHTML = `<div class="card-surface runner-card arcade-runner ${soloState.answered?"answered":"new-question"}">
     <div class="card-top">
       <div class="card-actions-inline">
-        <span class="game-tag">QUESTION ${soloState.index + 1}/${total}</span>
+        <span class="game-tag">Question ${soloState.index + 1}/${total}</span>
         ${soloState.streak >= 2 ? `<span class="streak-pill">${soloState.streak} in a row</span>` : ""}
       </div>
       <button type="button" id="cancel-quiz-btn" class="secondary">Exit</button>
     </div>
-    <div class="meta" style="margin-bottom:6px;">${copyHtml(activeQuiz.title)} · <strong>${soloState.practice ? "Private practice" : soloState.xpEarned + " XP"}</strong></div>
-    <div class="battery-bar" style="margin-bottom:14px;">
+    <div class="space-after meta">${copyHtml(activeQuiz.title)} · <strong>${soloState.practice ? "Private practice" : soloState.xpEarned + " XP"}</strong></div>
+    <div class="section-gap battery-bar">
       <div class="battery-fill" style="--previous:${Math.round(soloState.index/total*100)}%;width:${pct}%"></div>
     </div>
     <h3 class="arcade-prompt">${copyHtml(q.prompt)}</h3>
@@ -2700,13 +2700,13 @@ function renderSoloQuestion() {
         ? `<div class="feedback-banner ${soloState.lastCorrect ? "fb-correct" : "fb-wrong"}">
             ${
               soloState.lastCorrect
-                ? (soloState.practice ? "Correct!" : `Nailed it! +${100 + Math.min(60, (soloState.streak - 1) * 15)} XP`)
+                ? (soloState.practice ? "Correct!" : `Correct · +${100 + Math.min(60, (soloState.streak - 1) * 15)} XP`)
                 : `Correct answer: ${copyHtml(q.options[q.correct_index])}`
             }
           </div>
           ${q.explanation ? `<div class="exp-box">${copyHtml(q.explanation)}</div>` : ""}
-          <button type="button" id="solo-next-btn" class="game-btn game-btn-peach full-btn" style="margin-top:12px;">
-            ${soloState.index + 1 >= total ? "Finish Quiz" : "Next Question →"}
+          <button type="button" id="solo-next-btn" class="space-before game-btn action-next full-btn">
+            ${soloState.index + 1 >= total ? "Finish quiz" : "Next question"}
           </button>`
         : ""
     }
@@ -2810,7 +2810,7 @@ function finishSoloQuiz() {
   const total = activeQuiz.questions.length;
   const pct = total ? Math.round((score / total) * 100) : 0;
   const tier = pct >= 80 ? "score-high" : pct >= 50 ? "score-mid" : "score-low";
-  const rankLabel = pct === 100 ? "PERFECT RUN!" : pct >= 80 ? "GREAT JOB!" : pct >= 50 ? "NICE TRY!" : "LEVEL UP NEXT RUN!";
+  const rankLabel = pct === 100 ? "Perfect score" : "Quiz complete";
   const xpBonus = score * 100 + 20;
   const missedQuestions = review.filter((r) => !r.isCorrect).map((r) => r.q);
   if (!practice) saveSoloAttempt(score, total, missedQuestions);
@@ -2820,7 +2820,7 @@ function finishSoloQuiz() {
   const runner = document.getElementById("quiz-runner");
   runner.innerHTML = `<div class="card-surface runner-card arcade-runner ${soloState.answered?"answered":"new-question"}">
     <div class="card-top">
-      <span class="game-tag game-tag-peach">${rankLabel}</span>
+      <span class="game-tag tag-highlight">${rankLabel}</span>
       <button type="button" id="cancel-quiz-btn" class="secondary">Done</button>
     </div>
     <div class="score-summary">
@@ -2828,13 +2828,13 @@ function finishSoloQuiz() {
       <span class="xp-gain-pill">${practice ? "Private practice" : "+" + xpBonus + " XP"}</span>
       ${bestStreak >= 2 ? `<span class="streak-pill">Best ${bestStreak}</span>` : ""}
     </div>
-    <div class="meta" style="margin-bottom:8px;">${pct}% accuracy · ${practice ? "This run stays off the leaderboard" : navigator.onLine ? "Saved & syncing" : "Saved offline"}</div>
-    <div class="battery-bar" style="margin-bottom:14px;">
+    <div class="space-after meta">${pct}% accuracy · ${practice ? "This run stays off the leaderboard" : navigator.onLine ? "Saved & syncing" : "Saved offline"}</div>
+    <div class="section-gap battery-bar">
       <div id="score-bar-fill" class="battery-fill ${tier}" style="width:0%"></div>
     </div>
     ${
       practice ? '<button type="button" class="secondary full-btn" id="practice-again">Practice again</button>' : missedQuestions.length
-        ? `<button type="button" id="retry-missed-summary-btn" class="game-btn game-btn-maroon full-btn" style="margin-bottom:12px;" data-retry-quiz-id="${escapeHtml(retryQuizId)}">
+        ? `<button type="button" id="retry-missed-summary-btn" class="section-gap game-btn action-primary full-btn" data-retry-quiz-id="${escapeHtml(retryQuizId)}">
              Retry ${missedQuestions.length} Wrong Answer${missedQuestions.length === 1 ? "" : "s"} Only
            </button>`
         : ""
@@ -2845,9 +2845,9 @@ function finishSoloQuiz() {
         const correctText = q.options[q.correct_index];
         return `<div class="review-item ${isCorrect ? "correct" : "wrong"}" style="--i:${i}">
           <div><strong>${i + 1}. ${copyHtml(q.prompt)}</strong></div>
-          <div class="meta" style="margin:4px 0 0;">Your answer: ${copyHtml(chosenText)}</div>
-          ${isCorrect ? "" : `<div class="meta" style="margin:2px 0 0;">Correct answer: ${copyHtml(correctText)}</div>`}
-          ${q.explanation ? `<div class="meta" style="margin:2px 0 0;">${copyHtml(q.explanation)}</div>` : ""}
+          <div class="caption-gap meta">Your answer: ${copyHtml(chosenText)}</div>
+          ${isCorrect ? "" : `<div class="caption-gap meta">Correct answer: ${copyHtml(correctText)}</div>`}
+          ${q.explanation ? `<div class="caption-gap meta">${copyHtml(q.explanation)}</div>` : ""}
         </div>`;
       })
       .join("")}
@@ -2945,14 +2945,14 @@ function submitQuiz() {
   const runner = document.getElementById("quiz-runner");
   runner.innerHTML = `<div class="card-surface runner-card">
     <div class="card-top">
-      <h2 style="margin:0;font-size:18px;">Quiz Result</h2>
+      <h2 class="result-title">Quiz result</h2>
       <button type="button" id="cancel-quiz-btn" class="secondary">Done</button>
     </div>
     <div class="score-summary">
       <span class="score-big"><span id="score-num">0</span>/${total}</span>
       <span class="meta">${pct}% · ${navigator.onLine ? "Saved & syncing" : "Saved offline"}</span>
     </div>
-    <div class="progress-track" style="margin-bottom:14px;">
+    <div class="section-gap progress-track">
       <div id="score-bar-fill" class="progress-fill ${tier}"></div>
     </div>
     ${review
@@ -2961,9 +2961,9 @@ function submitQuiz() {
         const correctText = q.options[q.correct_index];
         return `<div class="review-item ${isCorrect ? "correct" : "wrong"}" style="--i:${i}">
           <div><strong>${i + 1}. ${copyHtml(q.prompt)}</strong></div>
-          <div class="meta" style="margin:4px 0 0;">Your answer: ${copyHtml(chosenText)}</div>
-          ${isCorrect ? "" : `<div class="meta" style="margin:2px 0 0;">Correct answer: ${copyHtml(correctText)}</div>`}
-          ${q.explanation ? `<div class="meta" style="margin:2px 0 0;">${copyHtml(q.explanation)}</div>` : ""}
+          <div class="caption-gap meta">Your answer: ${copyHtml(chosenText)}</div>
+          ${isCorrect ? "" : `<div class="caption-gap meta">Correct answer: ${copyHtml(correctText)}</div>`}
+          ${q.explanation ? `<div class="caption-gap meta">${copyHtml(q.explanation)}</div>` : ""}
         </div>`;
       })
       .join("")}
@@ -3055,7 +3055,9 @@ function setCachedUser(user) {
 function setAuthMode(mode) {
   const isRegister = mode === "register";
   document.getElementById("reset-error").classList.add("hidden");
+  document.getElementById("name-gate-title").textContent = mode === "reset" ? "Reset password" : "Welcome to SD - 2B";
   document.getElementById("auth-reset-form").classList.toggle("hidden", mode !== "reset");
+  document.querySelector("#name-gate .auth-tabs").hidden = mode === "reset";
   const loginTab = document.getElementById("auth-tab-login");
   const regTab = document.getElementById("auth-tab-register");
   const loginForm = document.getElementById("auth-login-form");
@@ -3173,7 +3175,7 @@ async function handleAuthLogin(event) {
     errorEl.classList.remove("hidden");
   } finally {
     btn.disabled = false;
-    btn.textContent = "Log In";
+    btn.textContent = "Log in";
   }
 }
 
@@ -3246,7 +3248,7 @@ async function handleAuthRegister(event) {
     errorEl.classList.remove("hidden");
   } finally {
     btn.disabled = false;
-    btn.textContent = "Create Account";
+    btn.textContent = "Create account";
   }
 }
 
@@ -3287,9 +3289,9 @@ function applyTheme(theme) {
   toggle.title = isDark ? "Switch to light mode" : "Switch to dark mode";
   toggle.setAttribute("aria-label", toggle.title);
   const btn = document.getElementById("profile-theme-btn");
-  if (btn) btn.textContent = isDark ? "Switch to Light Mode" : "Switch to Dark Mode";
+  if (btn) btn.textContent = isDark ? "Switch to light mode" : "Switch to dark mode";
   const status = document.getElementById("theme-status");
-  if (status) status.textContent = isDark ? "Dark mode is active." : "Light mode is active.";
+  if (status) status.textContent = isDark ? "Dark mode" : "Light mode";
 }
 
 function initTheme() {
@@ -3344,7 +3346,7 @@ function bindEvents() {
     draftFields.forEach(id => { document.getElementById(id).value = savedDraft.fields[id] || ""; });
     const radio = document.querySelectorAll('input[name="q-correct"]')[Number(savedDraft.correct)];
     if (radio) radio.checked = true;
-    document.getElementById("open-create-quiz-btn").textContent = "Resume Draft";
+    document.getElementById("open-create-quiz-btn").textContent = "Resume draft";
   }
   lectureBuilder.init();
   document.getElementById("quiz-visibility").addEventListener("change", updateSaveLabel);
@@ -3391,7 +3393,11 @@ function bindEvents() {
     }
   });
   document.querySelectorAll("[data-auth-mode]").forEach((btn) => {
-    btn.addEventListener("click", () => setAuthMode(btn.dataset.authMode));
+    btn.addEventListener("click", () => {
+      setAuthMode(btn.dataset.authMode);
+      if (btn.dataset.authMode === "reset") document.getElementById("reset-user").focus();
+      else if (!btn.matches('[role="tab"]')) document.getElementById("login-username").focus();
+    });
   });
   document.getElementById("auth-login-form").addEventListener("submit", handleAuthLogin);
   document.getElementById("auth-register-form").addEventListener("submit", handleAuthRegister);
@@ -3404,6 +3410,7 @@ function bindEvents() {
         subjectOrigin=null;
         renderSubjects();
       }
+      if (btn.dataset.tab === "profile") showProfileView(false);
       showTab(btn.dataset.tab);
     });
   });
@@ -3411,7 +3418,10 @@ function bindEvents() {
   document.querySelectorAll(".chip[data-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
       currentFilter = btn.dataset.filter;
-      document.querySelectorAll(".chip[data-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".chip[data-filter]").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
       renderTasks();
     });
   });
@@ -3490,7 +3500,7 @@ function bindEvents() {
         stage.setAttribute("aria-pressed",String(flipped));
         stage.querySelector(".flashcard-front").setAttribute("aria-hidden",String(flipped));
         stage.querySelector(".flashcard-back").setAttribute("aria-hidden",String(!flipped));
-        document.getElementById("fc-toggle-btn").textContent=flipped?"Show Question":"Flip Card";
+        document.getElementById("fc-toggle-btn").textContent=flipped?"Show question":"Flip card";
         arcadeAudio.play("tap");
         return;
       }
@@ -3518,7 +3528,8 @@ function bindEvents() {
     }
   });
 
-  document.getElementById("sync-btn").addEventListener("click", () => syncNow(true));
+  document.getElementById("show-management").onclick = () => showProfileView(true);
+  document.getElementById("show-settings").onclick = () => showProfileView(false);
   document.getElementById("header-sync-btn").addEventListener("click", () => syncNow(true));
   document.getElementById("add-question-btn").addEventListener("click", addDraftQuestion);
   document.getElementById("save-quiz-btn").addEventListener("click", saveQuizBuilder);
@@ -3567,8 +3578,28 @@ function bindEvents() {
       closeArenaQuizPicker();
     }
   });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeArenaQuizPicker();
+  document.addEventListener("keydown", e => {
+    const modal = document.getElementById("arena-quiz-modal");
+    if (modal.classList.contains("hidden")) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeArenaQuizPicker();
+      return;
+    }
+    if (e.key === "Tab") {
+      const fields = modal.querySelectorAll("button:enabled, input");
+      const first = fields[0], last = fields[fields.length - 1];
+      if (!modal.contains(e.target) || e.target === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    }
+    if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
+    e.preventDefault();
+    const items = Array.from(modal.querySelectorAll('[role="option"]'));
+    const index = items.indexOf(e.target);
+    const next = index + (e.key === "ArrowDown" ? 1 : -1);
+    (next < 0 ? modal.querySelector("input") : items[next] || items.at(-1))?.focus();
   });
   document.getElementById("leaderboard-filter").addEventListener("change", (e) => {
     leaderboardQuizFilter = e.target.value;
@@ -3761,7 +3792,7 @@ function bindEvents() {
   window.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
     updateInstallUI();
-    toast("2Byte Block Hub installed!");
+    toast("2BYTE installed.");
   });
 }
 
