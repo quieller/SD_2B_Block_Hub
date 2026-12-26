@@ -103,11 +103,36 @@ def check(browser, url, server):
     host.click("#note-close")
     guest.reload(wait_until="domcontentloaded")
     guest.click('[data-tab="modules"]:visible')
-    guest.click("#nearby-notes .nearby-open")
+    guest.click("#personal-notes .read-note")
     guest.locator("#note-content",has_text="SELECT * FROM").wait_for()
     assert guest.inner_text("#note-content") == "SELECT * FROM classes; café 茶"
+    assert not guest.locator("#nearby-notes, #modules-count, .hub-storage").count()
+    guest.click("#note-save")
+    guest.fill("#writer-body","My revised query")
+    guest.click("#writer-save")
+    guest.locator("#note-content",has_text="My revised query").wait_for()
     guest.click("#note-close")
-    print("Offline reload, quiz practice and text note passed")
+    # Restore the same transfer alongside an image before an offline restart.
+    guest.evaluate("""async () => {
+        const data=await import('/static/nearby-data.mjs');
+        await data.saveItem(await data.makeNote({pending:true,title:"Query notes",
+            course_code:"IT 2206",text:"SELECT * FROM classes; café 茶"}));
+        const canvas=document.createElement("canvas");
+        await data.saveItem([1,"png","Diagram","IT 2206",canvas.toDataURL().split(",")[1]]);
+    }""")
+    guest.reload(wait_until="domcontentloaded")
+    guest.click('[data-tab="modules"]:visible')
+    guest.click("#personal-notes .read-note:has-text('Diagram')")
+    guest.wait_for_function("() => document.querySelector('#note-content img')?.naturalWidth>0")
+    guest.once("dialog",lambda d:d.accept())
+    guest.click("#note-save")
+    guest.wait_for_selector("#note-reader",state="hidden")
+    assert guest.locator("#personal-notes .read-note").count()==1
+    guest.fill("#note-search","revised")
+    guest.click("#personal-notes .read-note")
+    assert guest.inner_text("#note-content")=="My revised query"
+    guest.click("#note-close")
+    print("Offline reload, editing, repeat transfer, search and image removal passed")
     host.click('[data-tab="quizzes"]:visible')
     host.click('[data-mode="live"]')
     host.click("#host-nearby")
@@ -192,15 +217,15 @@ def check(browser, url, server):
     guest.locator("#note-content",has_text="Long text").wait_for()
     assert guest.text_content("#note-content")=="Long text "*20000
     print("Multi-chunk offline file transfer passed")
-    guest.click("#note-close")
-    guest.click("#nearby-notes .nearby-row:has-text('Long file') button:has-text('Options')")
-    guest.click('#nearby-actions button:has-text("Remove copy")')
-    guest.click('#nearby-actions button:has-text("Remove")')
-    guest.wait_for_selector("#nearby-notes .nearby-row:has-text('Long file')",state="detached")
+    assert guest.inner_text("#note-save")=="Edit"
+    guest.click("#note-save")
+    guest.once("dialog",lambda d:d.accept())
+    guest.click("#writer-delete")
+    guest.wait_for_selector("#personal-notes .read-note:has-text('Long file')",state="detached")
     assert host.evaluate("""async () => {
         const data=await import('/static/nearby-data.mjs');
         const list=await data.listItems();
-        return list.length===3 && list.every(x=>x.owner===ownerId);
+        return list.length===2 && list.every(x=>x.owner===ownerId);
     }""")
     assert guest.evaluate("""async () => !(await (await import('/static/nearby-data.mjs')).listItems()).length""")
     # Use the same storage database with a different account key.

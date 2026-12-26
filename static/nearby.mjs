@@ -119,12 +119,14 @@ function hostItem(item) {
   battle.create(item);
   dismiss();
 }
-function openItem(item) {
+function openItem(item,savedId) {
   const meta=describe(item);
   dismiss();
   if(meta.kind==="note") {
     showTab("modules");
-    notesReader.open(meta.note);
+    $("module-course").value=$("module-term").value=$("note-search").value="";
+    renderModules();
+    notesReader.open(notebook.items().find(m=>m.id==="qr-"+savedId)||meta.note);
   } else {
     showTab("quizzes");
     document.querySelector('[data-mode="solo"]').click();
@@ -142,9 +144,9 @@ function preview(item) {
   const save=action("Save and "+(kind==="note"?"read":"practice"),async()=>{
     save.disabled=true;
     try {
-      await saveItem(item);
+      const savedId=await saveItem(item);
       await shelves();
-      if(current(id)) openItem(item);
+      if(current(id)) openItem(item,savedId);
     } catch {
       if(current(id)) {status.textContent="Couldn’t save. Check free storage and try again.";save.disabled=false;}
     }
@@ -154,42 +156,71 @@ function preview(item) {
 async function shelves() {
   if(!ownerId || getCachedUser()?.id!==ownerId) return;
   const labels=await listItems();
-  for(const kind of ["quiz","note"]) {
-    const shelf=$(kind==="quiz"?"nearby-quizzes":"nearby-notes");
-    const entries=labels.filter(e=>e.kind===kind).sort((a,b)=>b.at-a.at);
-    shelf.hidden=!entries.length;
-    const details=document.createElement("details");
-    details.open=shelf.querySelector("details")?.open??true;
-    const title=document.createElement("summary");
-    title.textContent="From classmates · "+entries.length;
-    details.append(title);
-    for(const label of entries) {
-      const row=document.createElement("div");
-      row.className="nearby-row";
-      const use=done=>load("Opening copy",()=>getItem(label.id),done);
-      const open=button(row,label.title,()=>use(openItem));
-      open.className="nearby-open";
-      const subtitle=document.createElement("small");
-      subtitle.textContent=label.course+" · "+label.detail;
-      open.append(subtitle);
-      const more=button(row,"Options",()=>{
-        screen(label.title,label.course+" · "+label.detail,"From classmates");
-        action("Share by QR",()=>use(share),true);
-        if(kind==="quiz") action("Host offline",()=>use(hostItem));
-        action("Remove copy",()=>{
-          screen("Remove this copy?",label.title+" will be removed from this device.");
-          action("Remove",async()=>{
-            try {await removeItem(label.id);await shelves();dismiss();}
-            catch {status.textContent="Couldn’t remove this copy.";}
-          },true);
-          action("Cancel",dismiss);
-        });
+  const shelf=$("nearby-quizzes");
+  const entries=labels.filter(e=>e.kind==="quiz").sort((a,b)=>b.at-a.at);
+  shelf.hidden=!entries.length;
+  const details=document.createElement("details");
+  details.open=shelf.querySelector("details")?.open??true;
+  const title=document.createElement("summary");
+  title.textContent="From classmates · "+entries.length;
+  details.append(title);
+  for(const label of entries) {
+    const row=document.createElement("div");
+    row.className="nearby-row";
+    const use=done=>load("Opening copy",()=>getItem(label.id),done);
+    const open=button(row,label.title,()=>use(openItem));
+    open.className="nearby-open";
+    const subtitle=document.createElement("small");
+    subtitle.textContent=label.course+" · "+label.detail;
+    open.append(subtitle);
+    const more=button(row,"Options",()=>{
+      screen(label.title,label.course+" · "+label.detail,"From classmates");
+      action("Share by QR",()=>use(share),true);
+      action("Host offline",()=>use(hostItem));
+      action("Remove copy",()=>{
+        screen("Remove this copy?",label.title+" will be removed from this device.");
+        action("Remove",async()=>{
+          try {await removeItem(label.id);await shelves();dismiss();}
+          catch {status.textContent="Couldn’t remove this copy.";}
+        },true);
+        action("Cancel",dismiss);
       });
-      more.setAttribute("aria-label","Options for "+label.title);
-      details.append(row);
-    }
-    shelf.replaceChildren(details);
+    });
+    more.setAttribute("aria-label","Options for "+label.title);
+    details.append(row);
   }
+  shelf.replaceChildren(details);
+
+  await notebook.ready;
+  const files=[];
+  for(const label of labels.filter(e=>e.kind==="note")) {
+    // Older transfers only recorded the extension in the display label.
+    const ext=label.type||label.detail.split(" ")[0].toLowerCase();
+    const ref={id:"qr-"+label.id,importId:label.id,title:label.title,course_code:label.course,
+      file_name:"shared."+ext,updated:label.at};
+    if(ext==="txt") {
+      try {
+        const file=await readFile(ref);
+        const text=new TextDecoder("utf-8",{fatal:true}).decode(file.data);
+        if(text.trim() && text.length<=250000 && file.title.length<=140) {
+          await notebook.acceptText(label,text);
+          await removeItem(label.id).catch(()=>{});
+          continue;
+        }
+      } catch { /* Keep the original if conversion or local storage failed. */ }
+    }
+    files.push(ref);
+  }
+  notebook.setFiles(files);
+}
+async function readFile(ref) {
+  const meta=describe(await getItem(ref.importId));
+  requireValid(meta.kind==="note");
+  return {...ref,...meta.note};
+}
+async function removeFile(ref) {
+  await removeItem(ref.importId);
+  await shelves();
 }
 
 // Camera frames and uploaded screenshots stay in this tab.
@@ -374,7 +405,6 @@ function lobby(r) {
 function shutdown() {
   dismiss();
   battle.leave();
-  $("nearby-notes").replaceChildren();
   $("nearby-quizzes").replaceChildren();
 }
 // A phone may report online on Wi-Fi without internet. Always offer both modes.
@@ -400,7 +430,7 @@ document.querySelector('[data-mode="live"]').addEventListener("click",()=>{
   if(!navigator.onLine || syncFailed) transport(true);
 });
 transport(!navigator.onLine);
-window.nearby={battle,lobby,shareNote,hostQuiz,shutdown};
+window.nearby={battle,lobby,shareNote,hostQuiz,shutdown,readFile,removeFile};
 dialog.oncancel=e=>{e.preventDefault();dismiss();};
 $("nearby-close").onclick=dismiss;
 $("share-quiz").onclick=()=>shareQuiz($("solo-quiz-select").value);

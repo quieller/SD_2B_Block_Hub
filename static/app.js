@@ -1018,7 +1018,7 @@ function renderSubjects() {
                 <span class="pill pill-task">${taskCount} Task${taskCount === 1 ? "" : "s"}</span>
                 <span class="pill pill-task">${annCount} Ann</span>
                 <span class="pill ${s.quizzes.length ? "pill-ann" : "pill-task"}">${s.quizzes.length} Quiz${s.quizzes.length === 1 ? "" : "zes"}</span>
-                ${s.modules.length ? `<span class="pill pill-task">${s.modules.length} Note${s.modules.length === 1 ? "" : "s"}</span>` : ""}
+
               </div>
             </button>`;
           })
@@ -1073,8 +1073,7 @@ function renderSubjects() {
       <h2 class="subject-hero-title">${escapeHtml(subj.code)}${subj.name ? ` — ${escapeHtml(subj.name)}` : ""}</h2>
       <div class="no-margin meta">${escapeHtml(
         [subj.professor, `${subj.tasks.length} update${subj.tasks.length===1?"":"s"}`,
-         `${subj.quizzes.length} quiz${subj.quizzes.length===1?"":"zes"}`,
-         `${subj.modules.length} note${subj.modules.length===1?"":"s"}`]
+         `${subj.quizzes.length} quiz${subj.quizzes.length===1?"":"zes"}`]
           .filter(Boolean)
           .join(" · ")
       )}</div>
@@ -1083,7 +1082,7 @@ function renderSubjects() {
         <button type="button" class="chip ${subjectSubTab === "all" ? "active" : ""}" data-subj-tab="all">All</button>
         <button type="button" class="chip ${subjectSubTab === "updates" ? "active" : ""}" data-subj-tab="updates">Updates (${subj.tasks.length})</button>
         <button type="button" class="chip ${subjectSubTab === "quizzes" ? "active" : ""}" data-subj-tab="quizzes">Quizzes (${subj.quizzes.length})</button>
-        <button type="button" class="chip ${subjectSubTab === "modules" ? "active" : ""}" data-subj-tab="modules">Notes (${subj.modules.length})</button>
+        <button type="button" class="chip ${subjectSubTab === "modules" ? "active" : ""}" data-subj-tab="modules">Notes</button>
       </div>
     </div>
     ${showTasks ? `<div class="subj-section"><h3 class="section-title">Tasks & Announcements</h3>${tasksHtml}</div>` : ""}

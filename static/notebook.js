@@ -1,6 +1,6 @@
 const notebook = (() => {
   const $=id=>document.getElementById(id);
-  let entries=[], database, original=null, draft=null;
+  let attachments=[], entries=[], database, original=null, draft=null;
   const canUse=()=>ownerId && getCachedUser()?.id===ownerId;
   function transact(action) {
     return new Promise((resolve,reject)=>{
@@ -11,8 +11,31 @@ const notebook = (() => {
       tx.onabort=()=>reject(tx.error);
     });
   }
-  function items() { return canUse()?entries:[]; }
-  async function init() {
+  function items() {
+    return canUse()?[...entries,...attachments].sort((a,b)=>b.updated-a.updated):[];
+  }
+  function setFiles(files) {
+    attachments=files;
+    renderModules();
+  }
+  // Use the transfer fingerprint as a stable ID. A repeated scan never replaces an edit.
+  async function acceptText(label,text) {
+    const id="qr-"+label.id;
+    const note={id,personal:true,owner:ownerId,title:label.title,text,term:"",
+      course_code:label.course==="General"?"":getSubjectCode(label.course),updated:label.at};
+    await transact(store=>{
+      const found=store.get([ownerId,id]);
+      found.onsuccess=()=>{ if(!found.result) store.put(note,[ownerId,id]); };
+    });
+    const saved=await transact(store=>store.get([ownerId,id]));
+    if(!saved) throw Error("Missing saved note");
+    entries=[saved,...entries.filter(n=>n.id!==id)];
+    return saved;
+  }
+  let resolveReady;
+  const ready=new Promise(resolve=>{resolveReady=resolve;});
+  function init() { start().finally(resolveReady); }
+  async function start() {
     $("new-note").onclick=()=>open();
     $("writer-close").onclick=close;
     $("writer").oncancel=e=>{e.preventDefault();close();};
@@ -171,5 +194,5 @@ const notebook = (() => {
   function remove() {
     if(confirm(original?"Delete this personal note from this device?":"Discard this draft?")) commit(null);
   }
-  return {init,open,items,paint};
+  return {init,open,items,paint,acceptText,setFiles,ready};
 })();

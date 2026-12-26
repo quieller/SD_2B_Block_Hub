@@ -32,7 +32,6 @@
     background:var(--tile); color:var(--fg); border-radius:16px; border:var(--card-line);
     padding:4px 16px; box-shadow:var(--raised)
   }
-  #nearby-notes { margin-bottom:18px }
   .nearby-shelf summary { min-height:44px; padding:12px 0; font-weight:800; color:var(--leaf); cursor:pointer }
   .nearby-row { border-top:1px solid var(--border); padding:6px 0 }
   .nearby-row .nearby-open {

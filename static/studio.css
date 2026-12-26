@@ -103,7 +103,7 @@ input,select,textarea,.quiz-search-input { font-weight: 600; border-width:1px }
 .gate-brand .wordmark { font-size:25px }
 .gate-brand .wordmark svg { width:32px; height:32px }
 #name-gate .name-gate-card,.note-group,#tab-quizzes .arcade-hud,
-#tab-quiz-create .card-surface,#tab-schedule .day-group,.hub-storage,.task-card {
+#tab-quiz-create .card-surface,#tab-schedule .day-group,.task-card {
   border:var(--card-line); box-shadow:var(--raised); border-radius: 16px
 }
 #name-gate input,.quiz-search-input,.file-filters :is(input,select),.create-quiz-wrap :is(input:not([type=radio],[type=checkbox]),select,textarea) {

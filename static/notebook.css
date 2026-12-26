@@ -1,4 +1,7 @@
 @layer controls {
+  #save-progress:empty { display:none }
+  #personal-notes .saved-label { font-weight:800; font-size:13px; color:var(--leaf); padding-inline:6px }
+  #personal-notes .note-row { gap:6px }
   #writer {
     width:min(790px,96vw); max-width:none; height:min(830px,93dvh); max-height:96dvh;
     margin:auto; padding:0; border:var(--card-line); border-radius:20px;
@@ -63,7 +66,6 @@
     #writer footer small { font-size:11px }
     #note-controls #note-save:not(:disabled) { padding-inline:10px }
     #tab-modules .note-toolbar { gap:8px }
-    #modules-count { order:4; flex-basis:100% }
     #tab-modules .note-toolbar button { padding-inline:10px; font-size:14px; min-height:44px }
   }
 }

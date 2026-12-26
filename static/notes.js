@@ -12,13 +12,13 @@ const notesReader = (() => {
   const page = icon("M5 3h10l4 4v14H5ZM14 3v5h5M9 12h6M9 16h5");
 
   function row(m, full) {
-    const href = !m.personal && !m.pending && library.path(m);
-    const saved = m.personal || cachedModuleUrls.has(href);
+    const href = !m.importId && !m.personal && !m.pending && library.path(m);
+    const saved = cachedModuleUrls.has(href);
     const format = fileType(m);
     const label = escapeHtml(title(m));
     const details = [!full && course(m), m.term, m.note_author && "@"+m.note_author, format,
       m.size_bytes && formatBytes(m.size_bytes)].filter(Boolean).join(" · ");
-    const actions = !href ? "" : `
+    const actions = m.personal || m.importId ? '<span class="saved-label">Saved</span>' : !href ? "" : `
       <div class="note-actions">
         ${full ? `<button type="button" class="secondary" aria-pressed="${saved}" data-cache-file="${escapeHtml(href)}"
           aria-label="${saved ? "Remove offline copy of" : "Save offline"} ${label}"
@@ -35,7 +35,7 @@ const notesReader = (() => {
     return `<article class="note-row">
       <button type="button" class="read-note" data-read-note="${escapeHtml(m.id)}" aria-haspopup="dialog">
         <span class="note-icon" data-format="${escapeHtml(format)}">${page}</span>
-        <span><b>${label}</b><small>${escapeHtml(details)}${m.pending ? " · <strong>Queued for sharing</strong>" : ""}${saved ? ` · <strong class="${full?"offline-mobile":""}">Offline ready</strong>` : ""}</small></span>
+        <span><b>${label}</b><small>${escapeHtml(details)}${m.pending ? " · <strong>Queued for sharing</strong>" : ""}${saved ? ` · <strong class="${full?"offline-mobile":""}">Saved</strong>` : ""}</small></span>
       </button>${actions}${admin}
     </article>`;
   }
@@ -59,12 +59,11 @@ const notesReader = (() => {
       (!term || (m.term||"Unassigned")===term) &&
       [title(m),m.file_name,m.note_author,course(m),names.get(course(m)),m.term,m.personal?m.text:""].join(" ").toLowerCase().includes(query));
     $("clear-note-filters").hidden=!(query || term || picker.value);
-    $("modules-count").textContent=matches.length+(matches.length===1?" note":" notes");
-    const mine=matches.filter(m=>m.personal);
+    const mine=matches.filter(m=>m.personal || m.importId);
     $("personal-notes").hidden=!mine.length;
     $("personal-notes").innerHTML=mine.length?'<section class="module-group"><h3>My notes</h3>'+rows(mine)+'</section>':"";
     $("modules-list").innerHTML=subjects.map(c=>{
-      const group=matches.filter(m=>!m.personal && course(m)===c);
+      const group=matches.filter(m=>!m.personal && !m.importId && course(m)===c);
       if (!group.length) return "";
       group.sort((a,b)=>terms.indexOf(a.term||"")-terms.indexOf(b.term||"") ||
         title(a).localeCompare(title(b),undefined,{numeric:true,sensitivity:"base"}));
@@ -178,6 +177,10 @@ const notesReader = (() => {
   }
   async function open(m) {
     if (!m) return;
+    if (m.importId && !m.data) {
+      try { m=await window.nearby.readFile(m); }
+      catch { return toast("Couldn’t open this saved file.",true); }
+    }
     release();
     const current=revision;
     const dialog=$("note-reader"), content=$("note-content"), save=$("note-save");
@@ -186,15 +189,21 @@ const notesReader = (() => {
     const url=m.personal || m.pending || m.nearby ? "" : library.path(m);
     $("note-heading").textContent=title(m);
     $("note-info").textContent=[course(m),m.term,format,m.note_author && "@"+m.note_author].filter(Boolean).join(" · ");
-    save.hidden=!url && !m.personal;
+    save.hidden=!url && !m.personal && !m.importId;
     function refreshSave() {
       const saved=cachedModuleUrls.has(url);
-      save.textContent=m.personal?"Edit":saved?"Saved":"Save";
+      save.textContent=m.personal?"Edit":m.importId?"Remove":saved?"Saved":"Save";
       save.disabled=!m.personal && saved;
     }
     refreshSave();
     save.onclick=async()=>{
       if(m.personal) return notebook.open(m);
+      if(m.importId) {
+        if(!confirm("Remove this saved file from this device?")) return;
+        try { await window.nearby.removeFile(m); dialog.close(); }
+        catch { toast("Couldn’t remove this file.",true); }
+        return;
+      }
       save.disabled=true;
       if(!cachedModuleUrls.has(url)) await library.toggle(url);
       if(dialog.open && save.dataset.item===String(m.id)) refreshSave();
@@ -207,7 +216,7 @@ const notesReader = (() => {
     dialog.showModal();
     content.scrollTop=0;
     if (m.personal) {
-      $("note-info").textContent=[m.course_code,m.term,"Saved offline"].filter(Boolean).join(" · ");
+      $("note-info").textContent=[m.course_code,m.term,"Saved"].filter(Boolean).join(" · ");
       $("zoom-tools").hidden=false;
       notebook.paint(content,m.text);
       return;

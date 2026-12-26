@@ -101,14 +101,14 @@ const library = (() => {
     try {
       for (const [i,m] of missing.entries()) {
         if (!canUse() || !navigator.onLine) { failed+=missing.length-i; break; }
-        status.textContent="Saving "+(i+1)+" of "+missing.length+" · "+m.title;
+        status.textContent=explicit?"Saving "+m.title+"…":"";
         try { await save(m,explicit); }
         catch { failed++; }
         planner.storage();
       }
     } finally {
       busy=false;
-      status.textContent=failed?failed+(failed===1?" file":" files")+" not saved. Check your connection and free space.":"";
+      status.textContent=failed?"Some files couldn’t be saved. Check your connection and free space.":"";
       redraw();
     }
   }

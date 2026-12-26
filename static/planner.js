@@ -111,20 +111,12 @@ const planner = (() => {
   }
   function storage() {
     const files=(cache.modules||[]).filter(m=>!isHiddenCourse(m.course_code)), saved=files.filter(m=>cachedModuleUrls.has(filePath(m)));
-    const bytes=saved.reduce((sum,m)=>sum+(Number(m.size_bytes)||0),0);
-    el("storage-info").textContent=saved.length+" of "+files.length+" files saved"+(bytes?" · "+formatBytes(bytes):"");
-    el("storage-meter").max=files.length||1;
-    el("storage-meter").value=saved.length;
     el("save-library").disabled=!navigator.onLine||library.busy||files.length===saved.length||!("caches" in window);
     for (const button of el("modules-list").querySelectorAll("[data-cache-file]")) {
       button.disabled=library.busy || (!navigator.onLine && !cachedModuleUrls.has(button.dataset.cacheFile));
     }
     el("save-decks").disabled=!navigator.onLine||packing||!el("deck-course").value;
     el("deck-course").disabled=packing||!el("deck-course").value;
-    const counts=[[taskChanges.size,"task","tasks"],[outbox.notes.length,"note","notes"],
-      [outbox.attempts.length,"attempt","attempts"],[outbox.quizzes.length,"quiz","quizzes"]];
-    const waiting=counts.filter(([n])=>n).map(([n,one,many])=>n+" "+(n===1?one:many));
-    el("queue-info").textContent=waiting.length?"Waiting to sync · "+waiting.join(" · "):"No pending changes";
   }
   function savedCards(q, map = _loadJsonMap(FLASHCARD_CACHE_KEY)) {
     const deck=map[q.id];

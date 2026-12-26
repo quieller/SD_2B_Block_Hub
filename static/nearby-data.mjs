@@ -177,9 +177,10 @@ export async function saveItem(item) {
   const {title,kind,course,detail}=describe(item);
   const id=await fingerprint(serialize(item));
   await transact("readwrite",(labels,items)=>{
-    labels.put({id,owner:ownerId,title,kind,course,detail,at:Date.now()},[ownerId,id]);
+    labels.put({id,owner:ownerId,title,kind,course,detail,type:item[1],at:Date.now()},[ownerId,id]);
     items.put(item,[ownerId,id]);
   });
+  return id;
 }
 export const removeItem=id=>transact("readwrite",(labels,items)=>{
   labels.delete([ownerId,id]);
