@@ -286,34 +286,22 @@
             <button class="chip" data-mode="live" aria-pressed="false">Live battle</button>
             <button class="chip" data-mode="rank" aria-pressed="false">Rankings</button>
           </div>
-          <div id="arcade-hud" tabindex="-1" class="arcade-hud">
-            <div class="hud-left">
-              <div class="hud-lvl-badge" id="hud-level">Level 1</div>
-              <div>
-                <div class="hud-title">Quiz arcade</div>
-                <div class="hud-sub" id="hud-xp-text">0 XP</div>
-                <div class="hud-streak-row">
-                  <span id="hud-streak-pill" class="hud-mini-pill">
-                    <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2c1 6-6 7-4 12-2-1-3-3-3-5-4 6-1 13 6 13 8 0 11-10 1-20Z"/></svg>
-                    <span>0-day streak</span>
-                  </span>
-                  <span id="hud-goal-pill" class="hud-mini-pill">Today: 0/1 quiz</span>
-                </div>
-              </div>
+          <details id="arcade-hud">
+            <summary>
+              <span id="hud-level">Level 1</span>
+              <span id="hud-total">0 XP</span>
+              <span class="battery-bar" aria-hidden="true"><span class="battery-fill" id="hud-xp-bar"></span></span>
+              <span id="hud-streak-pill">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2c1 6-6 7-4 12-2-1-3-3-3-5-4 6-1 13 6 13 8 0 11-10 1-20Z"/></svg>
+                <span>0-day streak</span>
+              </span>
+              <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="progress-detail meta">
+              <span id="hud-xp-text"></span>
+              <span id="hud-goal-pill"></span>
             </div>
-            <div class="hud-right">
-              <div class="battery-bar" aria-label="XP progress">
-                <div class="battery-fill" id="hud-xp-bar"></div>
-              </div>
-              <button type="button" class="icon-btn" id="arcade-sound" aria-label="Arcade sounds" aria-pressed="true" title="Mute arcade sounds">
-                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M3 9h4l5-4v14l-5-4H3Z"/>
-                  <path class="sound-on" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>
-                  <path class="sound-off" d="m16 10 5 5m0-5-5 5"/>
-                </svg>
-              </button>
-            </div>
-          </div>
+          </details>
 
           <div class="arena-hub card-surface">
             <div class="arena-hub-head">
@@ -376,14 +364,12 @@
                 <span id="quizzes-count" class="meta count-label"></span>
               </div>
               <div class="card-actions-inline">
-                <button type="button" id="open-lecture-btn" class="secondary" aria-label="Scan notes">
-                  <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3l2-3h6l2 3h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg> Scan notes
-                </button>
+                <button type="button" class="secondary scan-nearby" data-qr-scan><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4M8 20H4v-4M4 12h16"/></svg> Scan QR</button>
                 <button type="button" id="open-create-quiz-btn" class="game-btn action-primary create-quiz-cta">Create quiz</button>
               </div>
             </div>
             <div class="quiz-search-wrap">
-              <div class="quiz-find"><input id="quiz-library-search" class="quiz-search-input" type="search" placeholder="Search quizzes or lessons" aria-label="Search quizzes" />
+              <div class="quiz-find"><input id="quiz-library-search" class="quiz-search-input" type="search" placeholder="Search quizzes" aria-label="Search quizzes" />
                 <button type="button" class="secondary" id="filter-quizzes" aria-controls="quiz-course-pills" aria-expanded="false">
                   <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h8m4 0h6M3 18h3m4 0h11"/><circle cx="13" cy="6" r="2.25"/><circle cx="8" cy="18" r="2.25"/></svg><span>Filter</span>
                 </button>
@@ -598,10 +584,17 @@
 
             <div class="card-surface">
               <div class="panel-heading">
-                <h2>Appearance</h2>
+                <h2>Preferences</h2>
                 <p id="theme-status" class="meta"></p>
               </div>
               <button type="button" id="profile-theme-btn" class="secondary full-btn">Switch to dark mode</button>
+              <button type="button" class="secondary full-btn" id="arcade-sound" aria-label="Quiz sounds" aria-pressed="true" title="Mute arcade sounds">
+                <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+                  <path class="sound-on" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>
+                  <path class="sound-off" d="m16 10 5 5m0-5-5 5"/>
+                </svg> Quiz sounds <span id="sound-state" aria-hidden="true"></span>
+              </button>
             </div>
 
             <div class="card-surface">

@@ -784,13 +784,6 @@ main {
   line-height: 1.3;
 }
 
-.subject-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: auto;
-}
-
 .subject-hero {
   margin-bottom: 18px;
   border-color: var(--tone-blue);
@@ -1029,70 +1022,6 @@ button.secondary.full-btn {
   gap: 18px;
 }
 
-.arcade-hud {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 14px;
-  padding: 18px 20px;
-  border-radius: 16px;
-  background: var(--surface);
-  border: 2px solid var(--border);
-  border-bottom: 5px solid var(--border-strong);
-  color: var(--fg-strong);
-}
-
-.hud-sub {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--muted);
-  margin-top: 2px;
-}
-
-.arcade-hud .battery-bar {
-  flex: 1;
-  background: var(--border);
-}
-
-.arcade-hud .battery-fill {
-  background: var(--tone-gold);
-}
-
-.hud-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.hud-lvl-badge {
-  padding: 8px 14px;
-  border-radius: 12px;
-  background: var(--tone-gold);
-  color: var(--on-gold);
-  font-weight: 800;
-  font-size: 14px;
-  letter-spacing: 0.04em;
-  border: 2px solid var(--tone-gold-dark);
-  border-bottom: 4px solid var(--tone-gold-dark);
-  white-space: nowrap;
-}
-
-.hud-title {
-  font-size: 18px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.hud-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1;
-  min-width: 160px;
-  max-width: 300px;
-}
-
 #arcade-sound[aria-pressed="true"] .sound-off,
 #arcade-sound[aria-pressed="false"] .sound-on {
   display: none;
@@ -1328,20 +1257,6 @@ button.secondary.full-btn {
   border-bottom-color: var(--tone-green-dark);
 }
 
-.stage-actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.stage-actions .game-btn {
-  flex: 1;
-  margin-top: 0;
-  min-height: 40px;
-  padding: 8px 10px;
-  font-size: 12px;
-}
-
 .best-pill {
   font-size: 10.5px;
   font-weight: 800;
@@ -1571,7 +1486,7 @@ button.secondary.full-btn {
   border-color: var(--red-border);
 }
 
-.arcade-hud, .xp-gain-pill, .streak-pill, .score-row, .score-big,
+#arcade-hud, .xp-gain-pill, .streak-pill, .score-row, .score-big,
 .timer-pill, .count-label, .code-input, .arena-code, .profile-stat-val,
 .admin-stat-val, .lb-table, .lb-row, .mini-chip, .best-pill {
   font-variant-numeric: tabular-nums;
@@ -1990,7 +1905,7 @@ body.gate-locked {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
-  #tab-quizzes > :is(.arcade-hud, .quiz-browser-section, .scores-panel) {
+  #tab-quizzes > :is(#arcade-hud, .quiz-browser-section, .scores-panel) {
     grid-column: 1 / -1;
     min-width: 0;
   }
@@ -2740,39 +2655,6 @@ body.modal-open {
   border: 1px solid var(--amber-border);
 }
 
-/* Daily Streak & Goal Pills */
-.hud-streak-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
-
-.hud-mini-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  gap: 4px;
-  background: var(--surface-subtle);
-  border: 2px solid var(--border);
-  color: var(--fg-secondary);
-}
-
-.hud-mini-pill.is-active {
-  background: var(--amber-bg);
-  color: var(--amber-fg);
-  border-color: var(--amber-border);
-}
-
-.hud-mini-pill.is-done {
-  background: var(--tone-green-soft);
-  color: var(--green-fg);
-  border-color: var(--green-border);
-}
-
 /* Quiz Search & Course Filter Pills */
 .quiz-search-wrap {
   display: flex;
@@ -3086,26 +2968,13 @@ body.modal-open {
   .bottom-nav { gap: 0; padding-inline: 2px; }
   .bottom-nav button { font-size: clamp(9px, 2.8vw, 11px); padding-inline: 0; }
   #status-text { white-space: normal; line-height: 1.15; }
-  .hud-left { gap: 10px; }
-  .hud-left > :last-child { min-width: 0; }
-  .hud-lvl-badge { padding: 7px 9px; }
   .arena-code {
     font-size: 30px;
     letter-spacing: 0.16em;
   }
-  .stage-actions { flex-wrap: wrap; }
-  .stage-actions .game-btn { flex-basis: 102px; padding-inline: 6px; }
-  .stage-actions .flashcard-open-btn { flex-grow: 1; }
   .lb-table :is(th, td) { padding-inline: 4px; }
   .lb-col-player { min-width: 72px; overflow-wrap: anywhere; }
   .lb-table .lb-col-rank { width: 32px; }
-  .arcade-hud {
-    padding: 14px;
-  }
-  .hud-right {
-    min-width: 100%;
-    max-width: 100%;
-  }
   .bottom-nav .nav-icon {
     width: 18px;
     height: 18px;
@@ -3265,20 +3134,10 @@ body.modal-open {
 #practice-ready { color:var(--fg-secondary) }
 #deck-status { color:var(--green-fg) }
 #tab-quizzes .quiz-search-input { margin-top:0 }
-#tab-quizzes .arcade-hud { margin:0 }
 #tab-quizzes .quiz-browser-head { margin-block:0 }
 #plan-dates button { font-size:18px }
 #plan-dates #plan-today { font-size:13px }
 @media(max-width:540px) {
-  #tab-quizzes .arcade-hud { padding:10px 12px; gap:8px; position:relative }
-  #tab-quizzes .hud-left { padding-right:36px; align-items:flex-start }
-  #tab-quizzes .hud-right { min-height:0; width:100%; gap:0 }
-  #tab-quizzes .hud-right .battery-bar { height:6px; margin:0 }
-  #arcade-sound { position:absolute; top:8px; right:8px }
-  #tab-quizzes .hud-streak-row { gap:4px; margin-top:6px }
-  #tab-quizzes .hud-mini-pill { font-size:11px; padding:3px 6px }
-  #tab-quizzes .hud-title { font-size:15px }
-  #tab-quizzes .hud-sub { font-size:12px }
   #tab-quizzes .quiz-browser-head { gap:6px }
   #tab-quizzes .create-quiz-cta { padding:8px; font-size:12px }
   .subject-hero .chips { display:grid; grid-template-columns:1fr 1fr }

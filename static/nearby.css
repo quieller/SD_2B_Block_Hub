@@ -5,14 +5,41 @@
     min-height:44px; margin:0; padding:8px 13px; border:var(--card-line);
     background:var(--tile); color:var(--leaf); font-size:14px
   }
-  .share-stage { width:40px; padding:0; min-height:40px }
+  .quiz-actions,.stage-actions {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px
+  }
+  .quiz-actions { padding-top:14px; margin-top:auto }
+  .stage-actions { margin-top:8px }
+  .quiz-actions button,.stage-actions button {
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px;
+    font-size:14px; padding:6px 4px; margin:0; border-radius:12px
+  }
+  .quiz-actions .share-stage,#share-quiz {
+    background:var(--nav-on); color:var(--leaf); box-shadow:none; border:1px solid transparent
+  }
+  .stage-actions button { background:none; border:none; color:var(--fg-secondary); box-shadow:none }
+  @media(hover:hover) {
+    .stage-actions button:hover { background:var(--inner) }
+    .quiz-actions .share-stage:hover,#share-quiz:hover { border-color:var(--leaf) }
+  }
+  #tab-quizzes .quick-practice {
+    padding:14px; background:var(--tile); border:var(--card-line); border-radius:16px;
+    box-shadow:var(--raised)
+  }
+  #tab-quizzes #solo-quiz-picker-btn { padding:8px 12px; box-shadow:none; border:1px solid var(--border) }
+  #tab-quizzes .quick-practice > button:not(.quiz-picker-trigger) { min-height:46px }
+  .quiz-browser-head .scan-nearby { color:var(--fg-secondary) }
+  @media(max-width:560px) {
+    #tab-quizzes .quick-practice { padding:10px }
+    #tab-quizzes #solo-quiz-picker-btn { padding:8px; margin-bottom:3px }
+    #tab-quizzes .quiz-browser-head { gap:6px }
+    .quiz-actions button,.stage-actions button { font-size:13px }
+  }
   #share-draft { margin-top:12px }
   #note-controls #share-note { margin-left:auto; color:var(--leaf) }
-  .nearby-receive,.nearby-buttons,.nearby-row {
+  .nearby-buttons,.nearby-row {
     display:flex; gap:12px; align-items:center; flex-wrap:wrap
   }
-  .nearby-receive { gap:10px; margin-top:-5px }
-  .nearby-receive .meta { margin:0; flex:1; min-width:125px }
   #room-transport { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:12px 0 18px; max-width:460px }
   .arena-hub:not(.is-nearby) .nearby-buttons,
   .arena-hub.is-nearby :is(#arena-create-btn,#arena-activity,#arena-lan-pill,.arena-box:nth-child(2)) { display:none }
@@ -64,7 +91,7 @@
     :is(#nearby-actions,.nearby-buttons,.nearby-lobby) button:active { transform:translateY(3px); box-shadow:none }
   }
   @media(max-width:800px) {
-    .quick-practice { grid-template-columns:1fr 1.32fr 1fr; gap:8px }
+    .quick-practice { grid-template-columns:1fr 1fr 1fr; gap:8px }
     #solo-quiz-picker-btn { grid-column:1/-1 }
     #tab-quizzes .quick-practice button { font-size:13px; padding:8px 3px; min-height:44px }
     #share-quiz { gap:4px }

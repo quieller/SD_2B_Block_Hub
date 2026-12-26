@@ -485,11 +485,6 @@ const lectureBuilder = (() => {
       window.addEventListener("online", prepare);
       navigator.serviceWorker?.addEventListener("controllerchange", prepare);
     }
-    el("open-lecture-btn").onclick = () => {
-      showTab("quiz-create");
-      selectQuestionMethod("lecture-builder");
-      document.querySelector(".method-switch").scrollIntoView({ block: "start" });
-    };
     el("take-photo").onclick = () => el("lecture-camera").click();
     el("choose-photo").onclick = () => el("lecture-photo").click();
     for (const id of ["lecture-camera", "lecture-photo"]) {

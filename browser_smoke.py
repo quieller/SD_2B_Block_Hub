@@ -14,7 +14,8 @@ def check_offline_lecture(page, context):
     context.set_offline(True)
     page.reload()
     page.click('[data-tab="quizzes"]:visible')
-    page.click("#open-lecture-btn")
+    page.click("#open-create-quiz-btn")
+    page.click('[aria-controls="lecture-builder"]')
     assert page.get_attribute("#lecture-camera", "capture") == "environment"
     # Exercise the real, cold OCR worker on a reproducible slide with the network off.
     slide = page.evaluate("""() => {
@@ -265,6 +266,24 @@ def check_studio(page):
     assert page.get_attribute('[data-view="timetable"]', 'aria-pressed') == 'true'
     page.click('[data-tab="quizzes"]:visible')
     assert page.is_visible("#quizzes-list") and not page.locator(".study-report").count()
+    assert not page.is_visible("#arcade-sound")
+    page.click("#arcade-hud summary")
+    assert page.is_visible("#hud-xp-text")
+    page.click("#arcade-hud summary")
+    page.click('[data-tab="profile"]:visible')
+    sound=page.locator("#arcade-sound")
+    initial=sound.get_attribute("aria-pressed")
+    sound.click()
+    assert sound.get_attribute("aria-pressed")!=initial
+    assert page.inner_text("#sound-state")==("Off" if initial=="true" else "On")
+    sound.click()
+    page.click('[data-tab="subjects"]:visible')
+    assert not page.locator("#subjects-grid .pill").count()
+    page.locator("#subjects-grid .subject-card").first.click()
+    page.locator("#subject-detail .quiz-actions .share-stage").first.click()
+    page.wait_for_selector("#nearby-view canvas")
+    page.click("#nearby-close")
+    page.click('[data-tab="quizzes"]:visible')
     page.click("#filter-quizzes")
     page.click('[data-quiz-course-pill="IT 2207"]')
     assert page.inner_text("#filter-quizzes")=="IT 2207"

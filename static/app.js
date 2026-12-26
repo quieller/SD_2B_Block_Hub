@@ -380,7 +380,8 @@ const arcadeAudio = (() => {
     if (!button) return;
     function update() {
       button.setAttribute("aria-pressed", String(enabled));
-      button.title = enabled ? "Mute arcade sounds" : "Enable arcade sounds";
+      button.title = enabled ? "Mute quiz sounds" : "Enable quiz sounds";
+      document.getElementById("sound-state").textContent = enabled ? "On" : "Off";
     }
     button.addEventListener("click", () => {
       enabled = !enabled;
@@ -987,6 +988,10 @@ function populateSubjectPickers(subjects) {
   }
 }
 
+function quizShareButton(id) {
+  return `<button type="button" class="secondary share-stage" aria-label="Share quiz by QR" title="Share quiz by QR" data-share-quiz="${escapeHtml(id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12 0h2v2h-2zm6-1v3m-7 4h3m4-1v1h-1"/></svg> Share QR</button>`;
+}
+
 function renderSubjects() {
   const subjects = buildSubjectsData();
   populateSubjectPickers(subjects);
@@ -1005,21 +1010,13 @@ function renderSubjects() {
     grid.innerHTML = subjects.length
       ? subjects
           .map((s, idx) => {
-            const taskCount = s.tasks.filter((t) => String(t.kind || "").toLowerCase() !== "announcement").length;
-            const annCount = s.tasks.length - taskCount;
             return `<button type="button" class="card card-animate subject-card" style="--i:${idx};--course:${studio.color(s.code)}" data-open-subject="${escapeHtml(s.code)}">
               <div class="subject-card-top">
                 <span class="subject-code">${escapeHtml(s.code)}</span>
                 <span class="subject-arrow" aria-hidden="true">→</span>
               </div>
               <div class="subject-name">${escapeHtml(s.name || "Subject")}</div>
-              ${s.professor ? `<div class="space-after meta">${escapeHtml(s.professor)}</div>` : ""}
-              <div class="subject-stats">
-                <span class="pill pill-task">${taskCount} Task${taskCount === 1 ? "" : "s"}</span>
-                <span class="pill pill-task">${annCount} Ann</span>
-                <span class="pill ${s.quizzes.length ? "pill-ann" : "pill-task"}">${s.quizzes.length} Quiz${s.quizzes.length === 1 ? "" : "zes"}</span>
-
-              </div>
+              ${s.professor ? `<div class="meta">${escapeHtml(s.professor)}</div>` : ""}
             </button>`;
           })
           .join("")
@@ -1053,11 +1050,13 @@ function renderSubjects() {
           return `<article class="card card-animate" style="--i:${idx}">
             <div class="card-top">
               <span class="pill ${q.source === "bot" ? "pill-ann" : "pill-task"}">${copyHtml(author)}</span>
-              <button type="button" class="secondary share-stage" aria-label="Share quiz by QR" title="Share quiz by QR" data-share-quiz="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12 0h2v2h-2zm6-1v3m-7 4h3m4-1v1h-1"/></svg></button>
-        <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
+              <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
             </div>
             <h3>${copyHtml(q.title)}</h3>
-            <button type="button" class="start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}">Start quiz</button>
+            <div class="quiz-actions">
+              <button type="button" class="start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}">Start quiz</button>
+              ${quizShareButton(q.id)}
+            </div>
           </article>`;
         })
         .join("")}</div>`
@@ -1262,17 +1261,19 @@ function renderQuizStageCard(q, idx, showCourse = true) {
       <div class="card-actions-inline">
         ${badgeBest}
         ${planner.hasDeck(q.id)?'<span class="pill pill-task">Saved offline</span>':""}
-        <button type="button" class="secondary share-stage" aria-label="Share quiz by QR" title="Share quiz by QR" data-share-quiz="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h6v6H3zm12 0h6v6h-6zM3 15h6v6H3zm12 0h2v2h-2zm6-1v3m-7 4h3m4-1v1h-1"/></svg></button>
         <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
         ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="quiz" data-id="${escapeHtml(q.id)}">Delete</button>` : ""}
       </div>
     </div>
     <h3>${copyHtml(showCourse ? q.title : shortTitle)}</h3>
     ${showCourse ? `<div class="meta">${escapeHtml(q.course_code || "SD - 2B")}</div>` : ""}
+    <div class="quiz-actions">
+      <button type="button" class="game-btn action-primary start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l12-8Z"/></svg> ${navigator.onLine?"Start quiz":planner.hasDeck(q.id)?"Practice offline":"Online only"}</button>
+      ${quizShareButton(q.id)}
+    </div>
     <div class="stage-actions">
-      <button type="button" class="game-btn action-primary start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l12-8Z"/></svg> ${navigator.onLine?"Play solo":planner.hasDeck(q.id)?"Practice offline":"Online only"}</button>
-      <button type="button" class="game-btn action-host host-stage-btn" data-host-quiz-id="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12h.01M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg> Host now</button>
-      <button type="button" class="secondary flashcard-open-btn" data-flashcards-id="${escapeHtml(q.id)}" title="Review flashcards">Cards</button>
+      <button type="button" class="secondary flashcard-open-btn" data-flashcards-id="${escapeHtml(q.id)}" title="Review flashcards">Flashcards</button>
+      <button type="button" class="game-btn action-host host-stage-btn" data-host-quiz-id="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12h.01M8 8a6 6 0 0 0 0 8m8-8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg> Host live</button>
     </div>
   </article>`;
 }
@@ -1653,7 +1654,8 @@ function updateArcadeHud() {
   const pct = Math.min(100, Math.round((intoLevel / 500) * 100));
 
   lvlEl.textContent = `Level ${level}`;
-  txtEl.textContent = `${xp} XP · ${500 - intoLevel} XP to Level ${level + 1} · ${runs} run${runs === 1 ? "" : "s"}`;
+  document.getElementById("hud-total").textContent = xp.toLocaleString()+" XP";
+  txtEl.textContent = `${500 - intoLevel} XP to Level ${level + 1} · ${runs} run${runs === 1 ? "" : "s"}`;
   barEl.style.width = `${pct}%`;
 
   const { streak, todayDone, frozen } = computeDailyStreak(mine);
@@ -1667,7 +1669,6 @@ function updateArcadeHud() {
   }
   if (goalEl) {
     goalEl.textContent = todayDone ? "Studied today" : frozen ? "Freeze used · Play today" : "One missed day covered";
-    goalEl.classList.toggle("is-done", todayDone);
   }
 }
 

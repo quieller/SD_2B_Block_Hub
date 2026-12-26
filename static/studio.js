@@ -80,7 +80,7 @@ const studio = (() => {
   function describe() {
     updateArenaQuizPickerTrigger("solo",pool);
     const q=selected();
-    $("quick-start").disabled=$("quick-cards").disabled=!q;
+    $("quick-start").disabled=$("quick-cards").disabled=$("share-quiz").disabled=!q;
     $("quick-start").textContent=navigator.onLine?"Start quiz":"Practice offline";
     if (q && saved.has(q.id)) $("solo-quiz-picker-meta").textContent+=" · Saved offline";
   }

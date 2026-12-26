@@ -102,7 +102,7 @@ input,select,textarea,.quiz-search-input { font-weight: 600; border-width:1px }
 #name-gate .gate-brand { flex-direction:column; gap:12px; text-align:center }
 .gate-brand .wordmark { font-size:25px }
 .gate-brand .wordmark svg { width:32px; height:32px }
-#name-gate .name-gate-card,.note-group,#tab-quizzes .arcade-hud,
+#name-gate .name-gate-card,.note-group,
 #tab-quiz-create .card-surface,#tab-schedule .day-group,.task-card {
   border:var(--card-line); box-shadow:var(--raised); border-radius: 16px
 }
@@ -116,11 +116,6 @@ input,select,textarea,.quiz-search-input { font-weight: 600; border-width:1px }
 #study-modes,#plan-modes,.method-switch { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; overflow:visible; width:100%; margin:0; padding:0 0 3px }
 #study-modes { max-width:650px }
 #plan-modes { grid-template-columns:repeat(2,minmax(0,1fr)); max-width:445px }
-#tab-quizzes .arcade-hud { padding:20px 23px; background:var(--surface-subtle); color:var(--fg) }
-#tab-quizzes .hud-title { color:var(--fg); font-size:22px; font-weight: 800; letter-spacing:-.035em }
-#tab-quizzes .hud-sub { color:var(--muted); font-weight: 700 }
-#hud-level { background:#ffdbb1; color:#5b2a09; border:2px solid #eea66d; box-shadow:0 3px 0 #cd7d42; font-weight: 800; border-radius: 16px}
-#tab-quizzes .hud-mini-pill { background:var(--surface); border:1px solid var(--border-strong); font-weight: 800; color:var(--fg-secondary) }
 #tab-quizzes .battery-bar { border:0; background:var(--border-strong) }
 #tab-quizzes .battery-fill { background:var(--orange) }
 #tab-quizzes .quiz-browser-section { gap:19px }
@@ -190,11 +185,8 @@ input,select,textarea,.quiz-search-input { font-weight: 600; border-width:1px }
   .create-quiz-wrap .card-surface { padding:15px }
   .method-switch { grid-template-columns:.88fr .88fr 1.25fr }
   #study-modes,#plan-modes,.method-switch { gap:6px }
-  #tab-quizzes .arcade-hud { padding:13px }
   #tab-quizzes .quiz-browser-section { gap:14px }
   #quiz-course-pills { scrollbar-width:none }
-  #tab-quizzes .hud-title { font-size:18px }
-  #hud-level { padding:9px; font-size:14px }
   #course-row { padding-bottom:8px }
 }
 @media(max-width:380px) {
@@ -279,7 +271,7 @@ body:has(#note-reader[open]) { overflow:hidden }
 @media(prefers-reduced-motion:no-preference) {
   #note-reader[open] { animation:enter .22s var(--motion) }
   #tab-quiz-create .method-switch ~ div:not([hidden]) { animation:enter .2s var(--motion) }
-  :is(#tab-home .solid,#course-row button,#study-modes .chip,#plan-modes .chip,.create-shortcut,#tab-quizzes .create-quiz-cta,#save-quiz-btn,#arcade-sound,#open-lecture-btn,.method-switch button,#add-question-btn,#paste-add,#name-gate button[type=submit],#quiz-runner .arcade-opt):active:not(:disabled) {
+  :is(#tab-home .solid,#course-row button,#study-modes .chip,#plan-modes .chip,.create-shortcut,#tab-quizzes .create-quiz-cta,#save-quiz-btn,#arcade-sound,.method-switch button,#add-question-btn,#paste-add,#name-gate button[type=submit],#quiz-runner .arcade-opt):active:not(:disabled) {
     transform:translateY(3px); transition-duration:65ms; scale:1; box-shadow:none; border-bottom-width:2px
   }
   :is(#tab-home .solid,.create-shortcut,#tab-quizzes .create-quiz-cta,#save-quiz-btn,#add-question-btn,#paste-add,#name-gate button[type=submit]):active:not(:disabled) { border-bottom-width:0 }
@@ -346,7 +338,6 @@ body { background:var(--wash) }
 #hub-results button { margin:0; font-weight: 800; background:none; padding:12px 14px; min-height: 48px }
 #hub-results button:hover,#hub-results button:focus-visible { background:var(--nav-on) }
 #hub-results small { font-size:12px; color:var(--leaf) }
-#arcade-sound { color:var(--fg) }
 @media (min-width:960px) and (max-width:1180px) {
   .app-shell .topbar { gap:16px }
   .nav-list .nav-btn { padding:0 9px; font-size:14px }
@@ -629,6 +620,10 @@ body { background:var(--wash) }
 #arena-quiz-options .quiz-picker-option.selected { border-color:var(--press); background:var(--nav-on) }
 #arena-quiz-options .quiz-picker-option:hover { border-color:var(--press) }
 #arena-quiz-modal .quiz-picker-search-wrap input { background:var(--surface); font-size:16px }
+#filter-quizzes:not([hidden]) { display:flex; flex:none; align-items:center; gap:6px; padding:9px 12px; margin:0; font-size:14px; border:var(--card-line); background:var(--tile); min-height: 48px }
+#filter-quizzes.has-filter,#filter-quizzes[aria-expanded=true] { color:var(--leaf); background:var(--nav-on); border-color:var(--press) }
+#filter-quizzes .nav-icon { width:17px; height:17px }
+.quiz-find:has(#filter-quizzes[aria-expanded=false]) + #quiz-course-pills { display:none }
 @media(max-width:760px) {
   #tab-schedule #plan-modes { max-width:none }
   #weekday-links { display:flex; gap:5px; position:sticky; top:64px; background:var(--wash); padding-block:7px; z-index:5; margin-bottom:8px }
@@ -637,11 +632,7 @@ body { background:var(--wash) }
   #deadline-modes { gap:5px }
   #deadline-modes button,#plan-export { padding-inline:10px; font-size:13px }
   #plan-heading { font-size:20px; margin-bottom:5px }
-  #filter-quizzes:not([hidden]) { display:flex; flex:none; align-items:center; gap:6px; padding:9px 12px; margin:0; font-size:14px; border:var(--card-line); background:var(--tile); min-height: 48px }
-  #filter-quizzes.has-filter,#filter-quizzes[aria-expanded=true] { color:var(--leaf); background:var(--nav-on); border-color:var(--press) }
-  #filter-quizzes .nav-icon { width:17px; height:17px }
   #quiz-course-pills { flex-wrap:wrap; gap:6px }
-  .quiz-find:has(#filter-quizzes[aria-expanded=false]) + #quiz-course-pills { display:none }
   #quiz-course-pills .chip { flex:1; min-width:58px; padding:6px 9px }
   #quiz-library-search::placeholder { font-size:14px }
   #arena-quiz-chips { flex-wrap:wrap; gap:5px; max-height:95px; overflow:auto }
@@ -691,12 +682,37 @@ a.lesson:hover .meet-link, a.lesson:focus-visible .meet-link { text-decoration:u
 
 /* Shared interaction states sit above the layout and component skins. */
 @layer controls {
+  #arcade-hud { margin-block:-7px; color:var(--fg-secondary) }
+  #arcade-hud summary {
+    display:flex; align-items:center; gap:12px; list-style:none; min-height:46px;
+    cursor:pointer; font-size:14px; font-weight:800; border-radius:10px
+  }
+  #arcade-hud summary::-webkit-details-marker { display:none }
+  #arcade-hud[open] summary > svg { transform:rotate(180deg) }
+  #hud-level {
+    background:var(--amber-bg); color:var(--amber-fg); border-radius:9px;
+    padding:5px 9px; white-space:nowrap
+  }
+  #arcade-hud .battery-bar { flex:1; height:7px; max-width:340px; margin:0 auto 0 0 }
+  #arcade-hud .battery-fill { display:block }
+  #hud-streak-pill { display:inline-flex; align-items:center; gap:4px }
+  #hud-streak-pill.is-active svg { color:var(--amber-fg); fill:var(--orange) }
+  .progress-detail { display:flex; flex-wrap:wrap; gap:4px 16px; justify-content:space-between; margin:0 0 9px }
+  #personal-settings #arcade-sound { display:flex; align-items:center; justify-content:center; margin-top:12px }
+  #sound-state { color:var(--muted) }
+  #arcade-sound[aria-pressed=true] #sound-state { color:var(--leaf) }
+  @media(max-width:560px) {
+    #arcade-hud summary { gap:7px; font-size:12px }
+    #hud-level { padding:4px 6px }
+    #arcade-hud summary svg { width:16px; height:16px }
+  }
+
   :root { --compact:40px; --control:44px; --hero:48px }
   :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea) { border-radius:10px }
   :is(input:not([type=checkbox],[type=radio],[type=file]),select) { min-height:var(--control) }
   :is(#name-gate .name-gate-card,.challenge,.quiz-picker-panel,#note-reader,dialog) { border-radius:20px }
-  :is(.card,.card-surface,.folder-card,.day-box,.day-group,.task-card,.note-group,.arcade-hud) { border-radius:16px }
-  :is(.pill,.game-tag,.avatar,.best-pill,.hud-mini-pill) { border-radius:999px }
+  :is(.card,.card-surface,.folder-card,.day-box,.day-group,.task-card,.note-group) { border-radius:16px }
+  :is(.pill,.game-tag,.avatar,.best-pill) { border-radius:999px }
   :is(.game-btn,.link-btn,button.secondary,.full-btn,.chip,.solid,.create-shortcut,button[type=submit]) { border-radius:12px }
   #daily-start { min-height:var(--hero) }
   :is(.full-btn,#name-gate button[type=submit],.create-shortcut,#open-create-quiz-btn,#save-quiz-btn,#open-meet) { min-height:var(--control) }
@@ -716,7 +732,7 @@ a.lesson:hover .meet-link, a.lesson:focus-visible .meet-link { text-decoration:u
     padding:3px 2px 6px; gap:8px
   }
   .mode-switch button,
-  #open-lecture-btn,#arcade-sound {
+  #arcade-sound {
     background:var(--tile); color:var(--fg-secondary); border:2px solid var(--border-strong);
     box-shadow:var(--raised); border-radius:12px; font-size:15px; font-weight:800;
     margin:0; padding:6px 10px; min-width:0; min-height:var(--control); gap:6px;
@@ -733,13 +749,11 @@ a.lesson:hover .meet-link, a.lesson:focus-visible .meet-link { text-decoration:u
     font-weight:700; margin:0; padding:6px; min-height:var(--compact); text-decoration:underline; text-underline-offset:3px
   }
   #name-gate .text-action { margin:6px auto 0; display:flex; width:fit-content }
-  .close-control,.quiz-picker-close,#close-class-alert,#arcade-sound,#close-search {
+  .close-control,.quiz-picker-close,#close-class-alert,#close-search {
     width:var(--compact); min-width:var(--compact); min-height:var(--compact); padding:0; margin:0; flex:none
   }
   .achievement svg { color:var(--leaf) }
   .deadline-marker { display:inline-block; width:7px; height:7px; border-radius:999px; background:currentColor }
-  #open-lecture-btn { width:auto; white-space:nowrap }
-  #open-lecture-btn svg { width:18px; height:18px }
   #tab-quizzes .quiz-browser-head { flex-wrap:wrap; gap:12px }
   #open-create-quiz-btn { padding:8px 15px; font-size:15px }
   #lecture-builder { margin-top:18px }
@@ -766,12 +780,12 @@ a.lesson:hover .meet-link, a.lesson:focus-visible .meet-link { text-decoration:u
   #hub-search { min-height:var(--control); flex:1 }
   @media (hover: hover) and (pointer: fine) {
     .mode-switch button:not(.active,[aria-pressed=true]):hover,
-    #open-lecture-btn:hover,#arcade-sound:hover,#zoom-tools button:enabled:hover { background:var(--inner); border-color:var(--muted) }
+    #arcade-sound:hover,#zoom-tools button:enabled:hover { background:var(--inner); border-color:var(--muted) }
     .text-action:hover { color:var(--fg) }
   }
   @media (prefers-reduced-motion: no-preference) {
     .mode-switch button:active:not(:disabled),
-    :is(#open-lecture-btn,#arcade-sound,#name-gate button[type=submit],.create-shortcut,#open-create-quiz-btn,#save-quiz-btn,#open-meet,.subject-card,.folder-card):active:not(:disabled) {
+    :is(#arcade-sound,#name-gate button[type=submit],.create-shortcut,#open-create-quiz-btn,#save-quiz-btn,#open-meet,.subject-card,.folder-card):active:not(:disabled) {
       transform:translateY(3px); box-shadow:none; scale:1; transition-duration:65ms
     }
   }
@@ -797,14 +811,14 @@ a.lesson:hover .meet-link, a.lesson:focus-visible .meet-link { text-decoration:u
     .search-field:focus-within { padding-right:3px }
     .search-field:focus-within #close-search { display:inline-flex }
     #hub-search::-webkit-search-cancel-button { display:none }
-    #open-lecture-btn,#open-create-quiz-btn { padding-inline:10px; font-size:14px }
+    #open-create-quiz-btn { padding-inline:10px; font-size:14px }
     .quiz-browser-head .card-actions-inline { flex-wrap:nowrap }
     #scan-source .lecture-actions { grid-template-columns:1fr 1fr }
     #use-text { grid-column:1/-1 }
   }
   @media (max-width:470px) {
     .quiz-browser-head .card-actions-inline { display:grid; width:100%; grid-template-columns:1fr 1fr; gap:9px }
-    #open-lecture-btn,#open-create-quiz-btn { padding-inline:5px }
+    #open-create-quiz-btn { padding-inline:5px }
     #study-modes { grid-template-columns:1.14fr 1fr .96fr }
     #tab-home .toolbar button { padding-inline:3px }
   }
