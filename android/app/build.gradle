@@ -1,0 +1,88 @@
+plugins {
+    id 'com.android.application' version '9.0.1'
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.3.20'
+}
+
+android {
+    namespace 'app.twobyte.hub'
+    compileSdk = 37
+    defaultConfig {
+        applicationId 'app.twobyte.hub'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'ORIGIN', '"https://sd2bblockhub-production.up.railway.app"'
+    }
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
+    buildTypes {
+        debug {
+            def host = providers.gradleProperty('localServer').orNull
+            if (host) {
+                if (!(host ==~ /http:\/\/127\.0\.0\.1:[0-9]{1,5}/)) throw new GradleException("Use adb reverse and localhost")
+                buildConfigField 'String', 'ORIGIN', '"' + host + '"'
+                applicationIdSuffix '.local'
+            }
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+        preview {
+            initWith release
+            applicationIdSuffix '.preview'
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.lifecycle:lifecycle-viewmodel:2.10.0'
+    implementation platform('androidx.compose:compose-bom:2026.03.01')
+    implementation 'androidx.activity:activity-compose:1.13.0'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+}
+
+// Package only the checked-in study tools, never the server database or private files.
+def assetsDir = layout.buildDirectory.dir('generated/tools')
+def web = rootProject.file('..')
+def prepareTools = tasks.register('prepareTools', Sync) {
+    from(new File(web,'static')) {
+        into('static')
+        exclude 'sw.js', 'manifest.json'
+    }
+    def pages = new File(web,'templates')
+    inputs.files(['index','practice','nearby'].collect { new File(pages,it+'.html') })
+    into(assetsDir)
+    doLast {
+        def readPage = { name -> new File(pages,name+'.html').getText('UTF-8') }
+        def html = readPage('index')
+            .replace("{% include 'practice.html' %}",readPage('practice'))
+            .replace('{% include "nearby.html" %}',readPage('nearby'))
+            .replace('{{ public_url }}','')
+            .replace('<link rel="manifest" href="/static/manifest.json" />','')
+            .replace('</head>', '<script src="/native-session.js"></script><link rel="stylesheet" href="/tools.css"></head>')
+            .replace('</body>', '<script src="/tools.js"></script></body>')
+        if (html.contains('{%') || html.contains('{{')) throw new GradleException("Unrendered HTML in study tools")
+        def dir = assetsDir.get().asFile
+        new File(dir,'tools.html').setText(html,'UTF-8')
+        def mainJs = new File(dir, 'static/app.js')
+        mainJs.setText(mainJs.getText('UTF-8').replace('navigator.serviceWorker.register("/sw.js")','Promise.resolve()'),'UTF-8')
+        def scan = new File(dir, 'static/lecture.js')
+        scan.setText(scan.getText('UTF-8').replace('async function preparePack() {',
+            'async function preparePack() { if(window.androidTools) { status.textContent="Ready offline · English"; return; }'),'UTF-8')
+    }
+}
+android.sourceSets.main.assets.srcDir(assetsDir.get().asFile)
+tasks.named('preBuild').configure { dependsOn(prepareTools) }

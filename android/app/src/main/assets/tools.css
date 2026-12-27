@@ -1,0 +1,18 @@
+/* Native chrome owns navigation, preferences and authentication. */
+.topbar, .bottom-nav, #page-title, #profile-theme-btn, #logout-btn,
+#personal-settings .card-surface:has(#profile-theme-btn),
+#personal-settings .card-surface:has(#enable-push-btn),
+#personal-settings .card-surface:has(#profile-install-btn) { display:none !important }
+body, .app-shell, .content-wrap { padding-top:0 !important; padding-bottom:0 !important }
+.app-shell main { padding-top:10px !important; padding-bottom:22px !important }
+html[data-theme=dark] { color-scheme:dark }
+body { overscroll-behavior-y:contain }
+
+/* WebView can report a zero dynamic viewport during an IME transition. */
+#writer[open], #note-reader[open] {
+    height:min(820px, calc(var(--pane-height, 100vh) - 12px)) !important;
+    max-height:none !important;
+}
+#nearby-dialog { max-height:calc(var(--pane-height, 100vh) - 16px) !important }
+#nearby-view :is(canvas,video) { width:min(100%,calc(var(--pane-height, 100vh) * .48)) }
+#note-heading { max-height:120px }
