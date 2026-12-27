@@ -1012,7 +1012,7 @@ function renderSubjects() {
           .map((s, idx) => {
             return `<button type="button" class="card card-animate subject-card" style="--i:${idx};--course:${studio.color(s.code)}" data-open-subject="${escapeHtml(s.code)}">
               <div class="subject-card-top">
-                <span class="subject-code">${escapeHtml(s.code)}</span>
+                <span class="subject-code">${studio.courseIcon(s.code)}${escapeHtml(s.code)}</span>
                 <span class="subject-arrow" aria-hidden="true">→</span>
               </div>
               <div class="subject-name">${escapeHtml(s.name || "Subject")}</div>
@@ -1519,9 +1519,7 @@ function renderQuizzes() {
           ? `${modSet.size} module${modSet.size === 1 ? "" : "s"} · ${items.length} quiz${items.length === 1 ? "" : "zes"}`
           : `${items.length} quiz${items.length === 1 ? "" : "zes"} · ${totalQs} Qs`;
         return `<div class="folder-card card-animate" role="button" tabindex="0" style="--i:${idx};--course:${studio.color(course)}" data-open-quiz-course="${escapeHtml(course)}">
-          <div class="folder-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4.1l2 2h6.9A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
-          </div>
+          <div class="course-icon">${studio.courseIcon(course)}</div>
           <div class="folder-body">
             <div class="folder-title">${escapeHtml(quizCourseLabel(course))}</div>
             <div class="folder-meta">${escapeHtml(subInfo)}</div>
@@ -2151,13 +2149,15 @@ async function copySourceLink(href) {
   }
 }
 
+const androidDevice = /Android/i.test(navigator.userAgent);
 function updateInstallUI() {
   const isStandalone = isStandaloneApp();
   const canInstall = !isStandalone && !!deferredInstallPrompt;
-  document.getElementById("install-app-btn").classList.toggle("hidden", !canInstall);
+  document.getElementById("install-app-btn").classList.toggle("hidden", !canInstall && !androidDevice);
+  document.getElementById("install-app-btn").classList.toggle("android-install",androidDevice);
   document.getElementById("profile-install-btn").hidden = !canInstall;
   document.getElementById("install-status").textContent = isStandalone
-    ? "Installed on this device."
+    ? "Web app installed on this device."
     : canInstall ? "Open 2BYTE from your home screen, even offline."
     : /iPhone|iPad|iPod/i.test(navigator.userAgent)
       ? "In Safari, tap Share → Add to Home Screen."
@@ -3545,7 +3545,20 @@ function bindEvents() {
   document.getElementById("theme-toggle-btn").addEventListener("click", toggleTheme);
   document.getElementById("profile-theme-btn").addEventListener("click", toggleTheme);
   document.getElementById("enable-push-btn").addEventListener("click", enablePush);
-  document.getElementById("install-app-btn").addEventListener("click", triggerInstall);
+  document.getElementById("install-app-btn").addEventListener("click", () => {
+    if (!androidDevice) return triggerInstall();
+    showTab("profile");
+    document.getElementById("show-settings").click();
+    const link=document.getElementById("android-download");
+    link.focus({preventScroll:true});
+    link.scrollIntoView({block:"center",behavior:scrollBehavior()});
+  });
+  document.getElementById("android-download").addEventListener("click", event => {
+    if (!navigator.onLine) {
+      event.preventDefault();
+      toast("Connect to the internet to download the APK.",true);
+    }
+  });
   document.getElementById("profile-install-btn").addEventListener("click", triggerInstall);
   document.addEventListener("click", (e) => {
     if (e.target.closest("#banner-sync-now-btn")) syncNow(true);

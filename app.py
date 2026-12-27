@@ -1021,6 +1021,14 @@ def index():
     return render_template("index.html", public_url=public_url.rstrip("/"))
 
 
+@app.get("/downloads/2BYTE-1.0.0-preview.apk")
+def android_preview():
+    return send_from_directory(
+        BASE_DIR / "downloads", "2BYTE-1.0.0-preview.apk", as_attachment=True,
+        mimetype="application/vnd.android.package-archive",
+    )
+
+
 @app.route("/favicon.ico")
 def favicon():
     return send_from_directory("static", "icon-192.png", mimetype="image/png")
