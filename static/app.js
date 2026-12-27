@@ -1012,7 +1012,7 @@ function renderSubjects() {
           .map((s, idx) => {
             return `<button type="button" class="card card-animate subject-card" style="--i:${idx};--course:${studio.color(s.code)}" data-open-subject="${escapeHtml(s.code)}">
               <div class="subject-card-top">
-                <span class="subject-code">${escapeHtml(s.code)}</span>
+                <span class="subject-code">${studio.courseIcon(s.code)}${escapeHtml(s.code)}</span>
                 <span class="subject-arrow" aria-hidden="true">→</span>
               </div>
               <div class="subject-name">${escapeHtml(s.name || "Subject")}</div>
@@ -1519,9 +1519,7 @@ function renderQuizzes() {
           ? `${modSet.size} module${modSet.size === 1 ? "" : "s"} · ${items.length} quiz${items.length === 1 ? "" : "zes"}`
           : `${items.length} quiz${items.length === 1 ? "" : "zes"} · ${totalQs} Qs`;
         return `<div class="folder-card card-animate" role="button" tabindex="0" style="--i:${idx};--course:${studio.color(course)}" data-open-quiz-course="${escapeHtml(course)}">
-          <div class="folder-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h4.1l2 2h6.9A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5v-11Z"/></svg>
-          </div>
+          <div class="course-icon">${studio.courseIcon(course)}</div>
           <div class="folder-body">
             <div class="folder-title">${escapeHtml(quizCourseLabel(course))}</div>
             <div class="folder-meta">${escapeHtml(subInfo)}</div>
