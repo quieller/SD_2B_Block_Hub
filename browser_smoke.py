@@ -131,9 +131,12 @@ def check_planner(page, context):
       renderAll();
     }""")
     assert page.is_hidden("#admin-messages-bar")
+    page.click("#open-menu")
     page.click("#inbox-toggle")
     assert "Check in" in page.inner_text("#admin-messages-bar")
+    page.click("#open-menu")
     page.click("#inbox-toggle")
+    page.click("#open-search")
     page.fill("#hub-search", "printout")
     page.click("#hub-results button")
     assert "SQL test" in page.inner_text("#subject-detail")
@@ -181,10 +184,12 @@ def check_planner(page, context):
     page.click("#daily-run")
     assert page.evaluate("soloState.practice && activeQuiz.questions.length === 10")
     page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
     page.click('[data-study-course="IT 2206"]')
     page.click("#mock-run")
     assert page.evaluate("soloState.practice && activeQuiz.questions.length === 30")
     page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
     page.click('[data-tab="quizzes"]:visible')
     quiz = page.evaluate("cache.quizzes.find(q=>q.questions.length && q.questions[0].kind !== 'identification')")
     page.evaluate("id=>openFlashcards(id)",quiz["id"])
@@ -199,6 +204,7 @@ def check_planner(page, context):
     page.click("[data-solo-choice='0']")
     assert page.evaluate("soloState.answered && !outbox.attempts.length")
     page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
     page.click('[data-tab="home"]:visible')
     page.select_option("#tasks-list .task-state","prepared")
     page.select_option("#tasks-list .task-state","done")
@@ -210,6 +216,7 @@ def check_planner(page, context):
     page.click("#quiz-runner .arcade-opt:first-child")
     assert page.evaluate("soloState.answered && !outbox.attempts.length")
     page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
     context.set_offline(False)
     page.wait_for_function("() => navigator.onLine && !isSyncing && !taskChanges.size")
     assert page.evaluate("completedTaskIds.has('planner-test')")
@@ -232,17 +239,100 @@ def check_planner(page, context):
     assert page.evaluate("getSubjectCode('JAVA') === 'IT 2207' && isHiddenCourse('PE 4') && isHiddenCourse('GEM')")
     print("Inbox, global search, calendar export, offline practice and reconnect passed")
 
+def check_mobile_refresh(page, context):
+    page.wait_for_function("() => !isSyncing && cache.quizzes.length > 0")
+    page.set_viewport_size(dict(width=360,height=800))
+    page.click('[data-tab="home"]:visible')
+    assert page.locator("#course-row .course-art").count()==6
+    icons=page.evaluate("""() => Array.from(document.querySelectorAll('#course-row button'),
+        el=>[el.dataset.openSubject,el.querySelector('svg').innerHTML])""")
+    assert len(set(art for _,art in icons))==6
+    for code,art in icons:
+        for selector in (f'#subjects-grid [data-open-subject="{code}"]',
+                         f'#quizzes-list [data-open-quiz-course="{code}"]',
+                         f'#schedule-list [data-open-subject="{code}"]'):
+            icon=page.locator(selector+" .course-art").first
+            assert icon.inner_html()==art and icon.get_attribute("stroke-width")=="1.75"
+    page.click('[data-tab="modules"]:visible')
+    for code,art in icons:
+        page.select_option("#module-course",code)
+        assert page.locator("#note-symbol svg").inner_html()==art
+    page.select_option("#module-course","")
+    page.click("#new-note")
+    page.fill("#writer-body","A private draft for the editor test")
+    page.keyboard.press("Escape")
+    page.click("#keep-note")
+    page.wait_for_selector("#writer",state="hidden")
+    page.reload()
+    page.click('[data-tab="modules"]:visible')
+    page.click("#new-note:has-text('Resume note')")
+    assert page.input_value("#writer-body").startswith("A private draft")
+    page.once("dialog",lambda d:d.accept())
+    page.click("#writer-delete")
+    page.wait_for_selector("#writer",state="hidden")
+    page.click("#open-search")
+    page.fill("#hub-search","IT 2207")
+    hits=page.inner_text("#hub-results")
+    assert all(word in hits for word in ("Subject","Class","Quiz"))
+    page.click('#hub-results button:has-text("Class · IT 2207")')
+    assert page.is_visible("#schedule-list")
+    page.click('[data-tab="quizzes"]:visible')
+    page.click("#study-open")
+    page.select_option("#deck-course","IT 2206")
+    page.click("#course-tools .close-control")
+    # Miss one real cached card, then correct it in a private offline session after reload.
+    page.wait_for_function("() => !isSyncing")
+    card=page.evaluate("""() => {
+        const source=cache.quizzes.find(q=>planner.savedCards(q)[0]?.options?.length>1);
+        const first=planner.savedCards(source)[0];
+        const count=outbox.attempts.length;
+        planner.offlinePractice(source.id);
+        return {id:source.id,key:first.id,code:getSubjectCode(source.course_code),
+                wrong:(first.correct_index+1)%first.options.length,count};
+    }""")
+    page.click(f'[data-solo-choice="{card["wrong"]}"]')
+    page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
+    context.set_offline(True)
+    page.reload()
+    page.click('[data-tab="quizzes"]:visible')
+    page.click(f'[data-review="{card["code"]}"]')
+    assert page.evaluate("soloState.practice")
+    while True:
+        current=page.evaluate("activeQuiz.questions[soloState.index]")
+        page.click(f'[data-solo-choice="{current["correct_index"]}"]')
+        if current.get("sourceQuiz")==card["id"] and current["id"]==card["key"]: break
+        page.click("#solo-next-btn")
+    assert page.evaluate("v=>!getMissedQuestions(v.id).some(q=>q.id===v.key) && outbox.attempts.length===v.count",card)
+    page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
+    context.set_offline(False)
+    page.wait_for_function("() => navigator.onLine && !isSyncing")
+    assert page.evaluate("""() => {
+       motion.preferences(0,1.4);
+       for(const tab of ['schedule','subjects','modules','quizzes','home']) document.querySelector('#nav-'+tab).click();
+       const valid=document.querySelectorAll('.tab-panel:not(.hidden)').length===1 &&
+           document.querySelector('#tab-home').getAnimations().length===0 &&
+           getComputedStyle(document.querySelector('#course-row')).gridTemplateColumns.split(' ').length===1;
+       motion.preferences();
+       return valid;
+    }""")
+    print("Shared course icons, search, mobile draft prompt, offline review and reduced motion passed")
+
+
 def check_studio(page):
     page.wait_for_selector("#course-row button")
     assert page.locator("#course-row button").count() == 6
     assert page.evaluate('document.fonts.ready.then(()=>document.fonts.check("16px Geist"))')
     assert page.locator(".challenge button").count() == 1
     assert page.is_visible("#daily-start")
-    # The panel and its children have distinct entrances, including on repeat visits.
+    # The panel uses an interruptible compositor animation with a persistent indicator.
     assert page.evaluate("""() => {
-        const animation = selector => getComputedStyle(document.querySelector(selector)).animationName;
-        return animation('#tab-home') === 'panelIn' && animation('.challenge') === 'enter';
+        showTab('subjects')
+        return document.querySelector('#tab-subjects').getAnimations().length>0 &&
+            document.querySelector('.bottom-nav .ink').style.transform==='translateX(100%)'
     }""")
+    page.click('[data-tab="home"]:visible')
     page.emulate_media(reduced_motion="reduce")
     page.wait_for_function("""() => matchMedia('(prefers-reduced-motion: reduce)').matches &&
         ['.challenge','#tab-home','#course-row button'].every(selector =>
@@ -256,6 +346,10 @@ def check_studio(page):
     page.click("#daily-start")
     page.wait_for_selector("#quiz-runner .arcade-prompt")
     page.click("#cancel-quiz-btn")
+    page.click("#quiz-exit [data-dismiss]")
+    assert page.is_visible("#quiz-runner .arcade-prompt")
+    page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
     page.click("[data-timetable]")
     assert page.is_visible('#schedule-list [data-open-subject]')
     page.click('[data-tab="home"]:visible')
@@ -270,6 +364,7 @@ def check_studio(page):
     page.click("#arcade-hud summary")
     assert page.is_visible("#hud-xp-text")
     page.click("#arcade-hud summary")
+    page.click('#open-menu')
     page.click('[data-tab="profile"]:visible')
     sound=page.locator("#arcade-sound")
     initial=sound.get_attribute("aria-pressed")
@@ -307,6 +402,7 @@ def check_studio(page):
     page.click("#quick-start")
     page.wait_for_selector("#quiz-runner .arcade-prompt")
     page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
     page.click("#quick-cards")
     page.wait_for_selector("#fc-flip-area")
     page.focus("#fc-flip-area")
@@ -436,6 +532,7 @@ def check_class_alerts(page, captures=None):
       playNotifyAlert=window.notifyBefore;
       renderNextClassBanner();
     }""")
+    page.click('#open-menu')
     page.click('[data-tab="profile"]:visible')
     print("Admin pause, resume, back-to-back classes and Google Meet reminder passed")
 
@@ -479,9 +576,11 @@ def check(browser, url, app):
     print("Registered, synced, checked deadlines and streak forgiveness")
     check_studio(page)
     check_planner(page, context)
+    check_mobile_refresh(page, context)
     for width in [320, 390, 1280]:
         page.set_viewport_size(dict(width=width, height=840))
         for tab in ["home", "schedule", "subjects", "modules", "quizzes", "profile"]:
+            if tab=="profile": page.click("#open-menu")
             page.click(f'[data-tab="{tab}"]:visible')
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (tab, width)
         print("Layout checked", width)
@@ -589,6 +688,7 @@ def check(browser, url, app):
     page.click(file_button)
     page.wait_for_selector(file_button+'[aria-pressed=false]')
     first_store = page.evaluate("accountKey('sd2b-files-v2')")
+    page.click('#open-menu')
     page.click('[data-tab="profile"]:visible')
     page.click("#logout-btn")
     page.wait_for_selector("#auth-login-form")
@@ -597,6 +697,7 @@ def check(browser, url, app):
     page.fill("#login-password", "test-password")
     page.click("#auth-login-btn")
     page.wait_for_selector("#admin-panel", state="attached")
+    page.click('#open-menu')
     page.click('[data-tab="profile"]:visible')
     assert page.is_hidden("#admin-panel")
     assert page.evaluate("!!deferredInstallPrompt === !document.getElementById('profile-install-btn').hidden")
@@ -611,6 +712,7 @@ def check(browser, url, app):
     for theme in ["light", "dark"]:
         if theme == "dark":
             page.click("#profile-theme-btn")
+            page.wait_for_function("() => document.documentElement.dataset.theme==='dark'")
         assert page.evaluate("document.documentElement.dataset.theme") == theme
         page.evaluate("Promise.allSettled(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished))")
         page.focus("#member-name-input")
@@ -653,6 +755,7 @@ def check(browser, url, app):
     page.keyboard.press("Enter")
     page.wait_for_selector("#arena-start-btn")
     page.click(".arena-leave-btn")
+    page.click('#open-menu')
     page.click('[data-tab="profile"]:visible')
     print("Live keyboard and polling passed")
     page.click("#logout-btn")
@@ -709,6 +812,7 @@ def check_readers(browser, url, app):
     page.click("#auth-login-btn")
     page.evaluate("navigator.serviceWorker.ready")
     page.wait_for_function("() => typeof library !== 'undefined' && library.saved.size >= 5")
+    page.click("#open-search")
     page.fill("#hub-search","Database keys")
     page.click("#hub-results button")
     page.wait_for_selector("#note-content canvas")

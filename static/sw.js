@@ -1,10 +1,13 @@
-const CACHE_NAME = "sd2b-shell-v54";
+const CACHE_NAME = "sd2b-shell-v56";
 const OCR_CACHE = "sd2b-ocr-v1";
 const SHELL_ASSETS = [
   "/",
   "/static/app.css",
   "/static/studio.css",
   "/static/studio.js",
+  "/static/calm.css",
+  "/static/motion.js",
+  "/static/review.js",
   "/static/nearby.css",
   "/static/nearby.mjs",
   "/static/nearby-data.mjs",

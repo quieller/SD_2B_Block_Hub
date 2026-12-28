@@ -103,8 +103,33 @@ const agenda = (() => {
       'data-open-subject="'+escapeHtml(getSubjectCode(r.subject))+'"';
     return '<button type="button" class="event-row" style="--course:'+studio.color(getSubjectCode(r.subject||r.task?.course_code))+'" '+attr+'><span class="event-time">'+escapeHtml(r.time)+
       '<span class="event-kind '+(r.task&&!complete?"open-work":"")+'">'+label+'</span></span>'+
-      '<span class="event-main"><b>'+copyHtml(r.name)+'</b><small>'+copyHtml(r.detail)+'</small></span>'+
+      studio.courseIcon(getSubjectCode(r.subject||r.task?.course_code))+'<span class="event-main"><b>'+copyHtml(r.name)+'</b><small>'+copyHtml(r.detail)+'</small></span>'+
       '<span aria-hidden="true">›</span></button>';
+  }
+  function deadlines() {
+    const now=Date.now();
+    const groups=[[],[]];
+    for(const t of cache.tasks || []) {
+      const due=campus.parse(t.due_at);
+      if(!due || t.kind==="announcement" || isHiddenCourse(t.course_code)) continue;
+      groups[+due<now?1:0].push({t,due});
+    }
+    const list=$("deadline-list");
+    const expanded=list.querySelector("details")?.open;
+    function group(items,past) {
+      return items.sort((a,b)=>past?b.due-a.due:a.due-b.due).map(({t,due})=>{
+        const id=escapeHtml(t.external_id);
+        const code=getSubjectCode(t.course_code);
+        const urgent=!completedTaskIds.has(t.external_id) && due-now<campus.DAY;
+        const date=campus.format(due,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+        return `<div class="deadline-line">
+          <button data-task-link="${id}"><b>${copyHtml(t.title)}</b><small class="${urgent?"urgent":""}">${escapeHtml(code)} · ${date}</small></button>
+          <select class="task-state" data-task-state="${id}" aria-label="Personal status for ${escapeHtml(t.title)}">${tracker.options(t.external_id)}</select>
+        </div>`;
+      }).join("") || '<p class="meta">No '+(past?"past":"upcoming")+' deadlines.</p>';
+    }
+    list.innerHTML=`<div class="day-heading"><h3>Upcoming</h3><button type="button" data-calendar-jump>Calendar ↓</button></div>
+      ${group(groups[0],false)}<details ${expanded?"open":""}><summary>Past · ${groups[1].length}</summary>${group(groups[1],true)}</details>`;
   }
   function render() {
     const today = campus.key();
@@ -113,6 +138,8 @@ const agenda = (() => {
     const timetable=view==="timetable";
     const fullWeek=timetable || view==="week";
     const days=week(), events=eventIndex(timetable);
+    $("deadline-list").hidden=timetable;
+    if(!timetable) deadlines();
     $("plan-dates").hidden=timetable;
     $("deadline-tools").hidden=timetable;
     $("weekday-links").hidden=!timetable;
@@ -129,12 +156,15 @@ const agenda = (() => {
       b.setAttribute("aria-pressed",String(b.dataset.view===view));
       b.classList.toggle("active",b.dataset.view===view);
     }
+    motion.indicator($("plan-modes"));
+    motion.indicator($("deadline-modes"));
     if (!grid.hidden) monthGrid(events,today);
     const links=[];
     $("schedule-list").innerHTML=(fullWeek?days:[cursor]).map(day=>{
       const rows=events(day);
-      if (!rows.length && fullWeek) return "";
+      if (!rows.length && fullWeek && (!timetable || campus.weekday(day)===0)) return "";
       if (timetable) links.push('<button type="button" data-jump-day="'+day+'"'+(day===today?' aria-current="date"':'')+'>'+campus.date(day,{weekday:"short"})+'</button>');
+      if (timetable && !rows.length) return '<section tabindex="-1" id="class-day-'+day+'" class="day-group"><div class="day-header">'+campus.date(day,{weekday:"long"})+'</div><span class="meta">No classes</span></section>';
       return '<section tabindex="-1" id="class-day-'+day+'" class="day-group '+(day===today?"is-today":"")+'"><div class="day-header">'+
         campus.date(day,timetable?{weekday:"long"}:{weekday:"long",month:"short",day:"numeric"})+(day===today?" · Today":"")+'</div>'+
         (rows.map(row).join("")||'<div class="empty-state">No deadlines on this day.</div>')+'</section>';
@@ -187,6 +217,15 @@ const agenda = (() => {
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   }
   function init() {
+    $("deadline-list").onclick=e=>{
+      if(e.target.closest("[data-calendar-jump]")) $("deadline-tools").scrollIntoView({behavior:scrollBehavior(),block:"start"});
+    };
+    $("tab-schedule").addEventListener("click",e=>{
+      if(e.target.closest("#show-deadlines,[data-view],#plan-next,#plan-prev")) {
+        motion.enter($("schedule-list"));
+        if(view!=="timetable") motion.enter($("deadline-list"));
+      }
+    });
     $("show-deadlines").onclick=()=>{if(view==="timetable") open("month");};
     $("weekday-links").onclick=e=>{
       const day=e.target.closest("[data-jump-day]")?.dataset.jumpDay;

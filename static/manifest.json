@@ -4,8 +4,8 @@
   "description": "Offline-first updates, schedule, notes, and quizzes for SD - 2B.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#121314",
-  "theme_color": "#121314",
+  "background_color": "#0E0F10",
+  "theme_color": "#0E0F10",
   "icons": [
     {
       "src": "/static/icon-192.png",

@@ -96,7 +96,7 @@ function _parseTimeToMinutes(str) {
 function renderToday(laterClasses = []) {
   studio.greet();
   const clock = document.getElementById("home-date");
-  clock.textContent = campus.date(campus.key(),{weekday:"long", month:"long", day:"numeric"})+" · PHT";
+  clock.textContent = campus.date(campus.key(),{weekday:"long", month:"short", day:"numeric"})+" · PHT";
   const other = (cache.tasks || []).filter(t => t.kind !== "announcement" &&
     !isHiddenCourse(t.course_code) && !completedTaskIds.has(t.external_id));
   const deadlines = other
@@ -380,6 +380,10 @@ const arcadeAudio = (() => {
     if (!button) return;
     function update() {
       button.setAttribute("aria-pressed", String(enabled));
+      for(const b of document.querySelectorAll("[data-menu-sound]")) {
+        b.textContent="Quiz sound · "+(enabled?"On":"Off");
+        b.setAttribute("aria-pressed",String(enabled));
+      }
       button.title = enabled ? "Mute quiz sounds" : "Enable quiz sounds";
       document.getElementById("sound-state").textContent = enabled ? "On" : "Off";
     }
@@ -477,14 +481,13 @@ function toast(msg, isError = false) {
   clearTimeout(toastHideTimer);
   el.textContent = uiText(msg);
   el.className = "toast" + (isError ? " error" : "");
-  // Trigger reflow if already shown so re-entering animation feels crisp
-  void el.offsetWidth;
+  motion.enter(el,0,-8);
   toastTimer = setTimeout(() => {
     el.classList.add("leaving");
     toastHideTimer = setTimeout(() => {
       el.classList.add("hidden");
       el.classList.remove("leaving");
-    }, 180);
+    }, motion.duration("view"));
   }, 3000);
 }
 
@@ -503,6 +506,7 @@ function setSyncingUI(active) {
   const btn = document.getElementById("header-sync-btn");
   btn.classList.toggle("is-syncing", active);
   btn.disabled = active;
+  document.getElementById("shell-loading").hidden=!(active && !cache.synced_at && !cache.quizzes?.length);
 }
 
 function updateStatus() {
@@ -524,6 +528,10 @@ function updateStatus() {
     stateClass = "syncing";
   }
 
+  const status=document.getElementById("connection");
+  status.hidden=navigator.onLine && !syncFailed && !isSyncing;
+  status.textContent=navigator.onLine && syncFailed?"Sync failed":label.split(" · ")[0];
+  status.className=stateClass;
   el.className = `badge ${stateClass}`;
   if (textEl) textEl.textContent = label;
   else el.textContent = label;
@@ -538,17 +546,19 @@ function updateStatus() {
   const banner = document.getElementById("offline-sync-banner");
   if (banner) {
     if (!navigator.onLine || syncFailed) {
-      banner.classList.remove("hidden", "is-pending");
+      motion.reveal(banner);
+      banner.classList.remove("is-pending");
       banner.classList.add("is-offline");
       banner.innerHTML = pending
         ? `<span>Offline · <strong>${pending} item${pending === 1 ? "" : "s"} queued to sync</strong></span>`
         : `<span>You're offline · showing saved data</span>`;
     } else if (pending > 0) {
-      banner.classList.remove("hidden", "is-offline");
+      motion.reveal(banner);
+      banner.classList.remove("is-offline");
       banner.classList.add("is-pending");
       banner.innerHTML = `<span><strong>${pending} item${pending === 1 ? "" : "s"} queued to sync</strong></span><button type="button" class="secondary banner-sync-btn" id="banner-sync-now-btn">Sync now</button>`;
     } else {
-      banner.classList.add("hidden");
+      motion.dismiss(banner);
     }
   }
 }
@@ -775,26 +785,30 @@ async function syncNow(manual = false) {
 }
 
 function scrollBehavior() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+  return motion.reduced() ? "instant" : "smooth";
 }
 
 function showTab(tab,scheduleView) {
+  cardRequest++;
   if (tab==="quiz-create") {
     builderOrigin=currentTab==="home"?"home":"quizzes";
     document.getElementById("back-from-create-btn").textContent="← "+TAB_TITLES[builderOrigin];
   }
+  const previous=currentTab;
   currentTab = tab;
   planner.navigate(tab,scheduleView);
-  if (tab === "quizzes") refreshArenaActivity();
+  if (tab === "quizzes") requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(currentTab==="quizzes") refreshArenaActivity();
+  }));
   ["home", "subjects", "schedule", "modules", "quizzes", "quiz-create", "profile"].forEach((t) => {
     const panel = document.getElementById(`tab-${t}`);
     if (!panel) return;
     const isTarget = t === tab;
     if (isTarget) {
       panel.classList.remove("hidden");
-      panel.style.animation = "none";
-      void panel.offsetWidth;
-      panel.style.animation = "";
+      const shift=tab==="profile"||tab==="quiz-create"||selectedSubjectCode && tab==="subjects"?10:
+        previous==="profile"||previous==="quiz-create"?-10:0;
+      motion.enter(panel,shift,shift?0:8);
     } else {
       panel.classList.add("hidden");
     }
@@ -806,6 +820,8 @@ function showTab(tab,scheduleView) {
   });
 
   studio.navigate(tab);
+  if(tab==="quizzes") motion.indicator(document.getElementById("study-modes"));
+  if(tab==="schedule") motion.indicator(document.getElementById("plan-modes"));
   const titleEl = document.getElementById("page-title");
   if (titleEl) {
     titleEl.textContent =
@@ -817,7 +833,9 @@ function showTab(tab,scheduleView) {
     renderProfileStats();
   }
   sendPresenceHeartbeat();
-  window.scrollTo({ top: 0, behavior: scrollBehavior() });
+  window.scrollTo({top:0,behavior:"instant"});
+  const rows={subjects:".subject-card",quizzes:".folder-card",modules:".module-group",schedule:".day-group"};
+  if(rows[tab]) requestAnimationFrame(()=>{if(currentTab===tab) motion.stagger(tab,rows[tab]);});
 }
 
 function isHiddenCourse(raw) {
@@ -1011,12 +1029,12 @@ function renderSubjects() {
       ? subjects
           .map((s, idx) => {
             return `<button type="button" class="card card-animate subject-card" style="--i:${idx};--course:${studio.color(s.code)}" data-open-subject="${escapeHtml(s.code)}">
-              <div class="subject-card-top">
-                <span class="subject-code">${studio.courseIcon(s.code)}${escapeHtml(s.code)}</span>
-                <span class="subject-arrow" aria-hidden="true">→</span>
-              </div>
-              <div class="subject-name">${escapeHtml(s.name || "Subject")}</div>
-              ${s.professor ? `<div class="meta">${escapeHtml(s.professor)}</div>` : ""}
+              ${studio.courseIcon(s.code)}
+              <span class="subject-copy"><b class="subject-code">${escapeHtml(s.code)}</b>
+                <span class="subject-name">${escapeHtml(s.name||"Subject")}</span>
+                ${s.professor?`<small class="meta">${escapeHtml(s.professor)}</small>`:""}
+              </span>
+              <span class="subject-arrow" aria-hidden="true">›</span>
             </button>`;
           })
           .join("")
@@ -1069,7 +1087,7 @@ function renderSubjects() {
   detailEl.innerHTML = `
     <div class="subject-hero card-surface">
       <button type="button" id="back-to-subjects-btn" class="secondary back-btn">← ${subjectOrigin?.tab && subjectOrigin.tab!=="subjects" ? TAB_TITLES[subjectOrigin.tab] : "All subjects"}</button>
-      <h2 class="subject-hero-title">${escapeHtml(subj.code)}${subj.name ? ` — ${escapeHtml(subj.name)}` : ""}</h2>
+      <h2 class="subject-hero-title">${studio.courseIcon(subj.code)}${escapeHtml(subj.code)}${subj.name ? ` — ${escapeHtml(subj.name)}` : ""}</h2>
       <div class="no-margin meta">${escapeHtml(
         [subj.professor, `${subj.tasks.length} update${subj.tasks.length===1?"":"s"}`,
          `${subj.quizzes.length} quiz${subj.quizzes.length===1?"":"zes"}`]
@@ -1108,6 +1126,7 @@ const FLASHCARD_CACHE_KEY = accountKey("sd2b_flashcards_v2");
 let quizSearchQuery = "";
 let quizCourseFilter = "";
 let flashcardState = null;
+let cardRequest = 0;
 
 function _loadJsonMap(key) {
   try {
@@ -1174,23 +1193,26 @@ function startRetryMissedQuiz(quizId, customQuestions = null) {
 }
 
 async function openFlashcards(quizId) {
+  const request=++cardRequest;
   const base = (cache.quizzes || []).find((q) => q.id === quizId);
   if (!base) return;
   let cards = planner.savedCards(base);
-  if (navigator.onLine) {
+  if (!cards.length && navigator.onLine) {
     try {
       const res = await fetch(`/api/quizzes/${encodeURIComponent(quizId)}/flashcards`);
       if (res.ok) {
         const data = await res.json();
-        if (Array.isArray(data.cards) && data.cards.length) {
+        if (data.quiz_id===quizId && Array.isArray(data.cards) && data.cards.length) {
           cards = data.cards;
           planner.keepDeck(base,cards);
+          if (request!==cardRequest || activeQuiz) return;
           renderQuizzes();
           renderSubjects();
         }
       }
     } catch (_) {}
   }
+  if (request!==cardRequest || activeQuiz) return;
   if (!cards || !cards.length) {
     toast("Flashcards need to be loaded online once first.", true);
     return;
@@ -1206,7 +1228,7 @@ async function openFlashcards(quizId) {
   setQuizFocusLocked(true);
 }
 
-function renderFlashcard() {
+function renderFlashcard(direction=1) {
   const runner = document.getElementById("quiz-runner");
   if (!runner || !flashcardState) return;
   runner.classList.remove("hidden");
@@ -1242,11 +1264,13 @@ function renderFlashcard() {
       </div>
     </div>
     <div class="flashcard-controls">
-      <button type="button" id="fc-prev-btn" class="secondary" ${index <= 0 ? "disabled" : ""}>← Prev</button>
-      <button type="button" id="fc-toggle-btn" class="game-btn action-primary">${flipped ? "Show question" : "Flip card"}</button>
-      <button type="button" id="fc-next-btn" class="secondary" ${index + 1 >= total ? "disabled" : ""}>Next →</button>
+      <button type="button" id="fc-prev-btn" class="secondary" ${index <= 0 ? "disabled" : ""}>Previous</button>
+      <button type="button" id="fc-toggle-btn" class="game-btn action-primary">${flipped ? "Hide answer" : "Show answer"}</button>
+      <button type="button" id="fc-next-btn" class="secondary" ${index + 1 >= total ? "disabled" : ""}>Next</button>
     </div>
   </div>`;
+  runner.scrollTop=0;
+  motion.enter(runner.querySelector(".flashcard-stage"),direction*10,0);
 }
 
 function renderQuizStageCard(q, idx, showCourse = true) {
@@ -1422,6 +1446,7 @@ function closeArenaQuizPicker() {
 
 function enterQuizFolder() {
   renderQuizzes();
+  motion.enter(document.getElementById("quizzes-list"),10,0);
   const path=document.getElementById("quiz-breadcrumb");
   path.querySelector("button")?.focus({preventScroll:true});
   if (path.getBoundingClientRect().top>innerHeight/2 || path.getBoundingClientRect().top<80)
@@ -1460,6 +1485,8 @@ function renderQuizzes() {
     if (!courseMap.has(course)) courseMap.set(course, []);
     courseMap.get(course).push(q);
   }
+  // Keep the shared class folder discoverable before its first upload.
+  if (!courseMap.has("SD-2B")) courseMap.set("SD-2B",[]);
   const courses = [...courseMap.keys()].sort((a, b) => a.localeCompare(b));
 
   if (quizCourseFilter && !courseMap.has(quizCourseFilter)) quizCourseFilter = "";
@@ -1586,7 +1613,8 @@ function renderQuizzes() {
       const showList = quizFolderModule ? modMap.get(quizFolderModule).items : items;
       if (qCountEl) qCountEl.textContent = `${showList.length} quiz${showList.length === 1 ? "" : "zes"}`;
       listEl.className = "grid-quizzes";
-      listEl.innerHTML = showList.map((q, idx) => renderQuizStageCard(q, idx, false)).join("");
+      listEl.innerHTML = showList.map((q, idx) => renderQuizStageCard(q, idx, false)).join("") ||
+        '<p class="empty-state">No shared quizzes here yet.</p>';
     }
   }
 
@@ -1654,7 +1682,7 @@ function updateArcadeHud() {
   lvlEl.textContent = `Level ${level}`;
   document.getElementById("hud-total").textContent = xp.toLocaleString()+" XP";
   txtEl.textContent = `${500 - intoLevel} XP to Level ${level + 1} · ${runs} run${runs === 1 ? "" : "s"}`;
-  barEl.style.width = `${pct}%`;
+  motion.fill(barEl,pct);
 
   const { streak, todayDone, frozen } = computeDailyStreak(mine);
   studio.progress(xp,streak);
@@ -2004,7 +2032,7 @@ function renderArenaStage() {
   stage.classList.remove("hidden");
   setQuizFocusLocked(true);
   const r = arenaRoom;
-  const letters = ["1", "2", "3", "4", "5", "6"];
+  const letters = ["A", "B", "C", "D", "E", "F"];
 
   if (r.status === "lobby") {
     const playersHtml = r.players
@@ -2185,6 +2213,7 @@ function renderAll() {
   renderTasks();
   renderQuizzes();
   renderSubjects();
+  if(currentTab==="home") motion.stagger("home","#course-row button");
   renderSchedule();
   renderModules();
 
@@ -2617,7 +2646,7 @@ function updateQuizProgress() {
   const pct = total ? Math.round((answered / total) * 100) : 0;
   const fill = document.getElementById("quiz-progress-fill");
   const label = document.getElementById("quiz-progress-text");
-  if (fill) fill.style.width = `${pct}%`;
+  if (fill) motion.fill(fill,pct);
   if (label) label.textContent = `${answered} of ${total} answered`;
 }
 
@@ -2641,6 +2670,7 @@ function practiceDraft() {
 }
 
 function beginSoloRun(practice = false) {
+  cardRequest++;
   soloState = {
     practice,
     index: 0,
@@ -2665,7 +2695,7 @@ function renderSoloQuestion() {
 
   const total = activeQuiz.questions.length;
   const q = activeQuiz.questions[soloState.index];
-  const letters = ["1", "2", "3", "4", "5", "6"];
+  const letters = ["A", "B", "C", "D", "E", "F"];
   const pct = Math.round(((soloState.index + (soloState.answered ? 1 : 0)) / total) * 100);
 
   const optsHtml = (q.options || [])
@@ -2689,6 +2719,7 @@ function renderSoloQuestion() {
         <span class="game-tag">Question ${soloState.index + 1}/${total}</span>
         ${soloState.streak >= 2 ? `<span class="streak-pill">${soloState.streak} in a row</span>` : ""}
       </div>
+      <button type="button" data-menu-sound aria-pressed="${document.getElementById("arcade-sound").getAttribute("aria-pressed")}">Quiz sound · ${document.getElementById("sound-state").textContent}</button>
       <button type="button" id="cancel-quiz-btn" class="secondary">Exit</button>
     </div>
     <div class="space-after meta">${copyHtml(activeQuiz.title)} · <strong>${soloState.practice ? "Private practice" : soloState.xpEarned + " XP"}</strong></div>
@@ -2715,6 +2746,19 @@ function renderSoloQuestion() {
         : ""
     }
   </div>`;
+  motion.fill(runner.querySelector(".battery-fill"),pct,Math.round(soloState.index/total*100));
+  if (!soloState.answered) {
+    runner.scrollTop=0;
+    motion.enter(runner.querySelector(".arcade-prompt"),10,0);
+    motion.enter(runner.querySelector(".arcade-opts-grid,form"),10,0);
+  } else {
+    motion.enter(runner.querySelector(".feedback-banner"));
+    motion.enter(runner.querySelector(".exp-box"));
+    motion.play(runner.querySelector(".opt-correct"),[{opacity:.55},{opacity:1}],"answer");
+    motion.play(runner.querySelector(".opt-wrong"),[0,-3,3,-2,2,0].map(x=>({transform:"translateX("+x+"px)"})));
+    const next=runner.querySelector("#solo-next-btn");
+    if(next.getBoundingClientRect().bottom>innerHeight) next.scrollIntoView({block:"nearest",behavior:scrollBehavior()});
+  }
   runner.querySelector("#solo-answer, #solo-next-btn, [data-solo-choice]:not(:disabled)")?.focus({ preventScroll: true });
 }
 
@@ -2773,6 +2817,7 @@ function recordSoloAnswer(q, choiceIdx, isCorrect) {
     soloState.streak = 0;
   }
   soloState.review.push({ q, chosenIdx: choiceIdx, isCorrect });
+  reviewDeck.record(q,isCorrect);
   arcadeAudio.answer(isCorrect, soloState.streak);
   renderSoloQuestion();
 }
@@ -2839,7 +2884,7 @@ function finishSoloQuiz() {
     ${
       practice ? '<button type="button" class="secondary full-btn" id="practice-again">Practice again</button>' : missedQuestions.length
         ? `<button type="button" id="retry-missed-summary-btn" class="section-gap game-btn action-primary full-btn" data-retry-quiz-id="${escapeHtml(retryQuizId)}">
-             Retry ${missedQuestions.length} Wrong Answer${missedQuestions.length === 1 ? "" : "s"} Only
+             Review mistakes · ${missedQuestions.length}
            </button>`
         : ""
     }
@@ -2857,6 +2902,7 @@ function finishSoloQuiz() {
       .join("")}
   </div>`;
 
+  motion.enter(runner.querySelector(".score-summary"));
   const scoreEl = document.getElementById("score-num");
   const replay = activeQuiz;
   runner.querySelector("#practice-again")?.addEventListener("click", () => {
@@ -2867,13 +2913,14 @@ function finishSoloQuiz() {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       const bar = document.getElementById("score-bar-fill");
-      if (bar) bar.style.width = `${pct}%`;
+      if (bar) motion.fill(bar,pct);
     });
   });
 
   activeQuiz = null;
   soloState = null;
   if (practice) {
+    planner.study();
     runner.scrollTop = 0;
     return;
   }
@@ -2885,6 +2932,7 @@ function finishSoloQuiz() {
 }
 
 function closeQuizRunner() {
+  if(soloState) planner.study();
   activeQuiz = null;
   soloState = null;
   const runner = document.getElementById("quiz-runner");
@@ -2894,15 +2942,15 @@ function closeQuizRunner() {
 }
 
 function animateScoreValue(el, target) {
-  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const prefersReduced = motion.reduced();
   if (prefersReduced || target <= 0) {
     el.textContent = String(target);
     return;
   }
-  const duration = 420;
+  const duration = motion.duration("score");
   const start = performance.now();
   function frame(now) {
-    const t = Math.min(1, (now - start) / duration);
+    const t = motion.reduced()?1:Math.min(1, (now - start) / duration);
     const eased = 1 - Math.pow(1 - t, 3);
     el.textContent = String(Math.round(target * eased));
     if (t < 1) requestAnimationFrame(frame);
@@ -2978,7 +3026,7 @@ function submitQuiz() {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       const bar = document.getElementById("score-bar-fill");
-      if (bar) bar.style.width = `${pct}%`;
+      if (bar) motion.fill(bar,pct);
     });
   });
 
@@ -3076,6 +3124,8 @@ function setAuthMode(mode) {
   regTab.setAttribute("aria-selected", String(isRegister));
   loginForm.classList.toggle("hidden", mode !== "login");
   regForm.classList.toggle("hidden", !isRegister);
+  motion.indicator(document.querySelector(".auth-tabs"));
+  motion.enter(document.getElementById("auth-"+mode+"-form"),0,8,"sheet");
   if (loginErr) loginErr.classList.add("hidden");
   if (regErr) regErr.classList.add("hidden");
 }
@@ -3288,11 +3338,12 @@ function applyTheme(theme) {
   const isDark = theme === "dark";
   document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
   localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
-  document.querySelector('meta[name="theme-color"]').content=isDark?"#121314":"#ffffff";
+  document.querySelector('meta[name="theme-color"]').content=isDark?"#0E0F10":"#F7F7F6";
   document.querySelector("[data-theme-switch]").setAttribute("aria-pressed",String(isDark));
   const toggle = document.getElementById("theme-toggle-btn");
   toggle.title = isDark ? "Switch to light mode" : "Switch to dark mode";
   toggle.setAttribute("aria-label", toggle.title);
+  document.getElementById("menu-theme-label").textContent=toggle.title;
   const btn = document.getElementById("profile-theme-btn");
   if (btn) btn.textContent = isDark ? "Switch to light mode" : "Switch to dark mode";
   const status = document.getElementById("theme-status");
@@ -3307,11 +3358,16 @@ function initTheme() {
 
 function toggleTheme() {
   const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-  applyTheme(current === "dark" ? "light" : "dark");
+  motion.changeTheme(()=>applyTheme(current === "dark" ? "light" : "dark"));
 }
 
 function quizShortcut(e) {
-  if (document.querySelector("#nearby-dialog[open]")) return;
+  if (document.querySelector("dialog[open]")) return;
+  if(e.key==="Escape" && !e.repeat && (soloState || flashcardState)) {
+    e.preventDefault();
+    document.getElementById(flashcardState?"fc-close-btn":"cancel-quiz-btn").click();
+    return;
+  }
   if (e.repeat || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey ||
       e.target.closest("input, select, textarea, [contenteditable=true]")) return;
   if (e.target.closest("#fc-flip-area") && ["Enter", " "].includes(e.key)) {
@@ -3323,8 +3379,9 @@ function quizShortcut(e) {
   if ((!soloState && !arenaRoom) || flashcardState || document.body.classList.contains("gate-locked")) return;
   const mode = arenaRoom ? "arena" : "solo";
   let button;
-  if (/^[1-4]$/.test(e.key)) {
-    button = document.querySelector(`[data-${mode}-choice="${Number(e.key) - 1}"]:not(:disabled)`);
+  if (/^[1-6a-f]$/i.test(e.key)) {
+    const index=Number(e.key)?Number(e.key)-1:e.key.toUpperCase().charCodeAt(0)-65;
+    button = document.querySelector(`[data-${mode}-choice="${index}"]:not(:disabled)`);
   } else if (e.key === "Enter") {
     if (e.target.closest("button")) return;
     button = document.getElementById(mode + "-next-btn");
@@ -3400,7 +3457,7 @@ function bindEvents() {
   });
   document.querySelectorAll("[data-auth-mode]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      setAuthMode(btn.dataset.authMode);
+      motion.resize(document.querySelector(".name-gate-card"),()=>setAuthMode(btn.dataset.authMode));
       if (btn.dataset.authMode === "reset") document.getElementById("reset-user").focus();
       else if (!btn.matches('[role="tab"]')) document.getElementById("login-username").focus();
     });
@@ -3423,6 +3480,7 @@ function bindEvents() {
 
   document.querySelectorAll(".chip[data-filter]").forEach((btn) => {
     btn.addEventListener("click", () => {
+      motion.enter(document.getElementById("tasks-list"));
       currentFilter = btn.dataset.filter;
       document.querySelectorAll(".chip[data-filter]").forEach((b) => {
         b.classList.toggle("active", b === btn);
@@ -3459,7 +3517,9 @@ function bindEvents() {
 
   const filterButton=document.getElementById("filter-quizzes");
   filterButton.onclick=()=>{
-    filterButton.setAttribute("aria-expanded",String(filterButton.getAttribute("aria-expanded")!=="true"));
+    motion.resize(document.querySelector(".quiz-search-wrap"),()=>{
+      filterButton.setAttribute("aria-expanded",String(filterButton.getAttribute("aria-expanded")!=="true"));
+    });
   };
   const quizSearchEl = document.getElementById("quiz-library-search");
   if (quizSearchEl) {
@@ -3472,6 +3532,7 @@ function bindEvents() {
   document.addEventListener("click", (e) => {
     const coursePill = e.target.closest("[data-quiz-course-pill]");
     if (coursePill) {
+      motion.enter(document.getElementById("quizzes-list"));
       quizCourseFilter = coursePill.dataset.quizCoursePill || "";
       renderQuizzes();
       if (filterButton.offsetWidth) {
@@ -3506,14 +3567,14 @@ function bindEvents() {
         stage.setAttribute("aria-pressed",String(flipped));
         stage.querySelector(".flashcard-front").setAttribute("aria-hidden",String(flipped));
         stage.querySelector(".flashcard-back").setAttribute("aria-hidden",String(!flipped));
-        document.getElementById("fc-toggle-btn").textContent=flipped?"Show question":"Flip card";
+        document.getElementById("fc-toggle-btn").textContent=flipped?"Hide answer":"Show answer";
         arcadeAudio.play("tap");
         return;
       }
       if (e.target.closest("#fc-prev-btn") && flashcardState.index > 0) {
         flashcardState.index -= 1;
         flashcardState.flipped = false;
-        renderFlashcard();
+        renderFlashcard(-1);
         return;
       }
       if (e.target.closest("#fc-next-btn") && flashcardState.index + 1 < flashcardState.cards.length) {
@@ -3647,7 +3708,8 @@ function bindEvents() {
     if (moreBtn) {
       const body = moreBtn.previousElementSibling;
       if (body && body.classList.contains("body-text")) {
-        const expanded = !body.classList.toggle("clamped");
+        let expanded;
+        motion.resize(body.closest(".card")||body,()=>{expanded=!body.classList.toggle("clamped");});
         moreBtn.textContent = expanded ? "Show less" : "Read more";
         moreBtn.setAttribute("aria-expanded", String(expanded));
       }
@@ -3666,6 +3728,7 @@ function bindEvents() {
       subjectOrigin=null;
       renderSubjects();
       showTab(origin?.tab || "subjects","restore");
+      motion.enter(document.getElementById("tab-"+currentTab),-10,0);
       window.scrollTo({top:origin?.scroll || 0,behavior:"instant"});
       return;
     }
@@ -3674,6 +3737,7 @@ function bindEvents() {
     if (subjTabBtn) {
       subjectSubTab = subjTabBtn.dataset.subjTab;
       renderSubjects();
+      motion.enter(document.getElementById("subject-detail"));
       return;
     }
 
@@ -3739,6 +3803,7 @@ function bindEvents() {
       quizFolderModule = null;
     }
     renderQuizzes();
+    motion.enter(document.getElementById("quizzes-list"),-10,0);
   });
 
   document.getElementById("arena-stage").addEventListener("click", (e) => {
@@ -3768,8 +3833,14 @@ function bindEvents() {
   });
 
   const runner = document.getElementById("quiz-runner");
+  const exit=document.getElementById("quiz-exit");
+  document.getElementById("leave-quiz").onclick=()=>{
+    exit.close();
+    closeQuizRunner();
+  };
   runner.addEventListener("click", (e) => {
     if (e.target.closest("#cancel-quiz-btn")) {
+      if(soloState && activeQuiz) return exit.showModal();
       closeQuizRunner();
       return;
     }
@@ -3825,6 +3896,9 @@ library.refresh().then(() => {
   },60000);
   sendPresenceHeartbeat();
   startPresenceLoop();
+  setInterval(()=>{
+    if(!document.hidden && navigator.onLine && !isSyncing) syncNow(false);
+  },120000);
   fetchLanInfo();
   fetchLeaderboard();
   syncNow(false);

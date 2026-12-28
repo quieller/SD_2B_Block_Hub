@@ -1,52 +1,35 @@
 package app.twobyte.hub
 
-import android.Manifest
 import android.app.*
 import android.content.*
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Switch
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import org.json.*
+import java.net.HttpURLConnection
+import java.net.URL
 import java.time.*
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.concurrent.thread
 
+private val campus = ZoneId.of("Asia/Manila")
+private fun JSONObject.str(key: String) = if (isNull(key)) "" else optString(key)
+private fun classSettings(cookie: String): JSONObject {
+    val conn = URL(BuildConfig.ORIGIN + "/api/class-reminders").openConnection() as HttpURLConnection
+    try {
+        conn.connectTimeout = 3000
+        conn.readTimeout = 3000
+        conn.instanceFollowRedirects = false
+        conn.useCaches = false
+        conn.setRequestProperty("Cookie",cookie)
+        check(conn.responseCode == 200)
+        return JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+    } finally { conn.disconnect() }
+}
 private const val CHANNEL="class-times"
 private fun enabled(ctx:Context):Boolean {
     return ctx.getSharedPreferences("hub",0).getBoolean("notify",false) &&
         ctx.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 }
-@Composable fun ReminderSetting(h:Hub) {
-    val ctx=LocalContext.current
-    var active by remember { mutableStateOf(enabled(ctx)) }
-    fun set(value:Boolean) {
-        val prefs=ctx.getSharedPreferences("hub",0)
-        prefs.edit().putBoolean("notify",value).apply()
-        active=value
-        ClassReminder.schedule(ctx,h.snapshot.classes)
-    }
-    val prompt=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {set(it)}
-    Row(verticalAlignment=Alignment.CenterVertically) {
-        Label("Class reminders",Modifier.weight(1f))
-        Switch(active,{ desired ->
-            if(desired && Build.VERSION.SDK_INT>=33 &&
-                ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
-                prompt.launch(Manifest.permission.POST_NOTIFICATIONS)
-            else set(desired)
-        })
-    }
-    Caption("Online at class time, on campus 15 minutes before. Requires a connection to check holiday pauses.")
-}
-
 class ClassReminder: BroadcastReceiver() {
     companion object {
         fun schedule(ctx:Context,classes:List<JSONObject>) {
@@ -85,10 +68,10 @@ class ClassReminder: BroadcastReceiver() {
         thread {
             try {
                 // Never announce during a block pause or on an expired session.
-                val settings=request("/api/class-reminders",cookie,timeout=3000)
+                val settings=classSettings(cookie)
                 if(settings.optBoolean("paused",true) || !enabled(ctx) || cookie!=prefs.getString("cookie",null)) return@thread
                 val online=lesson.str("room")=="OL"
-                val link=settings.optJSONObject("links")?.str(lesson.code).orEmpty()
+                val link=settings.optJSONObject("links")?.str(lesson.str("course_code")).orEmpty()
                 val target=if(online && link.startsWith("https://meet.google.com/"))
                     Intent(Intent.ACTION_VIEW,Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE)
                 else Intent(ctx,MainActivity::class.java)
@@ -96,7 +79,7 @@ class ClassReminder: BroadcastReceiver() {
                 val notices=ctx.getSystemService(NotificationManager::class.java)
                 notices.createNotificationChannel(NotificationChannel(CHANNEL,"Class reminders",NotificationManager.IMPORTANCE_HIGH))
                 val note=Notification.Builder(ctx,CHANNEL).setSmallIcon(R.drawable.nav_schedule)
-                    .setContentTitle(lesson.code+" · "+lesson.str("course_name"))
+                    .setContentTitle(lesson.str("course_code")+" · "+lesson.str("course_name"))
                     .setContentText(lesson.str("start_time")+" · "+(if(online) "Online" else lesson.str("room"))+" · "+lesson.str("professor_name"))
                     .setContentIntent(tap).setAutoCancel(true).setTimeoutAfter(45*60000L).build()
                 notices.notify(lesson.optInt("id"),note)

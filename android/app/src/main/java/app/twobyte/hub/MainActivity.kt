@@ -1,230 +1,215 @@
 package app.twobyte.hub
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.*
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.*
-import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.*
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.*
-import java.time.*
-import java.time.format.*
-import java.util.Locale
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.webkit.*
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.addCallback
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.lifecycle.ViewModelProvider
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.semantics.*
-import androidx.core.view.WindowCompat
-import kotlinx.coroutines.delay
+private val origin = Uri.parse(BuildConfig.ORIGIN)
+private val page = BuildConfig.ORIGIN + "/tools.html"
+private fun local(uri: Uri) = uri.scheme == origin.scheme && uri.encodedAuthority == origin.encodedAuthority
 
 class MainActivity : ComponentActivity() {
+    private val updates = AppUpdates(this)
+    private lateinit var web: WebView
+    private lateinit var hub: Hub
+    private var channel: WebMessagePort? = null
+    private var camera: PermissionRequest? = null
+    private var picker: ValueCallback<Array<Uri>>? = null
+    private var checkingBack = false
+    private var promptingAccount: String? = null
+
+    private val grantCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        val request = camera ?: return@registerForActivityResult
+        camera = null
+        if (allowed && local(request.origin) && web.url == page)
+            request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+        else request.deny()
+    }
+    private val chooseImage = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        picker?.onReceiveValue(if (uri?.scheme == "content" && web.url == page) arrayOf(uri) else null)
+        picker = null
+    }
+    private val notify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
+        if (promptingAccount == hub.owner) hub.reminders(allowed)
+        promptingAccount = null
+        updateSwitch()
+    }
+
+    private fun theme(dark: Boolean) {
+        val color = if (dark) Color.rgb(14,15,16) else Color.rgb(247,247,246)
+        web.setBackgroundColor(color)
+        window.decorView.setBackgroundColor(color)
+        WindowCompat.getInsetsController(window, web).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val hub = ViewModelProvider(this)[Hub::class.java]
-        setContent {
-            val colors = if(hub.dark) darkColorScheme(
-                background=Color(0xff121314), surface=Color(0xff212325), onBackground=Color(0xfff6f6f7),
-                onSurface=Color(0xfff6f6f7), primary=Color(0xff8aefc7), onPrimary=Color(0xff103a2a),
-                primaryContainer=Color(0xff203d34), onPrimaryContainer=Color(0xffa0efce),
-                outlineVariant=Color(0xff343739), onSurfaceVariant=Color(0xffbbbfc4)
-            ) else lightColorScheme(
-                background=Color(0xfff8f9f7), surface=Color.White, primary=Color(0xff13694b),
-                onPrimary=Color.White, primaryContainer=Color(0xffdaf8ed),
-                onPrimaryContainer=Color(0xff115840), outlineVariant=Color(0xffe0e5e2)
-            )
-            val view=LocalView.current
-            SideEffect {
-                val system=WindowCompat.getInsetsController(window,view)
-                system.isAppearanceLightStatusBars=!hub.dark
-                system.isAppearanceLightNavigationBars=!hub.dark
-            }
-            MaterialTheme(colorScheme=colors) {
-                Surface(Modifier.fillMaxSize(), color=colors.background) {
-                    Box(Modifier.safeDrawingPadding().imePadding()) {
-                        key(hub.owner) { if(hub.user==null) Login(hub) else Dashboard(hub) }
-                    }
+        hub = Hub(this)
+        web = WebView(this)
+        theme(hub.dark)
+        val frame = FrameLayout(this)
+        frame.addView(web)
+        ViewCompat.setOnApplyWindowInsetsListener(frame) { view, insets ->
+            val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or
+                WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
+            view.setPadding(safe.left, safe.top, safe.right, safe.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+        setContentView(frame)
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            allowContentAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        }
+        web.webChromeClient = Chrome()
+        web.webViewClient = Client()
+        onBackPressedDispatcher.addCallback(this) {
+            if (!checkingBack) {
+                checkingBack = true
+                web.evaluateJavascript("window.androidBack?.()") { consumed ->
+                    checkingBack = false
+                    if (consumed != "true" && !isDestroyed) moveTaskToBack(true)
                 }
             }
         }
+        hub.restoreCookie { if (!isDestroyed) web.loadUrl(page) }
     }
-}
 
-val palette @Composable get() = MaterialTheme.colorScheme
-val rounded=RoundedCornerShape(18.dp)
-@Composable fun Heading(title:String) = Text(title,fontWeight=FontWeight.ExtraBold,fontSize=21.sp,letterSpacing=(-0.6).sp)
-@Composable fun Caption(value:String,modifier:Modifier=Modifier) =
-    Text(value,modifier,color=palette.onSurfaceVariant,fontSize=13.sp,lineHeight=18.sp)
-@Composable fun Label(value:String,modifier:Modifier=Modifier) =
-    Text(value,modifier,fontWeight=FontWeight.Bold,fontSize=16.sp,lineHeight=21.sp)
-@Composable fun Tile(modifier:Modifier=Modifier, onTap:(()->Unit)?=null, content:@Composable ColumnScope.()->Unit) {
-    val shape=modifier.fillMaxWidth().clip(rounded).background(palette.surface)
-        .border(1.dp,palette.outlineVariant,rounded)
-    Column((if(onTap==null) shape else shape.clickable(onClick=onTap)).padding(15.dp),
-        verticalArrangement=Arrangement.spacedBy(7.dp),content=content)
-}
-@Composable fun Action(text:String, modifier:Modifier=Modifier, enabled:Boolean=true, click:()->Unit) {
-    Button(onClick=click,modifier=modifier.heightIn(min=46.dp),enabled=enabled,shape=RoundedCornerShape(14.dp),
-        contentPadding=PaddingValues(horizontal=14.dp,vertical=9.dp)) {
-        Text(text,fontWeight=FontWeight.Bold)
-    }
-}
-@Composable fun CourseImage(c:Course,size:Int=40) =
-    Image(painterResource(c.art),null,Modifier.size(size.dp))
-@Composable fun Brand() {
-    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(7.dp)) {
-        Image(painterResource(R.drawable.byte_logo),null,Modifier.size(33.dp).clip(RoundedCornerShape(10.dp)))
-        Text("2BYTE",fontSize=21.sp,letterSpacing=(-0.8).sp,fontWeight=FontWeight.Black)
-    }
-}
-@Composable fun Field(title:String,value:String,secret:Boolean=false,change:(String)->Unit) {
-    OutlinedTextField(value,change,label={ Text(title) },singleLine=true,
-        modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(15.dp),
-        keyboardOptions=KeyboardOptions(keyboardType=if(secret) KeyboardType.Password else KeyboardType.Text),
-        visualTransformation=if(secret) PasswordVisualTransformation() else VisualTransformation.None)
-}
-@Composable private fun Login(h:Hub) {
-    var register by rememberSaveable { mutableStateOf(false) }
-    var name by rememberSaveable { mutableStateOf("") }
-    var username by rememberSaveable { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var invite by remember { mutableStateOf("") }
-    Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
-        Column(Modifier.widthIn(max=460.dp).verticalScroll(rememberScrollState()).padding(24.dp),
-            verticalArrangement=Arrangement.spacedBy(14.dp)) {
-            Brand()
-            Spacer(Modifier.height(14.dp))
-            Text(if(register)"Join SD – 2B" else "Welcome back",fontSize=32.sp,fontWeight=FontWeight.ExtraBold)
-            Caption(if(register)"Use the invite code from your block officer." else "Sign in with your 2BYTE account to sync your classes.")
-            if(register) Field("Display name",name){name=it}
-            Field("Username",username){username=it}
-            Field("Password",password,true){password=it}
-            if(register) Field("Invite code",invite,true){invite=it}
-            if(h.error.isNotEmpty()) Text(h.error,color=palette.error)
-            Action(if(h.busy)"Please wait…" else if(register)"Create account" else "Sign in",Modifier.fillMaxWidth(),
-                !h.busy && username.isNotBlank() && password.isNotEmpty()) {
-                h.login(username,password,if(register) name else null,invite)
-            }
-            TextButton({register=!register; h.error=""},Modifier.fillMaxWidth(),enabled=!h.busy) {
-                Text(if(register)"Back to sign in" else "Create an account")
+    private inner class Chrome : WebChromeClient() {
+        override fun onPermissionRequest(request: PermissionRequest) {
+            if (!local(request.origin) || web.url != page || camera != null ||
+                PermissionRequest.RESOURCE_VIDEO_CAPTURE !in request.resources) {
+                request.deny()
+            } else if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+            } else {
+                camera = request
+                grantCamera.launch(Manifest.permission.CAMERA)
             }
         }
-    }
-}
 
-val tabs=listOf("Home","Subjects","Schedule","Notes","Practice")
-private val icons=listOf(R.drawable.nav_home,R.drawable.nav_subjects,R.drawable.nav_schedule,
-    R.drawable.nav_modules,R.drawable.nav_quizzes)
+        override fun onPermissionRequestCanceled(request: PermissionRequest) {
+            if (camera === request) camera = null
+        }
 
-@Composable fun Dashboard(h:Hub) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }
-    var subject by rememberSaveable { mutableStateOf("") }
-    var source by rememberSaveable { mutableIntStateOf(0) }
-    var folder by rememberSaveable { mutableStateOf("") }
-    var tool by rememberSaveable { mutableStateOf("") }
-    var deadlines by rememberSaveable { mutableStateOf(false) }
-    val state=rememberSaveableStateHolder()
-    fun select(index:Int) {
-        subject=""; tool=""; folder=""; deadlines=false; tab=index
-    }
-    fun open(code:String) { source=tab; subject=code; tab=1 }
-    fun close() {
-        when {
-            tool.isNotEmpty() -> { tool=""; h.sync() }
-            subject.isNotEmpty() -> { subject=""; tab=source }
-            folder.isNotEmpty() -> folder=""
-            else -> select(0)
+        override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
+            if (view.url != page || picker != null) return false
+            picker = callback
+            chooseImage.launch("image/*")
+            return true
         }
     }
-    BackHandler(tab!=0 || tool.isNotEmpty()) { close() }
-    val snack=remember { SnackbarHostState() }
-    LaunchedEffect(h.message) {
-        if(h.message.isNotEmpty()) {
-            snack.showSnackbar(h.message)
-            h.message=""
-        }
-    }
-    LaunchedEffect(h.owner) {
-        while(true) {
-            delay(120000)
-            if(tool.isEmpty() && tab!=3 && h.run==null) h.sync()
-        }
-    }
-    val run=h.run
-    if(run!=null) { Player(h,run); return }
-    val detail=tool.isNotEmpty() || tab==5 || subject.isNotEmpty() || folder.isNotEmpty()
-    Scaffold(contentWindowInsets=WindowInsets(0), snackbarHost={SnackbarHost(snack)},topBar={
-        Row(Modifier.fillMaxWidth().padding(horizontal=14.dp).heightIn(min=56.dp),
-            verticalAlignment=Alignment.CenterVertically) {
-            if(detail) TextButton({ close() }) { Text("‹  Back",fontSize=16.sp) } else Brand()
-            Spacer(Modifier.weight(1f))
-            if(tool.isEmpty() && tab!=3) {
-                TextButton({h.sync(true)}, enabled=!h.busy) {
-                    Text(if(h.busy)"Syncing…" else if(h.offline)"Offline · Retry" else "Sync")
-                }
-                if(tab!=5) Box(Modifier.size(40.dp).clip(CircleShape).background(palette.primaryContainer).semantics { contentDescription="Profile" }
-                    .clickable { select(5) },contentAlignment=Alignment.Center) {
-                    Text(h.user?.str("display_name").orEmpty().take(1).uppercase(),color=palette.primary,
-                        fontWeight=FontWeight.Black)
-                }
-            } else Text(if(tab==3 && tool.isEmpty())"Notes" else "2BYTE", fontWeight=FontWeight.Bold)
-        }
-    }, bottomBar={
-        if(tool.isEmpty()) Row(Modifier.fillMaxWidth().background(palette.surface).padding(vertical=5.dp)) {
-            tabs.forEachIndexed { i,title ->
-                val tint=if(i==tab) palette.primary else palette.onSurfaceVariant
-                Column(Modifier.weight(1f).clip(rounded).clickable {
-                    if(tab==3 && i!=3) h.sync()
-                    select(i)
-                }.padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                    Box(Modifier.clip(CircleShape).background(if(i==tab) palette.primaryContainer else Color.Transparent)
-                        .padding(horizontal=15.dp,vertical=4.dp)) {
-                        Icon(painterResource(icons[i]),null,Modifier.size(21.dp),tint=tint)
-                    }
-                    Text(title,color=tint,fontSize=11.sp,fontWeight=FontWeight.Bold,maxLines=1)
-                }
+
+    private inner class Client : WebViewClient() {
+        override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
+            if (req.isForMainFrame && req.url.toString() == page) return false
+            if (!req.isForMainFrame || !req.hasGesture()) return true
+            // The mobile site wraps Meet URLs in Chrome intent links. Hand only
+            // their HTTPS address to Android, never arbitrary intent extras.
+            val url = when {
+                req.url.scheme in listOf("https","http") -> req.url
+                req.url.scheme=="intent" && req.url.encodedAuthority=="meet.google.com" &&
+                    req.url.path.orEmpty().matches(Regex("/[a-zA-Z0-9_/-]+")) ->
+                    Uri.parse("https://meet.google.com").buildUpon().path(req.url.path).build()
+                else -> return true
             }
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW,url).addCategory(Intent.CATEGORY_BROWSABLE)) }
+                    .onFailure { Toast.makeText(this@MainActivity,"No app available to open this link",Toast.LENGTH_SHORT).show() }
+            return true
         }
-    }) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize(),contentAlignment=Alignment.TopCenter) {
-            if(tool.isNotEmpty() || tab==3) {
-                Tools(h,tool.ifEmpty { "modules" }) { close() }
-            } else if (h.snapshot.raw.length()==0 && tab!=5) {
-                Column(Modifier.align(Alignment.Center).padding(24.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                    if(h.busy) CircularProgressIndicator() else {
-                        Heading("No saved classes yet")
-                        Action("Retry sync"){ h.sync(true) }
+
+        override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? =
+            hub.asset(req.url, local(req.url), req.isForMainFrame)
+
+        override fun onPageStarted(view: WebView, url: String, icon: android.graphics.Bitmap?) {
+            channel?.close()
+            channel = null
+        }
+
+        override fun onPageFinished(view: WebView, url: String) {
+            if (url != page || view.url != page || isDestroyed || channel != null) return
+            // Send a private message port to the bundled top-level document only.
+            val ports = view.createWebMessageChannel()
+            channel = ports[0]
+            ports[0].setWebMessageCallback(object : WebMessagePort.WebMessageCallback() {
+                override fun onMessage(port: WebMessagePort, message: WebMessage) {
+                    if (ports[0] !== channel || web.url != page) return
+                    val data = runCatching { JSONObject(message.data ?: "") }.getOrNull() ?: return
+                    when (data.optString("type")) {
+                        "tick" -> web.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                        "updates" -> updates.checkForUpdate(manual=true)
+                        "state" -> {
+                            theme(data.optBoolean("dark"))
+                            hub.update(data)
+                            updateSwitch()
+                        }
+                        "toggle" -> {
+                            if (hub.owner.isEmpty()) return
+                            if (!hub.enabled && Build.VERSION.SDK_INT >= 33 &&
+                                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                                promptingAccount = hub.owner
+                                notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                hub.reminders(!hub.enabled)
+                                updateSwitch()
+                            }
+                        }
                     }
                 }
-            } else state.SaveableStateProvider("$tab-$subject-$folder") {
-                val tools:(String)->Unit={tool=it}
-                Box(Modifier.widthIn(max=740.dp).fillMaxSize()) {
-                    when(tab) {
-                        0 -> Home(h,::open,tools) {select(2); deadlines=true}
-                        1 -> Subjects(h,subject,::open,tools) { select(4);folder=it }
-                        2 -> Schedule(h,deadlines,{deadlines=it},::open,tools)
-                        4 -> Practice(h,folder,{folder=it},tools)
-                        5 -> Profile(h,tools)
-                    }
-                }
-            }
-            if(h.loadingDeck) LinearProgressIndicator(Modifier.fillMaxWidth())
+            })
+            view.postWebMessage(WebMessage("2byte", arrayOf(ports[1])),origin)
         }
+    }
+
+    private fun updateSwitch() {
+        channel?.postMessage(WebMessage(if (hub.enabled) "enabled" else "disabled"))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        web.onResume()
+        if (web.url == page) {
+            web.evaluateJavascript("if(typeof motion!=='undefined') motion.preferences(${hub.animatorScale()},${resources.configuration.fontScale})", null)
+        }
+        updates.checkForUpdate()
+        updateSwitch()
+    }
+    override fun onPause() {
+        web.onPause()
+        super.onPause()
+    }
+    override fun onDestroy() {
+        updates.close()
+        channel?.close()
+        channel = null
+        camera?.deny()
+        picker?.onReceiveValue(null)
+        web.stopLoading()
+        (web.parent as? FrameLayout)?.removeView(web)
+        web.destroy()
+        super.onDestroy()
     }
 }

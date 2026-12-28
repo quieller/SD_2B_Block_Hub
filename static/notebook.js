@@ -38,6 +38,18 @@ const notebook = (() => {
   async function start() {
     $("new-note").onclick=()=>open();
     $("writer-close").onclick=close;
+    $("finish-note").onclick=()=>{
+      $("draft-exit").close();
+      $("writer-form").requestSubmit();
+    };
+    $("keep-note").onclick=async()=>{
+      clearTimeout(timer);
+      $("keep-note").disabled=true;
+      const saved=await keepDraft();
+      $("keep-note").disabled=false;
+      $("draft-exit").close();
+      if(saved) $("writer").close();
+    };
     $("writer").oncancel=e=>{e.preventDefault();close();};
     $("writer-form").onsubmit=save;
     $("writer-delete").onclick=remove;
@@ -86,6 +98,7 @@ const notebook = (() => {
     try {
       await transact(store=>store.put(draft,[ownerId,"draft"]));
       $("new-note").textContent="Resume note";
+      return true;
     } catch { $("writer-message").textContent="Draft couldn’t be kept. Check free space."; }
   }
   function open(note) {
@@ -117,7 +130,7 @@ const notebook = (() => {
   function close() {
     if($("writer-save").disabled) return;
     clearTimeout(timer);
-    keepDraft();
+    if(JSON.stringify(fields())!==initial) return $("draft-exit").showModal();
     $("writer").close();
   }
   function preview(show) {

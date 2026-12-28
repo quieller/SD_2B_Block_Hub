@@ -49,9 +49,10 @@ const notesReader = (() => {
     const pending = outbox.notes.map(n=>({...n,course_code:n.course,pending:true}));
     const files = [...notebook.items(),...pending,...cache.modules].filter(m=>!isHiddenCourse(m.course_code));
     const picker = $("module-course"), selected=picker.value;
-    const subjects = [...new Set(files.map(course))].sort();
+    const subjects = [...new Set([...buildSubjectsData().map(s=>s.code),...files.map(course)])].sort();
     picker.replaceChildren(new Option("All subjects",""),...subjects.map(c=>new Option(c,c)));
     if (subjects.includes(selected)) picker.value=selected;
+    $("note-symbol").innerHTML=studio.courseIcon(picker.value);
     const term = $("module-term").value;
     const query = $("note-search").value.trim().toLowerCase();
     const names = new Map(buildSubjectsData().map(s=>[s.code,s.name]));
@@ -67,7 +68,7 @@ const notesReader = (() => {
       if (!group.length) return "";
       group.sort((a,b)=>terms.indexOf(a.term||"")-terms.indexOf(b.term||"") ||
         title(a).localeCompare(title(b),undefined,{numeric:true,sensitivity:"base"}));
-      return `<section class="module-group"><h3>${escapeHtml(c)}${names.get(c) ? " · "+escapeHtml(names.get(c)) : ""}</h3>${rows(group)}</section>`;
+      return `<section class="module-group"><h3>${studio.courseIcon(c)}${escapeHtml(c)}${names.get(c) ? " · "+escapeHtml(names.get(c)) : ""}</h3>${rows(group)}</section>`;
     }).join("") || (mine.length?"":'<div class="empty-state">'+(files.length?"No notes match your filters.":"No notes shared yet.")+'</div>');
     if (pending.length) {
       const byId = new Map(pending.map(m=>[String(m.id),m]));

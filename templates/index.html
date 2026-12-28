@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#121314" />
+  <meta name="theme-color" content="#0E0F10" />
   <title>2BYTE · SD - 2B</title>
   <meta name="description" content="Check class schedules and deadlines, save notes offline, and challenge SD - 2B classmates to live quizzes." />
   <meta property="og:type" content="website" />
@@ -25,6 +25,7 @@
   <link rel="stylesheet" href="/static/studio.css" />
   <link rel="stylesheet" href="/static/nearby.css" />
   <link rel="stylesheet" href="/static/notebook.css" />
+  <link rel="stylesheet" href="/static/calm.css" />
 </head>
 <body>
   <div id="name-gate" class="name-gate hidden" role="dialog" aria-modal="true" aria-labelledby="name-gate-title">
@@ -108,33 +109,45 @@
           <span>Practice</span>
         </button>
       </nav>
+        <div class="header-actions">
+          <span id="connection" role="status" hidden></span>
+          <button type="button" id="open-search" class="icon-btn" aria-label="Search" aria-haspopup="dialog"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg></button>
+          <button type="button" class="student header-student" id="open-menu" aria-haspopup="dialog" title="Profile" aria-label="Profile"><span class="avatar"></span></button>
+        </div>
+      </header>
+      <dialog id="search-sheet" aria-label="Search everything" class="sheet">
         <div class="search-field">
           <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
-          <input type="search" id="hub-search" placeholder="Search" aria-label="Search subjects, notes, updates and quizzes" aria-controls="hub-results" autocomplete="off">
+          <input type="search" id="hub-search" placeholder="Search everything" autofocus aria-label="Search subjects, quizzes, notes, classes, deadlines and updates" aria-controls="hub-results" autocomplete="off">
           <kbd aria-hidden="true">/</kbd>
           <button type="button" id="close-search" class="icon-btn" aria-label="Close search"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
         </div>
-        <div class="header-actions">
+
+        <p class="meta" id="search-help">Find a subject, quiz, note, class, deadline or update.</p>
+        <div id="hub-results" hidden></div>
+      </dialog>
+      <dialog id="menu-sheet" class="sheet" aria-labelledby="menu-title">
+        <div class="sheet-title"><h2 id="menu-title">Profile</h2><button type="button" data-dismiss aria-label="Close menu">×</button></div>
+        <button type="button" data-tab="profile"><span class="avatar"></span>Account &amp; preferences <span aria-hidden="true">›</span></button>
           <button type="button" id="theme-toggle-btn" data-theme-switch class="icon-btn" title="Toggle dark mode" aria-label="Toggle dark mode">
             <span id="theme-icon" aria-hidden="true">
               <svg class="nav-icon theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z"/></svg>
               <svg class="nav-icon theme-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
-            </span>
+            </span><span id="menu-theme-label">Appearance</span>
           </button>
           <button type="button" id="install-app-btn" class="secondary header-install-btn hidden" title="Install app">
             <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
             <span>Install</span>
           </button>
-          <button type="button" id="header-sync-btn" class="icon-btn" title="Sync now" aria-label="Sync now" aria-describedby="status-text last-synced"><span class="sync-label">
+          <button type="button" id="header-sync-btn" class="icon-btn" title="Sync now" aria-label="Sync now" aria-describedby="status-text last-synced"><span class="sync-label">Sync now
             <span id="status-badge" class="badge"><span class="status-dot" aria-hidden="true"></span><span id="status-text" aria-live="polite">Connecting…</span></span>
             <span id="last-synced" class="meta header-meta"></span>
           </span>
             <svg class="sync-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5"/></svg>
           </button>
-          <button type="button" id="inbox-toggle" class="icon-btn" aria-label="Inbox" aria-expanded="false" aria-controls="admin-messages-bar"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 10a6.5 6.5 0 0 0-13 0c0 6-3 6-3 8h19c0-2-3-2-3-8M10 21q2 3 4 0"/></svg><span id="inbox-count"></span></button>
-          <button type="button" class="student header-student" data-tab="profile" title="Profile" aria-label="Profile"><span class="avatar"></span></button>
-        </div>
-      </header>
+          <button type="button" id="inbox-toggle" class="icon-btn" aria-label="Inbox" aria-expanded="false" aria-controls="admin-messages-bar"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.5 10a6.5 6.5 0 0 0-13 0c0 6-3 6-3 8h19c0-2-3-2-3-8M10 21q2 3 4 0"/></svg>Inbox <span id="inbox-count"></span></button>
+        <button type="button" data-menu-sound></button>
+      </dialog>
 
       <aside id="class-alert" aria-label="Class reminder" hidden>
         <div class="day-heading">
@@ -148,9 +161,10 @@
       <div id="offline-sync-banner" class="offline-sync-banner hidden" role="status" aria-live="polite"></div>
 
       <main>
-        <div id="hub-results" class="card-surface" hidden></div>
+
         <div id="admin-messages-bar" class="admin-messages-bar hidden" role="status" aria-live="polite"></div>
         <h1 id="page-title" class="hidden">Home</h1>
+        <div id="shell-loading" hidden role="status" aria-label="Loading class data"><span></span><span></span><span></span></div>
         <section id="tab-home" class="tab-panel">
           <div class="intro">
             <div><div id="home-date"></div><h1 id="welcome"><span></span> <b></b></h1></div>
@@ -195,7 +209,7 @@
               <div id="study-shortcut"></div>
             </section>
           </div>
-          <div class="home-heading" id="updates-heading"><h2>Class updates</h2><span id="tasks-count" class="meta count-label"></span></div>
+          <div class="home-heading" id="updates-heading"><h2>Class updates</h2><span id="tasks-count" class="meta count-label"></span><button type="button" data-inbox>Inbox →</button></div>
           <div class="toolbar">
             <div class="chips mode-switch" role="group" aria-label="Filter updates">
               <button type="button" class="chip active" data-filter="all" aria-pressed="true">All</button>
@@ -238,6 +252,7 @@
           </div>
           <h3 id="plan-heading" class="section-title">Weekly class timetable</h3>
           <div id="weekday-links" role="group" aria-label="Jump to class day"></div>
+          <div id="deadline-list" hidden></div>
           <div id="deadline-tools" hidden>
             <div class="chips mode-switch" id="deadline-modes" role="group" aria-label="Deadline view">
               <button class="chip" data-view="month" aria-pressed="false">Month</button>
@@ -264,7 +279,7 @@
               <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
               <input type="search" id="note-search" placeholder="Search notes or subjects" aria-label="Search notes or subjects" />
             </label>
-            <select id="module-course" aria-label="Filter notes by subject"><option value="">All subjects</option></select>
+            <label class="course-select"><span id="note-symbol"></span><select id="module-course" aria-label="Filter notes by subject"><option value="">All subjects</option></select></label>
             <select id="module-term" aria-label="Filter notes by term">
               <option value="">All terms</option><option>Prelim</option><option>Midterm</option><option>Finals</option><option>Unassigned</option>
             </select>
@@ -357,7 +372,7 @@
 
           <div class="quiz-browser-section">
             {% include 'practice.html' %}
-            <div id="nearby-quizzes" class="nearby-shelf" hidden></div>
+            <section id="review-deck" hidden></section>
             <div class="section-header-row quiz-browser-head">
               <div>
                 <h2 class="section-title">Quiz library</h2>
@@ -378,6 +393,12 @@
             </div>
             <div id="quiz-breadcrumb" class="breadcrumb-bar hidden"></div>
             <div id="quizzes-list" class="grid-folders"></div>
+            <section id="study-tools">
+              <h3>Shared quizzes &amp; study tools</h3>
+              <div id="nearby-quizzes" class="nearby-shelf" hidden></div>
+              <button type="button" id="study-open">Saved decks &amp; offline practice →</button>
+              <button type="button" id="study-scan">Import a shared quiz →</button>
+            </section>
           </div>
 
           <div class="card-surface scores-panel">
@@ -664,9 +685,21 @@
   <div id="arena-stage" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Live battle"></div>
   <div id="quiz-runner" class="quiz-focus-overlay hidden" role="dialog" aria-modal="true" aria-label="Quiz runner"></div>
 
+  <dialog id="class-tools" class="sheet" aria-labelledby="tools-heading">
+    <div class="sheet-title"><h2 id="tools-heading">All class tools</h2><button type="button" data-dismiss aria-label="Close tools">×</button></div>
+    <button data-tool="timetable">Class timetable</button>
+    <button data-tool="month">Deadlines &amp; calendar</button>
+    <button data-tool="notes">Notes</button>
+    <button data-tool="practice">Practice quizzes &amp; flashcards</button>
+    <button data-tool="offline">Offline study &amp; mock exams</button>
+    <button data-tool="live">Live battle</button>
+    <button data-tool="rank">Rankings</button>
+    <button data-tool="create">Create quiz</button>
+    <button data-tool="inbox">Inbox</button>
+  </dialog>
   <dialog id="course-tools" aria-labelledby="course-tools-title">
     <form method="dialog"><strong id="course-tools-title"></strong><button class="secondary close-control" aria-label="Close"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></form>
-    <input type="hidden" id="deck-course">
+    <select id="deck-course" aria-label="Save decks by subject"></select>
     <p id="practice-ready" class="meta"></p>
     <button id="save-decks">Save subject offline</button>
     <p id="deck-status" class="meta" role="status"></p>
@@ -695,6 +728,19 @@
       <footer><button id="writer-delete" type="button" hidden>Delete note</button><small>Private · This device</small><button id="writer-save" type="submit">Save</button></footer>
     </form>
   </dialog>
+  <dialog id="quiz-exit" class="sheet" aria-labelledby="exit-title">
+    <h2 id="exit-title">Leave this quiz?</h2>
+    <p class="meta">This run won’t count toward your score.</p>
+    <button type="button" data-dismiss autofocus>Keep going</button>
+    <button type="button" id="leave-quiz">Leave quiz</button>
+  </dialog>
+  <dialog id="draft-exit" class="sheet" aria-labelledby="draft-title">
+    <h2 id="draft-title">Save your changes?</h2>
+    <p class="meta">Your draft stays private on this device.</p>
+    <button type="button" id="finish-note">Save note</button>
+    <button type="button" id="keep-note">Keep draft &amp; close</button>
+    <button type="button" data-dismiss>Continue editing</button>
+  </dialog>
   <dialog id="note-reader" aria-labelledby="note-heading">
     <header>
       <div><span id="note-info" class="meta"></span><h2 id="note-heading"></h2></div>
@@ -718,6 +764,7 @@
   </dialog>
   {% include "nearby.html" %}
   <script type="module" src="/static/nearby.mjs"></script>
+  <script src="/static/motion.js"></script>
   <script src="/static/lecture.js"></script>
   <script src="/static/calendar.js"></script>
   <script src="/static/tracker.js"></script>
@@ -726,6 +773,7 @@
   <script src="/static/notes.js"></script>
   <script src="/static/planner.js"></script>
   <script src="/static/studio.js"></script>
+  <script src="/static/review.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

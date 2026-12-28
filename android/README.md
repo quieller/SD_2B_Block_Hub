@@ -18,13 +18,27 @@ Use JDK 17 or 21, Android SDK platform 37 and build tools 36.0.0. Set ANDROID_HO
 
 The output is app/build/outputs/apk/preview/app-preview.apk. Preview uses the release optimizer and the developer machine's debug key for local installation. Keep that key private. For distribution, use a separate protected release key and Android Studio's signed APK or app bundle flow with the release variant. The minimum supported OS is Android 8.0.
 
+## Preview updates
+
+Install 1.0.3 over your existing preview. Versions before 1.0.2 require a manual install. The preview checks Railway on launch and when returning after an hour. Later defers that version for 24 hours. Profile → Check for updates always checks immediately.
+
+For each release, increase versionCode and versionName in app/build.gradle, keep the same signing key, and run `./gradlew :app:stageUpdate`. Deploy the generated `app/build/railway/static/android/` files under `static/android/` on the Flask server. Publish the APK before or alongside latest.json. Do not replace the APK for a published version code. Update the website’s initial download link to the latest version for new installs.
+
+The app fetches only from its configured server, verifies the SHA-256 digest, application ID, version and signer, and hands the file to the Android installer. Android may request permission to install apps from this source. Installation always requires user approval.
+
 ## Implementation
 
-* Kotlin and Jetpack Compose render authentication, Home, Subjects, the timetable, deadlines, task states, preferences, the quiz library, solo quizzes and flashcards. Network operations, JSON parsing and disk I/O for snapshots and quizzes run on the I/O dispatcher. Lists compose visible rows on demand.
-* The APK includes the existing Notes editor and readers, QR tools, WebRTC rooms, quiz builder, detailed calendar, rankings and advanced class tools. These run in an Android WebView on demand. The build renders the template includes, strips the web manifest and service worker, and packages the local assets. It does not package the server database, environment or user content. Update Android System WebView if a tool requires a newer browser API.
-* Sign-in uses the same session as the Flask API. The app stores the session in private app preferences, never the password. Signing out disconnects that session locally. Offline snapshots, quiz cards and retry queues are separate per account. Quiz attempts use stable IDs for retries. Offline practice awards no XP.
+* One Android WebView renders the bundled mobile site, including login, all tabs, quizzes, Notes, QR and live rooms. The native Kotlin activity handles window insets, Back, permissions, file selection, external links and reminders. Update Android System WebView for the latest browser APIs.
+* The build renders the checked-in templates and packages the site's scripts, fonts, styles and artwork without the web manifest or service worker. Rebuild the APK to pick up website changes. Only API and module requests go to the configured server. The browser installation prompt is hidden inside Android.
+* Sign-in uses the Flask session. The app persists the session in private preferences, never the password. When upgrading from the native preview, the app imports the signed-in account's snapshot, decks, queued attempts and task changes. The bundled screens use the previous Notes WebView's storage origin. Offline practice awards no XP.
 * Enable class reminders in Profile. Android schedules online reminders for class time and campus reminders 15 minutes before class, using Philippine time. The OS may delay inexact alarms. The app skips stale alerts and checks the current block pause and meeting URL online before notifying. Browser Web Push messages, including admin push tests, remain PWA-specific.
 * This is a preview. Validate camera, hotspot isolation, notification timing and perceived performance on physical devices before wider rollout. Opening a class or local tool on a different device does not transfer private device storage.
+
+## Shared interface
+
+The Android build and Flask site share the same templates, icons, color tokens and motion settings. Edit the interface in the repository root, then rebuild Android. The theme and spacing live in static/calm.css, transitions in static/motion.js and the six subject icons in static/studio.js. The host supplies the system animator and font scales. The Profile menu exposes the updater and sync controls.
+
+Needs review reads the existing per-account mistake map on the device. Answering correctly retires that question from the deck. Private review works offline and does not post a score. Global search reads the signed-in account’s subjects, schedule, class posts, quizzes and notes. A two-minute refresh runs while the app is visible and online.
 
 ## Local smoke test
 
@@ -36,4 +50,4 @@ $env:ANDROID_SERIAL = "emulator-5554"
 python smoke.py
 ```
 
-The test covers login, tab navigation, class detail, and reopening a quiz after disconnecting the server and restarting the app. Only the local debug variant accepts the loopback server override. Its package is app.twobyte.hub.local.
+The test covers login, Android Back, timetable and deadline selection, leaving a quiz during its offline download, flashcards and reopening a quiz after disconnecting the server and restarting the app. Only the local debug variant accepts the loopback server override. Its package is app.twobyte.hub.local.
