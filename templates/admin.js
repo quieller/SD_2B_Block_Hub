@@ -295,7 +295,7 @@ function bindReminderTest() {
       }
       if (response.ok && data.android_queued) {
         const browser = data.browser_error ? "Some browser alerts failed." : "Browser alerts sent to "+data.sent+" of "+data.total+" devices.";
-        status.textContent = "Android test queued for "+name+". Open the app within five minutes. "+browser;
+        status.textContent = "Android test queued for "+name+". Background delivery can take time. Open the app to check now. Tests expire in one hour. "+browser;
         return;
       }
       status.textContent = response.ok ? (target ? `Test sent to ${data.sent} of ${data.total} devices for ${name}.` : "Test sent to this device only. Check your notifications.") :

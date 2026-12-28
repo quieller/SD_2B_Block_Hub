@@ -1877,7 +1877,7 @@ def admin_test_push():
         settings = class_settings(conn)
     diff = 0 if phase == "live" else CLASS_REMINDER_LEAD_MINUTES
     title, body, url = class_notification(lesson, diff, settings)
-    expires = time.time() + 300
+    expires = time.time() + (300 if direct else 3600)
     if direct or endpoint is None:
         reminder = dict(id=uuid.uuid4().hex, owner=target, title="Test · " + title, body=body,
                         expires=int(expires), meet=settings["links"].get(lesson["course_code"]) if url != "/" else None)
@@ -2752,6 +2752,18 @@ def class_settings(conn, today=None):
     return {"paused": paused, "resume_on": resume if paused else "",
             "links": {**detected, **overrides}, "overrides": overrides, "detected": detected,
             "courses": IT_SUBJECTS}
+
+
+@app.get("/api/android/reminders")
+def android_reminders():
+    # Background jobs must not register closed apps as online in class presence.
+    user_id = g.user["id"]
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT payload FROM android_class_tests WHERE user_id=? AND expires>?",
+            (user_id, time.time()),
+        ).fetchone()
+    return jsonify(owner=user_id, reminder=json.loads(row["payload"]) if row else None)
 
 
 @app.get("/api/class-reminders")
