@@ -598,6 +598,12 @@ def init_db():
                 submitted_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS android_class_tests (
+                user_id TEXT PRIMARY KEY,
+                payload TEXT NOT NULL,
+                expires REAL NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS push_subscriptions (
                 endpoint TEXT PRIMARY KEY,
                 subscription_json TEXT NOT NULL,
@@ -1670,6 +1676,14 @@ def update_presence():
     data = get_json_body()
     activity = str(data.get("activity") or "Browsing Hub")
     _set_user_presence(user, activity)
+    if data.get("android_reminders") is True:
+        # Read-only so every signed-in phone can receive the same short-lived test.
+        with get_db() as conn:
+            row = conn.execute(
+                "SELECT payload FROM android_class_tests WHERE user_id=? AND expires>?",
+                (user["id"], time.time()),
+            ).fetchone()
+        return jsonify(status="ok", reminder=json.loads(row["payload"]) if row else None)
     return jsonify({"status": "ok"})
 
 
@@ -1842,6 +1856,9 @@ def admin_test_push():
     data = get_json_body()
     endpoint = data.get("endpoint")
     target = g.user["id"]
+    direct = data.get("android_device") is True
+    if direct and ("endpoint" in data or "target_user_id" in data):
+        return jsonify(error="Choose one destination."), 400
     if "target_user_id" in data:
         target = data["target_user_id"]
         if "endpoint" in data or not isinstance(target, str) or not target.strip():
@@ -1849,7 +1866,7 @@ def admin_test_push():
         with get_db() as conn:
             if not conn.execute("SELECT 1 FROM users WHERE id=? AND is_banned=0", (target,)).fetchone():
                 return jsonify(error="This account is unavailable."), 404
-    elif not isinstance(endpoint, str) or not endpoint.strip():
+    elif not direct and (not isinstance(endpoint, str) or not endpoint.strip()):
         return jsonify(error="Enable push alerts on this device first."), 400
     lesson = next((s for s in HARDCODED_SCHEDULE if s["course_code"] == data.get("course")
                    and s["day_of_week"] == data.get("day")), None)
@@ -1860,12 +1877,26 @@ def admin_test_push():
         settings = class_settings(conn)
     diff = 0 if phase == "live" else CLASS_REMINDER_LEAD_MINUTES
     title, body, url = class_notification(lesson, diff, settings)
+    expires = time.time() + 300
+    if direct or endpoint is None:
+        reminder = dict(id=uuid.uuid4().hex, owner=target, title="Test · " + title, body=body,
+                        expires=int(expires), meet=settings["links"].get(lesson["course_code"]) if url != "/" else None)
+        if direct:
+            return jsonify(status="ok", reminder=reminder)
+        # Mirror the single class-test notification tag. Newer tests supersede older ones.
+        with get_db() as conn:
+            conn.execute("DELETE FROM android_class_tests WHERE expires<=?", (time.time(),))
+            conn.execute("INSERT OR REPLACE INTO android_class_tests VALUES(?,?,?)",
+                         (target, json.dumps(reminder), expires))
     if url != "/":
         url += "?test=" + test_links.dumps([target, lesson["course_code"]])
     result = send_push_to_all_detailed(
         "Test · " + title, body, url, target_user_id=target, device_endpoint=endpoint, exact_account=True,
         tag="class-test", expires_at=time.time() + 300,
     )
+    if endpoint is None:
+        return jsonify(status="ok", sent=result["sent"], total=result["total"],
+                       android_queued=True, browser_error=bool(result["errors"]))
     if not result["sent"]:
         if result["errors"]:
             return jsonify(error="Push failed. Check push setup and try again."), 502

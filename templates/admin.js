@@ -266,7 +266,14 @@ function bindReminderTest() {
     status.textContent = "Sending test…";
     try {
       const dataTarget = {target_user_id:target};
-      if (!target) {
+      if (!target && window.androidTools) {
+        if (!window.androidTools.reminders) {
+          status.textContent = "Enable class reminders in Profile first.";
+          return;
+        }
+        delete dataTarget.target_user_id;
+        dataTarget.android_device = true;
+      } else if (!target) {
         const reg = await navigator.serviceWorker?.getRegistration();
         const sub = await reg?.pushManager?.getSubscription();
         if (!sub || window.Notification?.permission !== "granted") {
@@ -281,6 +288,16 @@ function bindReminderTest() {
         body:JSON.stringify({...dataTarget, course:lesson.course_code, day:lesson.day_of_week, phase:timing})
       });
       const data = await response.json();
+      if (response.ok && data.reminder && window.androidTools) {
+        window.androidTools.notifyTest(data.reminder);
+        status.textContent = "Test requested on this Android device.";
+        return;
+      }
+      if (response.ok && data.android_queued) {
+        const browser = data.browser_error ? "Some browser alerts failed." : "Browser alerts sent to "+data.sent+" of "+data.total+" devices.";
+        status.textContent = "Android test queued for "+name+". Open the app within five minutes. "+browser;
+        return;
+      }
       status.textContent = response.ok ? (target ? `Test sent to ${data.sent} of ${data.total} devices for ${name}.` : "Test sent to this device only. Check your notifications.") :
         data.error || "Could not send the test.";
     } catch (_) {
