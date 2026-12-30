@@ -1012,7 +1012,7 @@ def index():
 @app.get("/downloads/2BYTE-1.0.0-preview.apk")
 def android_preview():
     return send_from_directory(
-        BASE_DIR / "static" / "android", "2BYTE-13.apk", as_attachment=True,
+        BASE_DIR / "static" / "android", "2BYTE-14.apk", as_attachment=True,
         mimetype="application/vnd.android.package-archive",
     )
 
