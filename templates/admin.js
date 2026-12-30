@@ -569,8 +569,19 @@ function bindBlocks() {
           <b>${escape(s.code)}</b> ${escape(s.name)}
           <small class="meta">${s.imported?(s.manual?"Manual + iLearnU":"iLearnU"):"Manual"}</small>
           ${editable?`<div class="block-actions">${action("edit_subject",s.manual?"Edit":"Add details")}
-            ${s.manual?action("remove_subject",s.imported?"Use imported title":"Remove",true):""}</div>`:""}
+            ${s.manual && s.imported?action("remove_subject","Use imported title"):""}
+            ${isAdmin?action("archive_subject","Remove subject",true):
+              s.manual && !s.imported?action("remove_subject","Remove",true):""}</div>`:""}
         </div>`).join("");
+      const removed=isAdmin ? block.removed_subjects || [] : [];
+      const removedList=removed.length ? `<details id="removed-${id}">
+        <summary>Removed subjects (${removed.length})</summary>
+        <p class="meta">These stay hidden when iLearnU syncs. Restore a subject to show it again.</p>
+        ${removed.map(s=>`<div class="subject-entry" data-code="${escape(s.code)}">
+          <b>${escape(s.code)}</b> ${escape(s.name)}
+          ${action("restore_subject","Restore")}
+        </div>`).join("")}
+      </details>` : "";
       const slots=block.schedule.map(slot=>`<div class="subject-entry" data-slot="${slot.id}">
           <b>${escape(slot.course_code)}</b> · ${escape(slot.day_of_week)}<br>
           ${escape(slot.start_time)} – ${escape(slot.end_time)}
@@ -587,6 +598,7 @@ function bindBlocks() {
           <p class="meta" role="status"></p>
         </form>`:""}
         ${rows || '<p class="meta">No subjects yet.</p>'}
+        ${removedList}
       </details>
       ${subjects.length?`<details id="classes-${id}">
         <summary>Class times (${block.schedule.length})</summary>
@@ -651,9 +663,14 @@ function bindBlocks() {
     }
     if (!blocks.some(b=>b.id===setup.dataset.block && b.waiting_until)) clearSetup();
   }
+  function lockSubjectChanges(locked) {
+    for (const button of list.querySelectorAll('[data-block-do="archive_subject"],[data-block-do="restore_subject"]'))
+      button.disabled=locked;
+  }
   async function update(action, extra={},form=null) {
     if (busy || !canManage() || getCachedUser()?.id!==ownerId) return;
     busy=true;
+    lockSubjectChanges(true);
     if (el("block-create")) el("block-create").querySelector("button").disabled=true;
     const status=form?.querySelector('[role="status"]') || feedback;
     status.textContent="Loading…";
@@ -669,6 +686,22 @@ function bindBlocks() {
         return;
       }
       render(data.blocks);
+      lockSubjectChanges(true);
+      if (action==="archive_subject" || action==="restore_subject") {
+        const removed=action==="archive_subject";
+        toast(extra.code+(removed?" removed.":" restored."));
+        const details=el((removed?"removed-":"subjects-")+data.block_id);
+        if (details) {
+          details.open=true;
+          const target=Array.from(details.querySelectorAll(".subject-entry")).find(r=>r.dataset.code===extra.code);
+          // Keep the whole row clear of the fixed mobile navigation.
+          if (target) {
+            target.tabIndex=-1;
+            target.focus({preventScroll:true});
+            target.scrollIntoView({block:"center",behavior:"instant"});
+          }
+        }
+      }
       if (action==="create") {
         el("block-create").reset();
         if (!data.setup) {
@@ -704,6 +737,7 @@ function bindBlocks() {
       status.textContent="Could not confirm the result. Refresh before trying again.";
     } finally {
       busy=false;
+      lockSubjectChanges(false);
       if (el("block-create")) el("block-create").querySelector("button").disabled=false;
     }
   }
@@ -783,6 +817,13 @@ function bindBlocks() {
       form.querySelector('[type="reset"]').hidden=false;
       form.elements.name.focus();
       return;
+    }
+    if (action==="archive_subject" || action==="restore_subject") {
+      const code=entry.dataset.code;
+      if (!isAdmin) return;
+      if (action==="archive_subject" && !confirm("Remove "+code+" from "+row.querySelector("h4").textContent+
+        "? Class times, updates, notes and quizzes will be hidden for everyone in this block. You can restore them in Removed subjects.")) return;
+      return update(action,{block_id:row.dataset.blockId,code});
     }
     if (action==="remove_subject") {
       if (confirm("Remove the manual entry for "+entry.dataset.code+" from "+row.querySelector("h4").textContent+

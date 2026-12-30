@@ -1012,7 +1012,7 @@ def index():
 @app.get("/downloads/2BYTE-1.0.0-preview.apk")
 def android_preview():
     return send_from_directory(
-        BASE_DIR / "static" / "android", "2BYTE-11.apk", as_attachment=True,
+        BASE_DIR / "static" / "android", "2BYTE-12.apk", as_attachment=True,
         mimetype="application/vnd.android.package-archive",
     )
 
@@ -2571,7 +2571,7 @@ def ilearn_feed(conn, uid):
     info = dict(id=row["id"], name=row["name"], admin=bool(row["is_admin"]), paused=bool(row["paused"]), updated_at=row["updated_at"])
     if row["paused"]:
         return info, []
-    return info, json.loads(row["posts"])
+    return info, courses.visible_posts(conn,row["id"],json.loads(row["posts"]))
 
 
 @app.get("/downloads/2BYTE-scraper.zip")
@@ -2622,7 +2622,9 @@ def admin_ilearn_blocks():
             return jsonify(error="Block no longer exists. Refresh and try again."), 404
         elif bid==original_block.ID and action in ("delete","rekey","disconnect"):
             return jsonify(error="The original SD-2B uploader is fixed to this block. Pause its feed instead."),403
-        elif action in subject_actions:
+        elif action in subject_actions or action in ("archive_subject","restore_subject"):
+            # Only the super admin reaches the archive actions. The scoped
+            # block-admin allowlist above still applies to manual changes.
             error = courses.change(conn,bid,action,data)
             if error:
                 return jsonify(error=error),400
@@ -2895,6 +2897,8 @@ def legacy_ingest():
                 alerted.append((course_code, title, due_at))
 
         original_block.snapshot(conn,now_iso())
+        excluded = courses.removed(conn,original_block.ID)
+        alerted = [a for a in alerted if courses.normalize(a[0]) not in excluded]
 
     for course_code, title, due_at in alerted[:3]:
         detail = f"{course_code} · Due {due_at}" if due_at else course_code
@@ -3109,7 +3113,8 @@ def save_class_reminders():
             if not bid or data.get("block_id",bid)!=bid:
                 return jsonify(error="Join a block first."),400
             names = {s["code"] for s in courses.catalogue(conn,bid)}
-            links = {}
+            prior = json.loads(conn.execute("SELECT meet_links FROM ilearn_blocks WHERE id=?",(bid,)).fetchone()[0])
+            links = {k:prior[k] for k in courses.removed(conn,bid) if k in prior}
             for code, value in data["links"].items():
                 if code not in names or not isinstance(value, str):
                     return jsonify(error="Invalid subject or link."), 400

@@ -220,6 +220,27 @@ def check(browser,url,server,items):
     assert member.evaluate("buildSubjectsData().map(s=>s.code)") == ["BIO 101","IT 2206","PE 4"]
     member.click("#nav-home")
     assert "Block gathering" in member.inner_text("#tasks-list")
+    owner.click("#blocks-refresh")
+    block=".block-controls:has(h4:text-is('SD 2B'))"
+    remove=block+" [data-code='IT 2206'] [data-block-do=archive_subject]"
+    restore=block+" [data-code='IT 2206'] [data-block-do=restore_subject]"
+    owner.wait_for_selector(remove,state="attached")
+    owner.click(block+" .subject-editor summary")
+    owner.once("dialog",lambda d:d.dismiss())
+    owner.click(remove)
+    assert owner.is_visible(remove)
+    owner.once("dialog",lambda d:d.accept())
+    owner.click(remove)
+    owner.wait_for_selector(restore)
+    assert owner.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    member.evaluate("syncNow()")
+    assert member.evaluate("buildSubjectsData().map(s=>s.code)")==["BIO 101","PE 4"]
+    assert "Block gathering" not in member.inner_text("#tasks-list")
+    owner.click(restore)
+    owner.wait_for_selector(remove)
+    member.evaluate("syncNow()")
+    assert "Block gathering" in member.inner_text("#tasks-list")
+    print("Super admin cancel, remove, sync and restore passed")
     member.click("#nav-schedule")
     member.click("#show-deadlines")
     assert member.is_visible("#month-grid")

@@ -123,12 +123,21 @@ def overview(db, scope=None):
         role = "super_admin" if row["role"]=="admin" else "block_admin" if row["is_admin"] else "student"
         members[row["block_id"]].append(dict(id=row["id"], username=row["username"],
                                              name=row["display_name"], role=role))
-    return [dict(row, members=members[row["id"]], **courses.classroom(db,row["id"])) for row in db.execute("""
+    result = []
+    for row in db.execute("""
         SELECT id,name,code,paused,last_check,updated_at,upload_hash IS NOT NULL AS paired,
                claim_until>CAST(strftime('%s','now') AS INTEGER) AS awaiting_operator,
                CASE WHEN pair_until>? THEN pair_until END AS waiting_until,
-               json_array_length(posts) AS count
-        FROM ilearn_blocks WHERE (? IS NULL OR id=?) ORDER BY name""", (time.time(),scope,scope))]
+               posts
+        FROM ilearn_blocks WHERE (? IS NULL OR id=?) ORDER BY name""", (time.time(),scope,scope)):
+        bid = row["id"]
+        item = dict(row)
+        posts = courses.visible_posts(db,bid,json.loads(item.pop("posts")))
+        item.update(members=members[bid],count=len(posts),**courses.classroom(db,bid,posts))
+        if scope is None:
+            item["removed_subjects"] = [dict(code=k,name=v) for k,v in courses.removed(db,bid).items()]
+        result.append(item)
+    return result
 
 
 def package(local_origin):

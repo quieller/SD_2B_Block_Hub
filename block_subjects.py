@@ -17,6 +17,24 @@ def initialize(db):
         block_id TEXT NOT NULL REFERENCES ilearn_blocks(id) ON DELETE CASCADE,
         code TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY(block_id,code))""")
 
+    # A super admin can suppress a course without destroying its timetable or
+    # study data. Keep the decision independent of each incoming snapshot.
+    db.execute("""CREATE TABLE IF NOT EXISTS removed_subjects (
+        block_id TEXT NOT NULL REFERENCES ilearn_blocks(id) ON DELETE CASCADE,
+        code TEXT NOT NULL, name TEXT NOT NULL, PRIMARY KEY(block_id,code))""")
+
+
+def removed(db,bid):
+    return {r["code"]:r["name"] for r in db.execute(
+        "SELECT code,name FROM removed_subjects WHERE block_id=? ORDER BY code",(bid,))}
+
+
+def visible_posts(db,bid,posts):
+    if not posts:
+        return []
+    excluded = removed(db,bid)
+    return [p for p in posts if normalize(p["course_code"]) not in excluded] if excluded else posts
+
 
 def normalize(raw):
     label = re.sub(r"^#\d+\s*-\s*", "", str(raw or "").strip())
@@ -48,6 +66,8 @@ def catalogue(db, bid, posts=None):
         code = row["code"]
         entries[code] = dict(code=code,name=row["name"] or entries.get(code,{}).get("name",""),
                              manual=True,imported=code in entries)
+    for code in removed(db,bid):
+        entries.pop(code,None)
     return sorted(entries.values(), key=lambda item:item["code"])
 
 
@@ -73,10 +93,29 @@ def change(db,bid,action,data):
             return "Class time no longer available."
         return
     raw = data.get("code")
-    if not isinstance(raw,str) or not (1 <= len(normalize(raw)) <= 40):
-        return "Enter a subject code up to 40 characters."
+    if not isinstance(raw,str) or not normalize(raw):
+        return "Enter a subject code."
     code = normalize(raw)
     current = {s["code"]:s for s in catalogue(db,bid)}
+    if action == "archive_subject":
+        if code not in current:
+            return "Subject no longer available. Refresh the list."
+        db.execute("INSERT INTO removed_subjects(block_id,code,name) VALUES(?,?,?)",
+                   (bid,code,current[code]["name"]))
+        return
+    excluded = removed(db,bid)
+    if action == "restore_subject":
+        if code not in excluded:
+            return "This subject is no longer in the removed list."
+        db.execute("DELETE FROM removed_subjects WHERE block_id=? AND code=?",(bid,code))
+        # Keep Restore useful even if the scraper has since deselected this class.
+        if not any(s["code"]==code for s in catalogue(db,bid)):
+            db.execute("INSERT INTO block_subjects(block_id,code,name) VALUES(?,?,?)",(bid,code,excluded[code]))
+        return
+    if code in excluded:
+        return "This subject was removed. A super admin can restore it in Removed subjects."
+    if len(code)>40:
+        return "Enter a subject code up to 40 characters."
     if action == "save_subject":
         name = data.get("name","")
         if not isinstance(name,str) or len(name.strip())>120 or not any(c.isalnum() for c in code):

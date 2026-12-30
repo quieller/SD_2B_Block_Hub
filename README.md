@@ -121,6 +121,8 @@ Use one HTTPS hub and one persistent database. The [Android app](android/README.
 3. Optionally expand **Class times** and add each weekly meeting in Philippine time. For an online class, enter `Online` in Room. A subject can have multiple class times or none.
 4. To connect a scraper later, choose **Manage block → New setup code**. Give the instructions privately to the operator. The code expires in 24 hours and works once. Generating another one disconnects the previous scraper and invalidates any unused code.
 
+To remove a manual or imported subject, open **Profile → Super admin → Blocks → Subjects** for the correct block and choose **Remove subject**. This hides the subject, updates, timetable, Meet links and study materials at the next sync. It preserves study history and prevents subsequent scraper uploads from re-adding the subject. To undo, open **Removed subjects → Restore**. If the source class is gone, Restore adds a manual entry. Other blocks are unaffected.
+
 The current scraper includes selected classes even when they have no posts. Redownload the ZIP to update older scrapers. Matching course codes merge into one subject. A manual name takes priority and survives imports. Removing a manual entry leaves an imported subject visible. If the course is no longer present, its class times are removed and its study content stays stored but hidden until the code is added again.
 
 **Run the scraper on one Windows PC per block**
