@@ -1,11 +1,39 @@
 <div class="card-surface admin-card">
-  <h2>Administration</h2>
+  <h2>{{ "Super admin" if super_admin else "Block admin" }}</h2>
   <div id="admin-panel">
-    <div id="admin-stats-grid" class="admin-stats-grid"></div>
+    {% if super_admin %}<div id="admin-stats-grid" class="admin-stats-grid"></div>{% endif %}
 
+    <section class="admin-section" id="blocks-admin" aria-labelledby="blocks-title">
+      <div class="section-header-row">
+        <h3 id="blocks-title" class="admin-section-title">Blocks</h3>
+        <button class="secondary" id="blocks-refresh" type="button">Refresh</button>
+      </div>
+      <p class="meta">Add subjects and class times manually, or connect an optional iLearnU scraper.</p>
+      {% if super_admin %}
+      <form id="block-create">
+        <label for="block-name">Block name</label>
+        <input id="block-name" maxlength="48" placeholder="e.g. SD - 2B" required>
+        <label class="scraper-opt-in"><input type="checkbox" id="block-scraper"> Set up iLearnU now</label>
+        <button type="submit">Create block</button>
+      </form>
+      {% endif %}
+      <section id="block-setup" hidden>
+        <h4 id="block-setup-title"></h4>
+        <p>Send these instructions privately to one person with a Windows PC. The setup code works once and expires in 24 hours.</p>
+        <textarea id="block-instructions" rows="5" readonly aria-label="Private setup instructions"></textarea>
+        <div class="block-actions">
+          <button type="button" id="copy-setup">Copy instructions</button>
+          <button type="button" id="dismiss-setup" class="secondary">Done</button>
+        </div>
+      </section>
+      <p id="block-feedback" class="meta" role="status"></p>
+      <div id="block-list"></div>
+    </section>
+
+    {% if super_admin %}
     <section class="admin-section" id="reminder-settings">
       <h3 class="admin-section-title">Class reminders</h3>
-      <p class="meta">Pauses class alerts for everyone in 2BYTE. Posts, messages and deadline tracking stay on.</p>
+      <p class="meta">Pauses class alerts for everyone in 2BYTE. Messages stay on.</p>
       <p id="reminder-state" role="status">Loading reminder settings…</p>
       <div class="reminder-controls">
         <label>Resume on <span class="meta">(optional · PHT)</span>
@@ -15,14 +43,14 @@
       </div>
       <p class="meta">Leave the date empty to pause until you resume. A scheduled restart takes effect at midnight in the Philippines.</p>
       <details>
-        <summary>Google Meet links</summary>
-        <p class="meta">If a subject has one Meet link in iLearnU announcements, we use it automatically. Paste a link to replace it or clear your entry to restore automatic detection.</p>
+        <summary>Google Meet links for my block</summary>
+        <p class="meta">These links apply to your current block. Leave a field blank to use the link detected from iLearnU.</p>
         <form id="meet-form">
           <div id="meet-fields"></div>
           <button type="submit" disabled>Save Meet links</button>
         </form>
       </details>
-      <details hidden id="test-reminder" data-lessons='{{ lessons|tojson }}'>
+      <details hidden id="test-reminder">
         <summary>Test a class reminder</summary>
         <p class="meta">For Android, choose the signed-in account and enable class reminders in 2BYTE. Background checks can be delayed. Open the app for an immediate check. This device only targets the current browser or app. Tests work while paused.</p>
         <label>Send test to<select id="test-recipient"><option value="">This device only</option></select></label>
@@ -78,5 +106,6 @@
       <h3 class="admin-section-title">Sent messages</h3>
       <div id="admin-sent-messages" class="admin-sent-messages"></div>
     </div>
+    {% endif %}
   </div>
 </div>

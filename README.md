@@ -1,17 +1,17 @@
-# SD - 2B Block Hub
+# 2BYTE with optional iLearnU blocks
 
-Offline-first Progressive Web App (PWA) for SD - 2B class updates, weekly schedule, shared notes, and student-created quizzes.
+Offline-first Progressive Web App (PWA) for block-specific subjects, timetables, class updates, notes and quizzes.
 
 ## Features
-- **Class updates** include tasks and announcements synced from `IlearnU_Web_Scraper`, with `All / Tasks / Announcements` filtering and clickable source links.
-- **Schedule** opens the weekly timetable. Month, Week and Day show task deadlines.
+- **Class updates** appear only after joining a block with a successful import from `IlearnU_Web_Scraper`, with `All / Tasks / Announcements` filtering and clickable source links.
+- **Schedule** opens the weekly timetable. Connected blocks also have a deadline calendar.
 - **Notes** groups files by subject and sorts them by term. The app saves files automatically unless you remove the offline copy on this device.
 - **Practice** includes bot-seeded and classmate-created quizzes, offline attempt queue with auto-sync, live progress bar, animated results, and answer review.
-- **Accounts** require a block invite for registration. Leaderboards and rooms identify students by username.
+- **Accounts** use a block invite for registration and join that block automatically. Leaderboards and rooms identify students by username.
 - **Quiz Creator** saves a single private draft per account on this device. Choose **Write**, **Paste** or **Scan notes** to add questions to the same draft. Select **Published** and then **Publish quiz** to queue it for sync. Identification ignores case and repeated whitespace. Paste one line per question using `Prompt | Answer` or `Prompt | Correct | Alternative | Alternative`.
 - **Daily streaks** count study days in Philippine time and bridge one missed day per streak.
 - **2BYTE** uses a compact desktop header and five mobile tabs with reduced-motion support.
-- **Web Push Alerts:** VAPID push notifications for new updates and notes (requires HTTPS or `localhost`).
+- **Web Push Alerts:** VAPID push notifications for messages and notes (requires HTTPS or `localhost`).
 
 ## Offline sharing and hotspot battles
 
@@ -35,7 +35,7 @@ Run `py nearby_smoke.py` for an isolated three-client test that shuts down its o
 
 ## Student planner
 
-Sign in and sync online on the device you will use for offline study. Block Hub keeps the SD-2B IT timetable. It excludes PE and GEM.
+Sign in and sync online on the device you will use for offline study. Subjects and weekly class times start empty. Each block chooses its own courses, including PE and general education subjects.
 
 - **Home** shows the current or next class, later classes, the next three open deadlines and a shortcut to overdue or undated work. Search covers saved course names, posts, file titles and quizzes. Use Ctrl+K or / to focus search, then the arrow keys and Enter to open a result. Your avatar opens Profile. Open Inbox for admin notices and direct messages.
 - **Daily challenge** rotates through available quiz bank entries each day in Philippine time. Offline, it selects from your saved decks for private practice.
@@ -60,27 +60,34 @@ Photos stay in memory during recognition. Lecture text stays in the device's pri
 To share the edited text separately, open **Share to Notes**, enter the title, course and term, then confirm **Share text with class**. The app queues a snapshot of the text while offline. After sync, signed-in classmates can read it in Notes, save an offline copy or download the text file. Your username appears on the note. Sharing a note leaves the photo and quiz draft private.
 
 ## Run Locally
-Set `BLOCK_INVITE_CODE` once in the project’s `.env` file to enable registration. Restart Flask after changing it.
+Only on a new, empty database, create the initial block locally. Keep its generated invite private until you have registered and promoted your own verified account.
 
 ```powershell
 py -m pip install -r requirements.txt
+py -m flask --app app bootstrap-block "First block"
 py app.py
 ```
 Open `http://127.0.0.1:5000`.
 
-Flask loads the project’s `.env` automatically. Shell and Railway variables take precedence. A blank `BLOCK_INVITE_CODE` closes registration. Existing users can still sign in.
+Flask loads the project environment automatically. Block invites are generated in the app and stored in the database. No Railway invite variable is needed.
 
 ### Administration
 
-After verifying an existing account, use the same Python environment and `DATA_DIR` as the server. Replace `verified_username` with the actual username.
+Run the server once for all blocks. Verify your account, then use the same Python environment and persistent `DATA_DIR` as the server. Replace `verified_username` with your username.
 
 ```powershell
-py -m flask --app app set-role verified_username admin
+py -m flask --app app set-role verified_username super_admin
 ```
 
-Use `student` in place of `admin` to revoke the role. The account must sign in again. On Railway, run `python -m flask --app app set-role verified_username admin` in the service shell with the persistent volume mounted. The first signup has no special privileges.
+On the existing Railway service use `/app/.venv/bin/python` instead of `py` in the service shell. Sign in again after changing a hub role. Use `student` to revoke the role. Existing database accounts with the legacy `admin` role retain full **Super admin** access. Review these accounts before opening registration. The first signup has no special rights.
 
-In Profile, admins can issue a reset code for a student in Members. Verify the person first and give them the code privately. They have 15 minutes to use Forgot password. A replacement code invalidates the previous one. Successful recovery signs out existing sessions. Admin accounts are excluded from this student recovery flow.
+| Role | Permissions |
+| --- | --- |
+| Super admin | Create and manage all blocks. The original SD-2B block is protected from deletion. Appoint and remove block admins. Manage accounts, hub settings, broadcasts and shared content. |
+| Block admin | Manage their own block's subjects, timetable, student roster, join code, scraper connection and announcements. Only a super admin can change roles or moderate accounts hub-wide. |
+| Student | Join one block, view its updates and leave. No management access. |
+
+A super admin can issue a 15-minute password reset code for a student or block admin from Members. Verify the person first and give them the code privately. Successful recovery signs out existing sessions. Super admins are excluded from this recovery flow.
 
 ### Tests
 
@@ -89,17 +96,51 @@ py -m unittest test_hub -v
 # Optional browser checks
 py -m pip install playwright
 py -m playwright install chromium
+py block_smoke.py
 py browser_smoke.py
 py nearby_smoke.py
 ```
 
-Both tests use temporary databases. Push delivery is mocked in the messaging test.
+The tests use temporary databases. Push delivery is mocked in the messaging test.
 
-### Sync From Scraper
-While the app is running:
-```powershell
-py sync_from_scraper.py
-```
+## Connect one iLearnU scraper per block
+
+**Host once for all blocks**
+
+Use one HTTPS hub and one persistent database. The [Android app](android/README.md) and Windows download both point to that service. The scraper runs on the operator’s PC.
+
+1. Open **Profile → Super admin → Blocks**. Create a block. You can manage it without joining. Each block starts empty and immediately gets a 10-character invite. Copy this invite for classmates. You can rotate it in **Manage block**.
+2. For a scraper, select **Set up iLearnU now**. Give the private setup instructions only to the intended operator. The setup code pairs one PC and expires after 24 hours.
+3. After pairing, that PC displays a separate one-time private operator code. The operator enters it at registration or under **Profile → My block** within 24 hours. A student already in the block expands **Did you set up the scraper?**. This grants block admin access only in that block. A replacement operator takes over from the previous paired operator when they activate. A replacement setup issued by a block admin only reconnects the PC.
+4. For a manual block, have the designated admin join with the class invite. In **Members**, verify their username and select **Make block admin**. A scraper can be added later.
+
+**Manage subjects without iLearnU**
+
+1. Block admins open **Subjects → Add subject** or **Profile → Block admin → Subjects**. A super admin can also open **Profile → Super admin → Blocks**, find the block and expand **Subjects** without joining it.
+2. Enter a code and optional name. Select **Add subject**. Edit the title or remove the manual entry in the same list. Other members see changes at the next sync.
+3. Optionally expand **Class times** and add each weekly meeting in Philippine time. For an online class, enter `Online` in Room. A subject can have multiple class times or none.
+4. To connect a scraper later, choose **Manage block → New setup code**. Give the instructions privately to the operator. The code expires in 24 hours and works once. Generating another one disconnects the previous scraper and invalidates any unused code.
+
+The current scraper includes selected classes even when they have no posts. Redownload the ZIP to update older scrapers. Matching course codes merge into one subject. A manual name takes priority and survives imports. Removing a manual entry leaves an imported subject visible. If the course is no longer present, its class times are removed and its study content stays stored but hidden until the code is added again.
+
+**Run the scraper on one Windows PC per block**
+
+1. Install Python 3.11 or later and Microsoft Edge. Download `/downloads/2BYTE-scraper.zip` from the trusted hub using the link in the setup instructions. Extract it into a dedicated folder.
+2. Open `Start.cmd`. It sets up a local Python environment on first run. Check the displayed server address, enter the private setup code, then sign in directly on iLearnU in Edge.
+3. Select only classes you’re authorized to share. Class post text, dates, source links and detected Meet links are visible to the block. Leave the scraper running. It checks every 15 minutes. Closing the browser or pressing Ctrl+C stops it.
+4. Reopen `Start.cmd` in the same folder after a restart. Sign in and select classes again. Windows protects the upload key for the current Windows user. The hub never receives the iLearnU password or browser session. The scraper requires no Discord bot, server, database or separate uploader.
+
+**Join as a classmate**
+
+Enter the 10-character block invite when registering. Existing accounts can use **Profile → Account → My block → Join block** with the same invite. Subjects and the timetable work without iLearnU. The first import enables Home and subject updates and the deadline calendar. Use **Sync now** or wait for the automatic refresh. The latest feed works offline. Classmates need only 2BYTE.
+
+**Access and storage**
+
+- A class invite grants student access only. Treat the private setup instructions as sensitive because pairing can issue an operator code. Removing a member rotates the classmate code. Demoting, banning or removing a block admin, or having them leave, revokes the block’s scraper pairing. A remaining admin can issue a replacement. Rejoining grants student access only.
+- A pause hides the feed, blocks new joins and freezes block administration until the super admin resumes it. A disconnect stops uploads and leaves the last feed available. Changes appear on the next successful sync. Already downloaded material cannot be recalled.
+- Subjects, class times, imported posts, Meet links, new student quizzes and shared lectures, rosters and block announcements belong to their block. The existing hub library and built-in quiz bank appear only for matching course codes. Rankings and global broadcasts remain hub-wide. Standard scraper imports are silent. The original SD-2B uploader requests web push for changed posts only for that block. **Send a block announcement** delivers an inbox message and requests push delivery only to that block.
+- The hub keeps the latest snapshot per block and individual task status per student. An empty scan with selected classes preserves posts for those classes. Invalid uploads leave the last snapshot intact. The upload limit is 500 posts and 1 MiB.
+- Upgrading the previous student-owned blocks preview preserves memberships and stored posts. Previous upload keys are retired. The super admin must assign block admins and issue fresh setup codes.
 
 ## Deploy to Railway
 1. Push this repository to GitHub.
@@ -108,18 +149,15 @@ py sync_from_scraper.py
 4. Attach a **Volume** mounted at `/data` (keeps `block.db`, `modules_store/`, and `vapid_keys.json` persistent across deploys and sleeps).
 5. Add **Variables** on the service:
    - `DATA_DIR=/data`
-   - `BLOCK_INVITE_CODE` for new registrations. Share it privately with classmates.
    - `SECRET_KEY` set to a fresh, long random value. Never reuse the previously tracked key.
-   - `INGEST_TOKEN` set to the same random secret as the scraper. Ingest is disabled without it.
-   - `PUBLIC_URL` if the public domain changes. The default is `https://sd2bblockhub-production.up.railway.app`.
+   - `PUBLIC_URL` set to your new HTTPS origin.
    - `VAPID_SUBJECT=mailto:your-email@example.com` *(optional)*
-6. Copy `.env.example` to `.env`, set `APP_INGEST_URL` and `INGEST_TOKEN` once, then push scraped updates from your laptop with:
-   ```powershell
-   py sync_from_scraper.py
-   ```
+6. Track the main branch. On a new installation, bootstrap once and grant the first verified account super admin rights. Existing SD-2B deployments skip both steps.
 
 ## Upgrade notes
-- Back up the SQLite volume before deploying. Startup adds account roles, recovery fields, attempt ownership, question types and module terms. Existing accounts start as students. Promote the verified officer separately in each database.
+- The original SD-2B database upgrades in place. Only active super admins initially join SD-2B. Other accounts keep their progress and need the new block invite. Previously downloaded files cannot be recalled.
+- Keep the existing INGEST_TOKEN on that service for its incremental /api/ingest uploader. This endpoint is locked to the original block. Other scrapers use individual credentials and /api/ilearn/ingest. The super admin can pause the original uploader without deleting its data.
+- Back up the SQLite volume before deploying. Startup adds account roles, recovery fields, attempt ownership, question types and module terms. Accounts without roles start as students. Grant the verified operator super admin access in this service’s database.
 - The old session key is retired. Users may need to sign in again. Removing a tracked file does not remove it from Git history.
 - Older name-only scores remain in Recent Runs as legacy scores. Only account-linked scores count toward the leaderboard. If the device has a legacy queue, Profile offers recovery after confirmation of ownership.
 - Startup adds the state column to task_completions. Existing check marks become Done. A previous check mark cannot establish an official submission.
@@ -139,10 +177,10 @@ py sync_from_scraper.py
 
 Students can select **Profile → Enable Push Alerts** for device notifications. The app also shows a class card while open. A reminder appears up to 15 minutes before each scheduled class. Online classes get another alert at the start, using Philippine time. The operating system controls the appearance of device notifications.
 
-In **Profile → Administration → Class reminders**, an admin can pause reminders for the whole block, with an optional date to resume at midnight in the Philippines. Leave the date empty to pause until **Resume now**. Timetables, messages, announcements and task tracking remain available. Devices offline use the last settings they synced. Previously delivered alerts may remain in the notification tray.
+In **Profile → Super admin → Class reminders**, the super admin can pause reminders for the whole hub, with an optional date to resume at midnight in the Philippines. Leave the date empty to pause until **Resume now**. Timetables, messages, announcements and task tracking remain available. Devices offline use the last settings they synced. Previously delivered alerts may remain in the notification tray.
 
-Open **Google Meet links** in the same section to check which subjects have a meeting link. A single distinct Google Meet URL in a subject’s iLearnU announcements is used automatically. If there are multiple different links or no link, paste the teacher’s current URL and save. Clear an override and save to restore automatic detection. Only online classes offer a join action. When a link is missing, open the subject to check its announcements. Signing in is required to follow a device alert to Meet.
+Join the relevant block and open **Google Meet links for my block** in the same section to check which subjects have a meeting link. A single distinct Google Meet URL in a subject’s iLearnU announcements is used automatically. If there are multiple different links or no link, paste the teacher’s current URL and save. Clear an override and save to restore automatic detection. Only online classes offer a join action. When a link is missing, open the subject to check its announcements. Signing in is required to follow a device alert to Meet.
 
-Admins can open **Test a class reminder** to preview the in-app card or send a push to their current browser or one selected account. Account tests require confirmation and reach all subscribed devices for that account. Choose a class and timing first. For a device test, enable push in Profile on that device. Tests use saved links and work while alerts are paused. They neither broadcast nor consume the scheduled reminder.
+Super admins with a timetable can open **Test a class reminder** to preview the in-app card or send a push to their current browser or one selected account in their block. Account tests require confirmation and reach all subscribed devices for that account. Choose a class and timing first. For a device test, enable push in Profile on that device. Tests use saved links and work while alerts are paused. They neither broadcast nor consume the scheduled reminder.
 
 Android notification taps open a private 2BYTE handoff that requests the Google Meet app. If Chrome requires another user gesture, tap **Open Google Meet**. The meeting code or lookup link can also be copied. The handoff checks the same sign-in, pause and test-recipient rules as the normal join route and is never cached.

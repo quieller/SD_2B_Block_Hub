@@ -1,0 +1,125 @@
+buildscript {
+    repositories { google(); mavenCentral() }
+    dependencies { classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.20' }
+}
+
+plugins {
+    id 'com.android.application' version '9.0.1'
+}
+
+android {
+    namespace 'app.twobyte.hub'
+    compileSdk = 37
+    defaultConfig {
+        applicationId 'app.twobyte.hub'
+        minSdk 26
+        targetSdk 36
+        versionCode 11
+        versionName '1.1.0'
+        buildConfigField 'String', 'ORIGIN', '"https://sd2bblockhub-production.up.railway.app"'
+    }
+    buildFeatures {
+        buildConfig true
+    }
+    buildTypes {
+        debug {
+            def host = providers.gradleProperty('localServer').orNull
+            if (host) {
+                if (!(host ==~ /http:\/\/127\.0\.0\.1:[0-9]{1,5}/)) throw new GradleException("Use adb reverse and localhost")
+                buildConfigField 'String', 'ORIGIN', '"' + host + '"'
+                applicationIdSuffix '.local'
+            }
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+        preview {
+            initWith release
+            applicationIdSuffix '.preview'
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+        }
+    }
+    // The preview is a separate Android application in Firebase.
+    def config = file('google-services.json')
+    buildFeatures.resValues = true
+    if (config.exists()) {
+        def json = new groovy.json.JsonSlurper().parse(config)
+        def client = json.client.find { it.client_info.android_client_info.package_name == 'app.twobyte.hub.preview' }
+        if (!client) throw new GradleException('Register app.twobyte.hub.preview in Firebase')
+        buildTypes.preview {
+            resValue 'string', 'google_app_id', client.client_info.mobilesdk_app_id
+            resValue 'string', 'google_api_key', client.api_key.first().current_key
+            resValue 'string', 'gcm_defaultSenderId', json.project_info.project_number
+            resValue 'string', 'project_id', json.project_info.project_id
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.firebase:firebase-messaging:24.1.2'
+    implementation 'androidx.activity:activity:1.13.0'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel:2.10.0'
+    constraints {
+        implementation 'androidx.collection:collection:1.5.0'
+        implementation 'androidx.compose.runtime:runtime-annotation:1.10.6'
+    }
+}
+
+// Bundle the website at build time, never the server database or private files.
+def assetsDir = layout.buildDirectory.dir('generated/tools')
+def web = rootProject.file('..')
+def prepareTools = tasks.register('prepareTools', Sync) {
+    from(new File(web,'static')) {
+        into('static')
+        exclude 'sw.js', 'manifest.json', 'android/**'
+    }
+    def pages = new File(web,'templates')
+    inputs.files(['index','practice','nearby'].collect { new File(pages,it+'.html') })
+    into(assetsDir)
+    doLast {
+        def readPage = { name -> new File(pages,name+'.html').getText('UTF-8') }
+        def html = readPage('index')
+            .replace("{% include 'practice.html' %}",readPage('practice'))
+            .replace('{% include "nearby.html" %}',readPage('nearby'))
+            .replace('{{ public_url }}','')
+            .replace('<link rel="manifest" href="/static/manifest.json" />','')
+            .replace('</head>', '<script src="/native-session.js"></script><script src="/upgrade.js"></script><link rel="stylesheet" href="/tools.css"></head>')
+            .replace('</body>', '<script src="/tools.js"></script></body>')
+        if (html.contains('{%') || html.contains('{{')) throw new GradleException("Unrendered HTML in study tools")
+        def dir = assetsDir.get().asFile
+        new File(dir,'tools.html').setText(html,'UTF-8')
+        def mainJs = new File(dir, 'static/app.js')
+        mainJs.setText(mainJs.getText('UTF-8').replace('navigator.serviceWorker.register("/sw.js")','Promise.resolve()'),'UTF-8')
+        def scan = new File(dir, 'static/lecture.js')
+        scan.setText(scan.getText('UTF-8').replace('async function preparePack() {',
+            'async function preparePack() { if(window.androidTools) { status.textContent="Ready offline · English"; return; }'),'UTF-8')
+    }
+}
+android.sourceSets.main.assets.srcDir(assetsDir.get().asFile)
+tasks.named('preBuild').configure { dependsOn(prepareTools) }
+
+// Stage the two public files separately from the Android project and private keys.
+tasks.register('stageUpdate') {
+    dependsOn 'assemblePreview'
+    def buildRoot = layout.buildDirectory
+    doLast {
+        def dir = buildRoot.dir("railway/static/android").get().asFile
+        dir.mkdirs()
+        def apkDir = buildRoot.dir("outputs/apk/preview").get().asFile
+        def meta = new groovy.json.JsonSlurper().parse(new File(apkDir,'output-metadata.json'))
+        assert meta.applicationId == 'app.twobyte.hub.preview'
+        def item = meta.elements.first()
+        def apk = new File(dir,"2BYTE-${item.versionCode}.apk")
+        apk.bytes = new File(apkDir,item.outputFile).bytes
+        def release = [versionCode:item.versionCode, versionName:item.versionName,
+            sha256:java.security.MessageDigest.getInstance("SHA-256").digest(apk.bytes).encodeHex().toString()]
+        new File(dir,'latest.json').setText(groovy.json.JsonOutput.toJson(release),'UTF-8')
+    }
+}

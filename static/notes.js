@@ -46,12 +46,13 @@ const notesReader = (() => {
   // Keep the preview tied to the visible row for that brief interval.
   const pendingRows = new WeakMap();
   function render() {
-    const pending = outbox.notes.map(n=>({...n,course_code:n.course,pending:true}));
-    const files = [...notebook.items(),...pending,...cache.modules].filter(m=>!isHiddenCourse(m.course_code));
+    const pending = outbox.notes.filter(n=>inCurrentBlock(n)).map(n=>({...n,course_code:n.course,pending:true}));
+    const files = [...notebook.items(),...pending,...cache.modules].filter(m=>m.personal || !isHiddenCourse(m.course_code));
     const picker = $("module-course"), selected=picker.value;
-    const subjects = [...new Set(files.map(course))].sort();
+    const subjects = [...new Set([...buildSubjectsData().map(s=>s.code),...files.map(course)])].sort();
     picker.replaceChildren(new Option("All subjects",""),...subjects.map(c=>new Option(c,c)));
     if (subjects.includes(selected)) picker.value=selected;
+    $("note-symbol").innerHTML=studio.courseIcon(picker.value);
     const term = $("module-term").value;
     const query = $("note-search").value.trim().toLowerCase();
     const names = new Map(buildSubjectsData().map(s=>[s.code,s.name]));
@@ -60,6 +61,12 @@ const notesReader = (() => {
       [title(m),m.file_name,m.note_author,course(m),names.get(course(m)),m.term,m.personal?m.text:""].join(" ").toLowerCase().includes(query));
     $("clear-note-filters").hidden=!(query || term || picker.value);
     const mine=matches.filter(m=>m.personal || m.importId);
+    const filtered=!$("clear-note-filters").hidden;
+    const empty=`<div class="notes-empty" role="status">${page}
+      <h3>${filtered ? "No matching notes" : "Your notebook is empty"}</h3>
+      <p>${filtered ? "Try a different search or clear your filters." : "Create a private note or scan a classmate’s QR code. Shared files will appear here too."}</p>
+    </div>`;
+    $("save-library").hidden=!cache.modules.some(m=>!isHiddenCourse(m.course_code));
     $("personal-notes").hidden=!mine.length;
     $("personal-notes").innerHTML=mine.length?'<section class="module-group"><h3>My notes</h3>'+rows(mine)+'</section>':"";
     $("modules-list").innerHTML=subjects.map(c=>{
@@ -67,8 +74,8 @@ const notesReader = (() => {
       if (!group.length) return "";
       group.sort((a,b)=>terms.indexOf(a.term||"")-terms.indexOf(b.term||"") ||
         title(a).localeCompare(title(b),undefined,{numeric:true,sensitivity:"base"}));
-      return `<section class="module-group"><h3>${escapeHtml(c)}${names.get(c) ? " · "+escapeHtml(names.get(c)) : ""}</h3>${rows(group)}</section>`;
-    }).join("") || (mine.length?"":'<div class="empty-state">'+(files.length?"No notes match your filters.":"No notes shared yet.")+'</div>');
+      return `<section class="module-group"><h3>${studio.courseIcon(c)}${escapeHtml(c)}${names.get(c) ? " · "+escapeHtml(names.get(c)) : ""}</h3>${rows(group)}</section>`;
+    }).join("") || (mine.length?"":empty);
     if (pending.length) {
       const byId = new Map(pending.map(m=>[String(m.id),m]));
       for (const button of $("modules-list").querySelectorAll("[data-read-note]")) {

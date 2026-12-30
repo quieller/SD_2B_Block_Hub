@@ -1,10 +1,13 @@
-const CACHE_NAME = "sd2b-shell-v55";
+const CACHE_NAME = "sd2b-shell-block-v5";
 const OCR_CACHE = "sd2b-ocr-v1";
 const SHELL_ASSETS = [
   "/",
   "/static/app.css",
   "/static/studio.css",
   "/static/studio.js",
+  "/static/calm.css",
+  "/static/motion.js",
+  "/static/review.js",
   "/static/nearby.css",
   "/static/nearby.mjs",
   "/static/nearby-data.mjs",
@@ -20,6 +23,7 @@ const SHELL_ASSETS = [
   "/static/pdf.min.mjs",
   "/static/pdf.worker.min.mjs",
   "/static/fflate.mjs",
+  "/static/ilearn.js",
   "/static/app.js",
   "/static/calendar.js",
   "/static/tracker.js",
@@ -80,7 +84,7 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let data = { title: "SD - 2B", body: "New update available", url: "/" };
+  let data = { title: "2BYTE", body: "New update available", url: "/" };
   if (event.data) {
     try {
       const parsed = event.data.json();
@@ -105,9 +109,9 @@ self.addEventListener("push", (event) => {
     data: { url: data.url || "/" },
   };
   event.waitUntil(
-    self.registration.showNotification(data.title || "SD - 2B", options).catch((err) => {
+    self.registration.showNotification(data.title || "2BYTE", options).catch((err) => {
       console.warn("showNotification failed:", err);
-      return self.registration.showNotification(data.title || "SD - 2B", {
+      return self.registration.showNotification(data.title || "2BYTE", {
         body: data.body,
         icon: "/static/icon-192.png",
         data: { url: data.url || "/" },
@@ -144,7 +148,7 @@ async function openMeeting(target) {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = (event.notification.data && event.notification.data.url) || "/";
-  if (/^\/join\/22\d{2}(?:\?test=[a-zA-Z0-9_.-]+)?$/.test(target)) {
+  if (/^\/join\/(?:22\d{2}|course\/[^\s?#]+)(?:\?test=[a-zA-Z0-9_.-]+)?$/.test(target)) {
     event.waitUntil(openMeeting(target));
     return;
   }

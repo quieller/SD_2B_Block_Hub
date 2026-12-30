@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from playwright.sync_api import sync_playwright
 from werkzeug.serving import make_server
+from block_smoke import connect_fixture, settled
 
 def check_offline_lecture(page, context):
     page.locator("#scanner-status", has_text="Ready offline").wait_for(state="attached", timeout=30000)
@@ -131,9 +132,12 @@ def check_planner(page, context):
       renderAll();
     }""")
     assert page.is_hidden("#admin-messages-bar")
+    page.click("#open-menu")
     page.click("#inbox-toggle")
     assert "Check in" in page.inner_text("#admin-messages-bar")
+    page.click("#open-menu")
     page.click("#inbox-toggle")
+    page.click("#open-search")
     page.fill("#hub-search", "printout")
     page.click("#hub-results button")
     assert "SQL test" in page.inner_text("#subject-detail")
@@ -181,10 +185,12 @@ def check_planner(page, context):
     page.click("#daily-run")
     assert page.evaluate("soloState.practice && activeQuiz.questions.length === 10")
     page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
     page.click('[data-study-course="IT 2206"]')
     page.click("#mock-run")
     assert page.evaluate("soloState.practice && activeQuiz.questions.length === 30")
     page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
     page.click('[data-tab="quizzes"]:visible')
     quiz = page.evaluate("cache.quizzes.find(q=>q.questions.length && q.questions[0].kind !== 'identification')")
     page.evaluate("id=>openFlashcards(id)",quiz["id"])
@@ -199,6 +205,7 @@ def check_planner(page, context):
     page.click("[data-solo-choice='0']")
     assert page.evaluate("soloState.answered && !outbox.attempts.length")
     page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
     page.click('[data-tab="home"]:visible')
     page.select_option("#tasks-list .task-state","prepared")
     page.select_option("#tasks-list .task-state","done")
@@ -210,6 +217,7 @@ def check_planner(page, context):
     page.click("#quiz-runner .arcade-opt:first-child")
     assert page.evaluate("soloState.answered && !outbox.attempts.length")
     page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
     context.set_offline(False)
     page.wait_for_function("() => navigator.onLine && !isSyncing && !taskChanges.size")
     assert page.evaluate("completedTaskIds.has('planner-test')")
@@ -229,8 +237,94 @@ def check_planner(page, context):
     page.reload()
     page.wait_for_function("() => typeof tracker !== 'undefined' && taskLabel('planner-test')==='Prepared'")
     assert page.evaluate("!completedTaskIds.has('planner-test')")
-    assert page.evaluate("getSubjectCode('JAVA') === 'IT 2207' && isHiddenCourse('PE 4') && isHiddenCourse('GEM')")
+    assert page.evaluate("getSubjectCode('JAVA') === 'JAVA' && getSubjectCode('PE 4')==='PE 4' && getSubjectCode('GEM')==='GEM' ")
     print("Inbox, global search, calendar export, offline practice and reconnect passed")
+
+def check_mobile_refresh(page, context):
+    page.wait_for_function("() => !isSyncing && cache.quizzes.length > 0")
+    page.set_viewport_size(dict(width=360,height=800))
+    page.click('[data-tab="home"]:visible')
+    assert page.locator("#course-row .course-art").count()==6
+    icons=page.evaluate("""() => Array.from(document.querySelectorAll('#course-row button'),
+        el=>[el.dataset.openSubject,el.querySelector('svg').innerHTML])""")
+    assert len(set(art for _,art in icons))==6
+    for code,art in icons:
+        for selector in (f'#subjects-grid [data-open-subject="{code}"]',
+                         f'#quizzes-list [data-open-quiz-course="{code}"]',
+                         f'#schedule-list [data-open-subject="{code}"]'):
+            if selector.startswith("#quizzes-list") and not page.evaluate(
+                    "code=>getAvailableQuizzes().some(q=>q.course_code===code)",code):
+                # A block can have a class with no matching quiz bank.
+                assert page.locator(selector).count()==0
+                continue
+            icon=page.locator(selector+" .course-art").first
+            assert icon.inner_html()==art and icon.get_attribute("stroke-width")=="1.75"
+    page.click('[data-tab="modules"]:visible')
+    for code,art in icons:
+        page.select_option("#module-course",code)
+        assert page.locator("#note-symbol svg").inner_html()==art
+    page.select_option("#module-course","")
+    page.click("#new-note")
+    page.fill("#writer-body","A private draft for the editor test")
+    page.keyboard.press("Escape")
+    page.click("#keep-note")
+    page.wait_for_selector("#writer",state="hidden")
+    page.reload()
+    page.click('[data-tab="modules"]:visible')
+    page.click("#new-note:has-text('Resume note')")
+    assert page.input_value("#writer-body").startswith("A private draft")
+    page.once("dialog",lambda d:d.accept())
+    page.click("#writer-delete")
+    page.wait_for_selector("#writer",state="hidden")
+    page.click("#open-search")
+    page.fill("#hub-search","IT 2207")
+    hits=page.inner_text("#hub-results")
+    assert all(word in hits for word in ("Subject","Class","Quiz"))
+    page.click('#hub-results button:has-text("Class · IT 2207")')
+    assert page.is_visible("#schedule-list")
+    page.click('[data-tab="quizzes"]:visible')
+    page.click("#study-open")
+    page.select_option("#deck-course","IT 2206")
+    page.click("#course-tools .close-control")
+    # Miss one real cached card, then correct it in a private offline session after reload.
+    page.wait_for_function("() => !isSyncing")
+    card=page.evaluate("""() => {
+        const source=cache.quizzes.find(q=>planner.savedCards(q)[0]?.options?.length>1);
+        const first=planner.savedCards(source)[0];
+        const count=outbox.attempts.length;
+        planner.offlinePractice(source.id);
+        return {id:source.id,key:first.id,code:getSubjectCode(source.course_code),
+                wrong:(first.correct_index+1)%first.options.length,count};
+    }""")
+    page.click(f'[data-solo-choice="{card["wrong"]}"]')
+    page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
+    context.set_offline(True)
+    page.reload()
+    page.click('[data-tab="quizzes"]:visible')
+    page.click(f'[data-review="{card["code"]}"]')
+    assert page.evaluate("soloState.practice")
+    while True:
+        current=page.evaluate("activeQuiz.questions[soloState.index]")
+        page.click(f'[data-solo-choice="{current["correct_index"]}"]')
+        if current.get("sourceQuiz")==card["id"] and current["id"]==card["key"]: break
+        page.click("#solo-next-btn")
+    assert page.evaluate("v=>!getMissedQuestions(v.id).some(q=>q.id===v.key) && outbox.attempts.length===v.count",card)
+    page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
+    context.set_offline(False)
+    page.wait_for_function("() => navigator.onLine && !isSyncing")
+    assert page.evaluate("""() => {
+       motion.preferences(0,1.4);
+       for(const tab of ['schedule','subjects','modules','quizzes','home']) document.querySelector('#nav-'+tab).click();
+       const valid=document.querySelectorAll('.tab-panel:not(.hidden)').length===1 &&
+           document.querySelector('#tab-home').getAnimations().length===0 &&
+           getComputedStyle(document.querySelector('#course-row')).gridTemplateColumns.split(' ').length===1;
+       motion.preferences();
+       return valid;
+    }""")
+    print("Shared course icons, search, mobile draft prompt, offline review and reduced motion passed")
+
 
 def check_studio(page):
     page.wait_for_selector("#course-row button")
@@ -238,11 +332,18 @@ def check_studio(page):
     assert page.evaluate('document.fonts.ready.then(()=>document.fonts.check("16px Geist"))')
     assert page.locator(".challenge button").count() == 1
     assert page.is_visible("#daily-start")
-    # The panel and its children have distinct entrances, including on repeat visits.
+    # An interrupted tab change must never leave a highlight on the old destination.
     assert page.evaluate("""() => {
-        const animation = selector => getComputedStyle(document.querySelector(selector)).animationName;
-        return animation('#tab-home') === 'panelIn' && animation('.challenge') === 'enter';
+        const nav=document.querySelector('.bottom-nav');
+        for (const id of ['schedule','home','quizzes','modules','subjects']) {
+            nav.querySelector('#nav-'+id).click();
+            const marked=[...nav.querySelectorAll('button')].filter(b=>getComputedStyle(b,'::before').content!=='none');
+            if (marked.length!==1 || marked[0].id!=='nav-'+id ||
+                !marked[0].matches('.active[aria-current=page]') || nav.querySelector('.ink')) return false;
+        }
+        return document.querySelector('#tab-subjects').getAnimations().length>0;
     }""")
+    page.click('[data-tab="home"]:visible')
     page.emulate_media(reduced_motion="reduce")
     page.wait_for_function("""() => matchMedia('(prefers-reduced-motion: reduce)').matches &&
         ['.challenge','#tab-home','#course-row button'].every(selector =>
@@ -256,8 +357,19 @@ def check_studio(page):
     page.click("#daily-start")
     page.wait_for_selector("#quiz-runner .arcade-prompt")
     page.click("#cancel-quiz-btn")
+    page.click("#quiz-exit [data-dismiss]")
+    assert page.is_visible("#quiz-runner .arcade-prompt")
+    page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
     page.click("[data-timetable]")
     assert page.is_visible('#schedule-list [data-open-subject]')
+    page.click('#weekday-links [data-jump-day]:nth-child(3)')
+    assert page.evaluate("""() => {
+        const links=document.getElementById('weekday-links');
+        const target=document.activeElement;
+        return links.children[2].getAttribute('aria-pressed')==='true' && target.classList.contains('day-group') &&
+            target.getBoundingClientRect().top>=links.getBoundingClientRect().bottom;
+    }""")
     page.click('[data-tab="home"]:visible')
     page.click("[data-calendar]")
     assert page.is_visible('#month-grid')
@@ -270,6 +382,7 @@ def check_studio(page):
     page.click("#arcade-hud summary")
     assert page.is_visible("#hud-xp-text")
     page.click("#arcade-hud summary")
+    page.click('#open-menu')
     page.click('[data-tab="profile"]:visible')
     sound=page.locator("#arcade-sound")
     initial=sound.get_attribute("aria-pressed")
@@ -307,13 +420,22 @@ def check_studio(page):
     page.click("#quick-start")
     page.wait_for_selector("#quiz-runner .arcade-prompt")
     page.click("#cancel-quiz-btn")
+    page.click("#leave-quiz")
     page.click("#quick-cards")
     page.wait_for_selector("#fc-flip-area")
     page.focus("#fc-flip-area")
     page.keyboard.press("Enter")
     assert page.get_attribute("#fc-flip-area","aria-pressed") == "true"
+    assert page.get_attribute("#fc-flip-area","aria-describedby") == "fc-answer"
     page.click("#fc-toggle-btn")
     assert page.get_attribute("#fc-flip-area","aria-pressed") == "false"
+    assert page.get_attribute("#fc-flip-area","aria-describedby") == "fc-question"
+    if page.is_enabled("#fc-next-btn"):
+        page.click("#fc-next-btn")
+        assert page.evaluate("""() => {
+            const fill=document.querySelector('.flashcard-runner .battery-fill');
+            return Math.abs(Number(fill.dataset.fill)-2/flashcardState.cards.length)<0.001;
+        }""")
     page.click("#fc-close-btn")
     page.click('[data-mode="rank"]')
     assert page.is_visible(".leaderboard-card") and page.is_hidden(".quiz-browser-section")
@@ -357,7 +479,7 @@ def check_class_alerts(page, captures=None):
     assert page.inner_text("#admin-test-push-btn") == "Send to account"
     page.once("dialog", lambda dialog: dialog.accept())
     page.click("#admin-test-push-btn")
-    page.locator("#test-status", has_text="no devices").wait_for()
+    page.locator("#test-status", has_text="Android test queued").wait_for()
     page.select_option("#test-recipient", value="")
     page.click("#preview-class")
     assert "Test reminder" in page.inner_text("#class-alert")
@@ -436,6 +558,7 @@ def check_class_alerts(page, captures=None):
       playNotifyAlert=window.notifyBefore;
       renderNextClassBanner();
     }""")
+    page.click('#open-menu')
     page.click('[data-tab="profile"]:visible')
     print("Admin pause, resume, back-to-back classes and Google Meet reminder passed")
 
@@ -444,7 +567,7 @@ def check(browser, url, app):
     context = browser.new_context(viewport=dict(width=390, height=844), timezone_id="America/Los_Angeles", reduced_motion="no-preference")
     page = context.new_page()
     page.set_default_timeout(6500)
-    page.on("pageerror", lambda e: (errors.append(e), print(e)))
+    page.on("pageerror", lambda e: (errors.append(e), print(e.stack)))
     page.on("response", lambda res: errors.append((res.status, res.url)) if res.status >= 500 else None)
     page.route("https://**", lambda route: route.abort())
     # Start outside a class reminder window. check_class_alerts sets its own PHT times.
@@ -460,11 +583,13 @@ def check(browser, url, app):
                        ("invite", "test-invite")):
         page.fill("#reg-" + key, value)
     page.click("#auth-register-btn")
-    page.wait_for_function("() => typeof cache !== 'undefined' && cache.quizzes.length > 0")
+    page.wait_for_function("() => typeof cache !== 'undefined' && cache.owner_id===ownerId && !!ownerId")
     page.evaluate("navigator.serviceWorker.ready")
     assert not page.locator("#admin-panel").count()
+    settled(page)
+    connect_fixture(page,url)
     page.wait_for_function("() => !!document.querySelector('#today-strip li')")
-    assert page.locator('meta[property="og:image"]').get_attribute("content").startswith("https://")
+    assert page.locator('meta[property="og:image"]').get_attribute("content").startswith(url)
     page.evaluate("""() => {
       const dates = [4, 1, 5, 3, 2].map(n => ({external_id: String(n), title: 'Day ' + n,
         due_at: new Date(Date.now() + n * 86400000).toISOString()}));
@@ -479,9 +604,11 @@ def check(browser, url, app):
     print("Registered, synced, checked deadlines and streak forgiveness")
     check_studio(page)
     check_planner(page, context)
+    check_mobile_refresh(page, context)
     for width in [320, 390, 1280]:
         page.set_viewport_size(dict(width=width, height=840))
         for tab in ["home", "schedule", "subjects", "modules", "quizzes", "profile"]:
+            if tab=="profile": page.click("#open-menu")
             page.click(f'[data-tab="{tab}"]:visible')
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (tab, width)
         print("Layout checked", width)
@@ -589,6 +716,7 @@ def check(browser, url, app):
     page.click(file_button)
     page.wait_for_selector(file_button+'[aria-pressed=false]')
     first_store = page.evaluate("accountKey('sd2b-files-v2')")
+    page.click('#open-menu')
     page.click('[data-tab="profile"]:visible')
     page.click("#logout-btn")
     page.wait_for_selector("#auth-login-form")
@@ -597,6 +725,7 @@ def check(browser, url, app):
     page.fill("#login-password", "test-password")
     page.click("#auth-login-btn")
     page.wait_for_selector("#admin-panel", state="attached")
+    page.click('#open-menu')
     page.click('[data-tab="profile"]:visible')
     assert page.is_hidden("#admin-panel")
     assert page.evaluate("!!deferredInstallPrompt === !document.getElementById('profile-install-btn').hidden")
@@ -611,6 +740,7 @@ def check(browser, url, app):
     for theme in ["light", "dark"]:
         if theme == "dark":
             page.click("#profile-theme-btn")
+            page.wait_for_function("() => document.documentElement.dataset.theme==='dark'")
         assert page.evaluate("document.documentElement.dataset.theme") == theme
         page.evaluate("Promise.allSettled(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished))")
         page.focus("#member-name-input")
@@ -653,6 +783,7 @@ def check(browser, url, app):
     page.keyboard.press("Enter")
     page.wait_for_selector("#arena-start-btn")
     page.click(".arena-leave-btn")
+    page.click('#open-menu')
     page.click('[data-tab="profile"]:visible')
     print("Live keyboard and polling passed")
     page.click("#logout-btn")
@@ -664,8 +795,10 @@ def check(browser, url, app):
                        ("invite", "test-invite")):
         page.fill("#reg-" + key, value)
     page.click("#auth-register-btn")
-    page.wait_for_function("""() => typeof cache!=='undefined' && cache.quizzes.length &&
+    page.wait_for_function("""() => typeof cache!=='undefined' && !cache.quizzes.length &&
         getCachedUser()?.username==='second' && cache.owner_id===ownerId""")
+    settled(page)
+    connect_fixture(page,url)
     assert page.evaluate("""() => !personalProgress().length && !taskChanges.size &&
         taskLabel('planner-test')==='Pending' && !Object.keys(_loadJsonMap(FLASHCARD_CACHE_KEY)).length &&
         !Object.keys(_loadJsonMap(MISSED_QS_KEY)).length""")
@@ -680,6 +813,120 @@ def check(browser, url, app):
     assert not errors, errors
     print("Admin panel, theme and logout passed")
     context.close()
+
+def check_study_recovery(browser, url):
+    """Exercise interrupted answers and the push/pull boundary with an isolated account."""
+    page = browser.new_page(viewport={"width":360,"height":800}, is_mobile=True, has_touch=True,
+                            reduced_motion="reduce", service_workers="block")
+    page.set_default_timeout(12000)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(error))
+    page.clock.set_fixed_time("2026-12-28T05:00:00Z")
+    page.goto(url)
+    page.fill("#login-username", "recovery")
+    page.fill("#login-password", "test-password")
+    page.click("#auth-login-btn")
+    page.wait_for_selector("#daily-start:has-text('View subjects')")
+    page.wait_for_function("() => !isSyncing")
+    connect_fixture(page,url)
+    page.tap("#nav-schedule")
+    page.tap("#show-deadlines")
+    page.tap("#plan-next")
+    assert "January" in page.inner_text("#plan-date")
+    page.tap('[data-view="timetable"]')
+    assert page.locator('#weekday-links button').all_text_contents()==["Mon","Tue","Wed","Thu","Fri","Sat"]
+    assert page.inner_text('#weekday-links [aria-current=date]')=='Mon'
+    assert page.inner_text('#weekday-links [aria-pressed=true]')=='Mon'
+    assert not page.locator('#weekday-links [data-date]').count()
+    assert page.locator('#schedule-list .day-header').all_text_contents()==[
+        "Monday · Today","Tuesday","Wednesday","Thursday","Friday","Saturday"]
+    page.tap('#weekday-links button:has-text("Fri")')
+    assert page.inner_text('#weekday-links [aria-pressed=true]')=='Fri'
+    top = page.evaluate("scrollY")
+    page.tap('.day-group:nth-child(5) [data-open-subject]')
+    page.tap('#back-to-subjects-btn')
+    assert page.evaluate("document.activeElement.hasAttribute('data-open-subject')")
+    page.tap("#nav-quizzes")
+    page.tap("#nav-schedule")
+    assert abs(page.evaluate("scrollY") - top) < 2
+    assert page.inner_text('#weekday-links [aria-pressed=true]')=='Fri'
+    page.tap("#show-deadlines")
+    assert "January" in page.inner_text("#plan-date")
+    page.tap("#open-search")
+    page.fill("#hub-search", "Wednesday")
+    page.locator("#hub-results button", has_text="Class").first.tap()
+    assert page.inner_text('#weekday-links [aria-pressed=true]')=='Wed'
+    page.tap("#nav-modules")
+    page.select_option("#module-course", "IT 2206")
+    page.tap("#new-note")
+    page.fill("#writer-body","My local note")
+    page.set_viewport_size({"width":360,"height":349})
+    page.locator("#writer-message",has_text="Draft saved").wait_for()
+    assert page.evaluate("document.querySelector('#writer-save').getBoundingClientRect().bottom<=innerHeight")
+    page.tap("#writer-save")
+    page.wait_for_selector("#note-reader[open]")
+    page.set_viewport_size({"width":360,"height":800})
+    page.tap("#note-close")
+    assert page.input_value("#module-course")=="IT 2206"
+    page.tap("#nav-quizzes")
+    page.tap("#quick-cards")
+    page.tap("#fc-close-btn")
+    assert page.evaluate("document.activeElement.id")=="quick-cards"
+
+    # Only the first retry is allowed to submit. Hold the response through a burst of taps.
+    page.evaluate("""() => {
+      window.send=window.fetch;
+      window.checks=0;
+      window.fetch=(url,...args)=>{
+        if(!url.endsWith('/answer')) return send(url,...args);
+        checks++;
+        if(checks===1) return Promise.resolve(new Response('{}',{status:503}));
+        return new Promise(resolve=>window.answerNow=()=>resolve(send(url,...args)));
+      };
+    }""")
+    page.tap("#quick-start")
+    page.evaluate("activeQuiz.questions=activeQuiz.questions.slice(0,1)")
+    page.tap('[data-solo-choice="0"]')
+    page.wait_for_selector('#practice-fallback button')
+    page.evaluate("""() => {
+        const retry=document.querySelector('#practice-fallback button');
+        for(let i=0;i<10;i++) retry.click();
+        for(let i=0;i<10;i++) answerSoloChoice(1);
+    }""")
+    assert page.evaluate("checks===2 && soloState.checking && !soloState.review.length")
+    page.evaluate("answerNow()")
+    page.wait_for_selector("#solo-next-btn")
+    assert page.evaluate("soloState.review.length===1")
+    # The server accepts the attempt, then the refresh fails. Retry must be idempotent.
+    page.evaluate("""() => {
+      window.fetch=(url,...args)=>url==='/api/sync' ?
+        Promise.resolve(new Response('{}',{status:503})) : send(url,...args);
+    }""")
+    page.tap("#solo-next-btn")
+    page.wait_for_selector("#attempt-retry")
+    assert page.evaluate("syncFailed && outbox.attempts.length===1 && personalProgress()[0].runs===1")
+    page.evaluate("window.fetch=send")
+    page.tap("#attempt-retry")
+    page.wait_for_function("() => !isSyncing && !outbox.attempts.length")
+    assert page.inner_text("#attempt-status") == "Synced"
+    assert page.evaluate("personalProgress()[0].runs===1")
+    page.tap("#cancel-quiz-btn")
+    page.tap("#quick-start")
+    page.context.set_offline(True)
+    page.wait_for_function("() => !navigator.onLine")
+    page.tap('[data-solo-choice="0"]')
+    page.tap("#practice-fallback button")
+    page.evaluate("activeQuiz.questions=activeQuiz.questions.slice(0,1)")
+    page.tap('[data-solo-choice="0"]')
+    page.tap("#solo-next-btn")
+    assert page.is_visible("#practice-again") and page.evaluate("!outbox.attempts.length")
+    page.context.set_offline(False)
+    page.wait_for_function("() => navigator.onLine && !isSyncing")
+    assert page.evaluate("personalProgress()[0].runs===1 && !outbox.notes.length")
+    assert not errors, errors
+    page.context.close()
+    print("Year boundary, tab return, draft, answer retry, deduplication and private results passed")
+
 
 def check_readers(browser, url, app):
     """Exercise the saved PDF worker and text previews after an offline reload."""
@@ -707,8 +954,10 @@ def check_readers(browser, url, app):
     page.fill("#login-username", "sample")
     page.fill("#login-password", "test-password")
     page.click("#auth-login-btn")
+    page.wait_for_function("() => typeof ownerId !== 'undefined' && !!ownerId")
     page.evaluate("navigator.serviceWorker.ready")
     page.wait_for_function("() => typeof library !== 'undefined' && library.saved.size >= 5")
+    page.click("#open-search")
     page.fill("#hub-search","Database keys")
     page.click("#hub-results button")
     page.wait_for_selector("#note-content canvas")
@@ -761,13 +1010,16 @@ def check_readers(browser, url, app):
 if __name__ == "__main__":
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
     with tempfile.TemporaryDirectory() as folder:
-        os.environ.update(DATA_DIR=folder, BLOCK_INVITE_CODE="test-invite", SECRET_KEY="smoke")
+        os.environ.update(DATA_DIR=folder, SECRET_KEY="smoke")
         with patch("threading.Thread.start"):
             import app
+        from sample_classes import invite
+        with app.get_db() as db:
+            invite(db,with_classes=False)
         app.app.config["SESSION_COOKIE_SECURE"] = False
         (app.MODULES_DIR / "example.txt").write_bytes(b"Example file")
         with app.get_db() as conn:
-            conn.execute("INSERT INTO modules (id,title,file_name,updated_at) VALUES ('m','Example','example.txt','now')")
+            conn.execute("INSERT INTO modules (id,title,file_name,updated_at,course_code) VALUES ('m','Example','example.txt','now','IT 2206')")
         server = make_server("127.0.0.1", 0, app.app, threaded=True)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
@@ -775,6 +1027,10 @@ if __name__ == "__main__":
                 browser = pw.chromium.launch()
                 check(browser, f"http://127.0.0.1:{server.server_port}/", app.app)
                 check_readers(browser, f"http://127.0.0.1:{server.server_port}/", app)
+                with app.app.test_client() as client:
+                    assert client.post("/api/auth/register",json=dict(username="recovery", display_name="Sam Recovery",
+                        password="test-password",invite_code="test-invite")).status_code==201
+                check_study_recovery(browser, f"http://127.0.0.1:{server.server_port}/")
                 browser.close()
         finally:
             server.shutdown()

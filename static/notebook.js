@@ -38,6 +38,18 @@ const notebook = (() => {
   async function start() {
     $("new-note").onclick=()=>open();
     $("writer-close").onclick=close;
+    $("finish-note").onclick=()=>{
+      $("draft-exit").close();
+      $("writer-form").requestSubmit();
+    };
+    $("keep-note").onclick=async()=>{
+      clearTimeout(timer);
+      $("keep-note").disabled=true;
+      const saved=await keepDraft();
+      $("keep-note").disabled=false;
+      $("draft-exit").close();
+      if(saved) $("writer").close();
+    };
     $("writer").oncancel=e=>{e.preventDefault();close();};
     $("writer-form").onsubmit=save;
     $("writer-delete").onclick=remove;
@@ -52,6 +64,12 @@ const notebook = (() => {
       btn.onclick=()=>format(btn.dataset.formatNote);
     }
     $("writer-form").oninput=update;
+    document.addEventListener("visibilitychange",()=>{
+      if (document.hidden && $("writer").open) {
+        clearTimeout(timer);
+        keepDraft();
+      }
+    });
     if(!canUse()) return;
     try {
       database=await new Promise((resolve,reject)=>{
@@ -71,22 +89,33 @@ const notebook = (() => {
     return {title:$("writer-title").value,course_code:$("writer-course").value,
       term:$("writer-term").value,text:$("writer-body").value};
   }
-  let initial="",timer;
+  let initial="",timer,revision=0;
   function update() {
     const count=$("writer-body").value.match(/\S+/g)?.length||0;
     $("writer-count").textContent=count+" word"+(count===1?"":"s")+" · "+Math.max(1,Math.ceil(count/200))+" min read";
     clearTimeout(timer);
-    timer=setTimeout(keepDraft,450);
+    revision++;
+    if (JSON.stringify(fields())!==initial || draft) {
+      $("writer-message").textContent="Saving draft…";
+      timer=setTimeout(keepDraft,450);
+    } else $("writer-message").textContent="";
   }
   async function keepDraft() {
     if(!$("writer").open || $("writer-save").disabled) return;
     const data=fields();
     if(JSON.stringify(data)===initial && !draft) return;
-    draft={...data,id:"draft",owner:ownerId,editing:original?.id};
+    const version=revision;
+    const next={...data,id:"draft",owner:ownerId,editing:original?.id};
     try {
-      await transact(store=>store.put(draft,[ownerId,"draft"]));
+      await transact(store=>store.put(next,[ownerId,"draft"]));
+      draft=next;
       $("new-note").textContent="Resume note";
-    } catch { $("writer-message").textContent="Draft couldn’t be kept. Check free space."; }
+      if (revision===version) $("writer-message").textContent="Draft saved on device";
+      return true;
+    } catch {
+      if (revision===version) $("writer-message").textContent="Draft couldn’t be kept. Check free space.";
+      return false;
+    }
   }
   function open(note) {
     if(!canUse()||!database) return toast("Storage isn't ready. Try again.",true);
@@ -107,17 +136,19 @@ const notebook = (() => {
     $("writer-heading").textContent=original?"Edit note":"New note";
     $("writer-delete").hidden=!data;
     $("writer-delete").textContent=original?"Delete note":"Discard draft";
-    $("writer-message").textContent=draft?"Draft restored":"";
     initial=JSON.stringify(fields());
     preview(false);
     update();
+    clearTimeout(timer);
+    $("writer-message").textContent=draft?"Draft restored":"";
     $("writer").showModal();
+    $("writer-content").scrollTop=0;
     $(data?"writer-body":"writer-title").focus();
   }
   function close() {
     if($("writer-save").disabled) return;
     clearTimeout(timer);
-    keepDraft();
+    if(JSON.stringify(fields())!==initial) return $("draft-exit").showModal();
     $("writer").close();
   }
   function preview(show) {
@@ -163,7 +194,10 @@ const notebook = (() => {
     target.replaceChildren(paper);
   }
   async function commit(note) {
+    if ($("writer-save").disabled) return;
     clearTimeout(timer);
+    revision++;
+    $("writer-content").inert=true;
     $("writer-save").disabled=true;
     try {
       const id=original?.id||makeId();
@@ -178,11 +212,10 @@ const notebook = (() => {
       if(entry) entries.unshift(entry);
       $("new-note").textContent="+ New note";
       $("writer").close();
-      if(entry) $("note-search").value=$("module-course").value=$("module-term").value="";
       renderModules();
       if(entry) notesReader.open(entry);
     } catch { $("writer-message").textContent="Couldn’t save changes. Check free space and try again."; }
-    finally { $("writer-save").disabled=false; }
+    finally { $("writer-save").disabled=false; $("writer-content").inert=false; }
   }
   function save(e) {
     e.preventDefault();

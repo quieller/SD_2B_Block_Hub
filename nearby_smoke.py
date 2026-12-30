@@ -70,6 +70,7 @@ def check(browser, url, server):
     guest.wait_for_selector("#quiz-runner .arcade-prompt")
     assert guest.evaluate("soloState.practice && !activeQuiz.id")
     guest.click("#cancel-quiz-btn")
+    guest.click("#leave-quiz")
     host.click("#nearby-close")
     host.click('[data-tab="modules"]:visible')
     host.evaluate("""() => notesReader.open({title:"Query notes",course_code:"IT 2206",pending:true,text:"SELECT * FROM classes; café 茶"})""")
@@ -155,6 +156,7 @@ def check(browser, url, server):
     scan(host, guest)
     guest.click('#nearby-actions button:has-text("Save and practice")')
     guest.click("#cancel-quiz-btn")
+    guest.click("#leave-quiz")
     host.click("#nearby-close")
     host.click('[data-tab="quizzes"]:visible')
     guest.click("#nearby-quizzes .nearby-row:has-text('Database basics') button:has-text('Options')")
@@ -246,9 +248,12 @@ def check(browser, url, server):
 if __name__ == "__main__":
     logging.getLogger("werkzeug").setLevel(logging.ERROR)
     with tempfile.TemporaryDirectory() as folder:
-        os.environ.update(DATA_DIR=folder, BLOCK_INVITE_CODE="test-invite", SECRET_KEY="smoke")
+        os.environ.update(DATA_DIR=folder, SECRET_KEY="smoke")
         with patch("threading.Thread.start"):
             import app
+        from sample_classes import invite
+        with app.get_db() as db:
+            invite(db,with_classes=True)
         app.app.config["SESSION_COOKIE_SECURE"]=False
         server=make_server("127.0.0.1",0,app.app,threaded=True)
         threading.Thread(target=server.serve_forever,daemon=True).start()

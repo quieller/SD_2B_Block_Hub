@@ -869,17 +869,3 @@ a.lesson:hover .meet-link, a.lesson:focus-visible .meet-link { text-decoration:u
     }
   }
 }
-
-@layer controls {
-  #android-download {
-    display:flex; justify-content:center; align-items:center; min-height:48px;
-    margin:16px 0 10px; padding:10px; border-radius:14px; text-decoration:none;
-    font-weight:800; background:var(--nav-on); color:var(--leaf); border:var(--card-line)
-  }
-  #android-download:focus-visible { outline:3px solid var(--leaf); outline-offset:2px }
-  #install-status { border-top:var(--card-line); padding-top:12px; margin-top:16px }
-  .topbar #install-app-btn.android-install:not(.hidden) { display:inline-flex }
-  @media(max-width:560px) {
-    .topbar #install-app-btn.android-install { width:36px; padding:0; justify-content:center }
-  }
-}

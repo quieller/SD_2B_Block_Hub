@@ -38,7 +38,6 @@ function renderAdminUI() {
     const items = [
       ["Online now", counts.online ?? 0],
       ["Accounts", users.length || counts.members || 0],
-      ["Updates", counts.tasks ?? "—"],
       ["Quizzes", counts.quizzes ?? "—"],
     ];
     statsGrid.innerHTML = items
@@ -93,6 +92,8 @@ function renderAdminUI() {
             const banned = Boolean(u.is_banned);
             const isOnline = Boolean(u.is_online) && !banned;
             const joined = formatShortTime(u.created_at);
+            const adminRole = u.role==="super_admin" ? "Super admin" : u.role==="block_admin" ? "Block admin" : "";
+            const affiliation = [adminRole,u.block_name].filter(Boolean).join(" · ");
             return `<div class="admin-member-row ${banned ? "is-banned" : ""}">
               <div class="admin-member-info">
                 <div class="admin-member-top">
@@ -105,11 +106,12 @@ function renderAdminUI() {
                       : `<span class="pill pill-task">Offline</span>`
                   }
                 </div>
+                ${affiliation ? '<div class="caption-gap meta">'+escapeHtml(affiliation)+'</div>' : ""}
                 <div class="caption-gap meta">@${escapeHtml(u.username)}${isOnline && u.activity ? ` · <strong>${escapeHtml(u.activity)}</strong>` : ""}${!isOnline && joined ? ` · Joined ${escapeHtml(joined)}` : ""}${banned && u.ban_reason ? ` · ${escapeHtml(u.ban_reason)}` : ""}</div>
               </div>
               <div class="admin-member-actions">
                 <button type="button" class="secondary admin-mini-btn" data-user-action="msg" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Message</button>
-                ${u.role === "student" ? `<button type="button" class="secondary admin-mini-btn" data-user-action="reset" data-user-id="${escapeHtml(u.id)}" data-user-name="@${escapeHtml(u.username)}">Reset password</button>` : ""}
+                ${u.role !== "super_admin" ? `<button type="button" class="secondary admin-mini-btn" data-user-action="reset" data-user-id="${escapeHtml(u.id)}" data-user-name="@${escapeHtml(u.username)}">Reset password</button>` : ""}
                 <button type="button" class="secondary admin-mini-btn" data-user-action="kick" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Kick</button>
                 ${
                   banned
@@ -149,7 +151,7 @@ function renderAdminUI() {
               ? target
                 ? `To: ${target.display_name}`
                 : "To: Member"
-              : "Broadcast (All)";
+              : m.block_id ? "Block announcement" : "Broadcast (All)";
             const when = formatShortTime(m.created_at);
             return `<div class="admin-sent-row">
               <div class="admin-sent-info">
@@ -219,7 +221,7 @@ async function handleAdminSendMessage(event) {
 
 function bindReminderTest() {
   const panel = document.getElementById("test-reminder");
-  const lessons = JSON.parse(panel.dataset.lessons);
+  let lessons = [];
   const select = panel.querySelector("#test-lesson");
   const phase = panel.querySelector("#test-phase");
   const send = panel.querySelector("#admin-test-push-btn");
@@ -230,13 +232,9 @@ function bindReminderTest() {
     status.textContent = "";
   };
   const chosen = () => lessons[select.value];
-  lessons.forEach((lesson, index) => {
-    const room = lesson.room === "OL" ? "Online" : lesson.room;
-    select.add(new Option(`${lesson.course_code} · ${lesson.day_of_week} · ${room}`, index));
-  });
-
   function describe() {
     const lesson = chosen();
+    if (!lesson) return;
     const online = lesson.room === "OL";
     const linked = cache.class_reminders?.links?.[lesson.course_code];
     phase.options[0].disabled = !online;
@@ -282,7 +280,7 @@ function bindReminderTest() {
       }
       const response = await fetch("/api/admin/push/test", {
         method:"POST", headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({...dataTarget, course:lesson.course_code, day:lesson.day_of_week, phase:timing})
+        body:JSON.stringify({...dataTarget, lesson_id:lesson.id,course:lesson.course_code, day:lesson.day_of_week, phase:timing})
       });
       const data = await response.json();
       if (response.ok && data.reminder && window.androidTools) {
@@ -304,8 +302,15 @@ function bindReminderTest() {
     }
   };
   return settings => {
-    panel.hidden = false;
-    if (!panel.open) {
+    const previous=chosen()?.id;
+    lessons=settings.lessons || [];
+    panel.hidden=!lessons.length;
+    select.replaceChildren(...lessons.map((lesson,i)=>new Option(
+      [lesson.course_code,lesson.day_of_week,lesson.start_time,lesson.room==="OL"?"Online":lesson.room].filter(Boolean).join(" · "),i)));
+    if (!lessons.length) return;
+    const index=lessons.findIndex(s=>s.id===previous);
+    if (panel.open && index>=0) select.selectedIndex=index;
+    else {
       const index = lessons.findIndex(s=>s.room==="OL" && settings.links[s.course_code]);
       select.selectedIndex = Math.max(index,0);
     }
@@ -430,9 +435,7 @@ async function handleAdminDelete(kind, id, extra = {}) {
     successMsg = `${label} deleted.`;
   } else {
     endpoint =
-      kind === "task"
-        ? `/api/admin/tasks/${encodeURIComponent(id)}`
-        : kind === "module"
+      kind === "module"
         ? `/api/admin/modules/${encodeURIComponent(id)}`
         : `/api/admin/quizzes/${encodeURIComponent(id)}`;
   }
@@ -487,12 +490,13 @@ function bindReminderSettings() {
   async function update(change) {
     pause.disabled = save.disabled = true;
     try {
+      const previousBlock=cache.ilearn_block?.id;
       const response = change ? await fetch("/api/admin/class-reminders", {
         method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(change)
       }) : await fetch("/api/class-reminders");
       const settings = await response.json();
       if (!response.ok) throw new Error(settings.error || "Could not load class settings.");
-      if (!panel.isConnected) return;
+      if (!panel.isConnected || previousBlock!==cache.ilearn_block?.id || ownerId!==getCachedUser()?.id) return;
       cache.class_reminders = settings;
       refreshTest(settings);
       saveLocal();
@@ -518,18 +522,294 @@ function bindReminderSettings() {
       if (!change) state.textContent="Reconnect and reload to manage class alerts.";
       toast(err.message || "Unable to save class settings.",true);
     } finally {
-      pause.disabled = save.disabled = !form.querySelector("input");
+      pause.disabled = false;
+      save.disabled = !form.querySelector("input");
+      form.closest("details").hidden=save.disabled;
     }
   }
+  panel.addEventListener("refresh-classes",()=>update());
   pause.onclick=()=>update({paused:!paused,resume_on:date.value});
   form.onsubmit=event=>{
     event.preventDefault();
-    update({links:Object.fromEntries(new FormData(form))});
+    update({block_id:cache.ilearn_block?.id,links:Object.fromEntries(new FormData(form))});
   };
   update();
 }
 
+function bindBlocks() {
+  const panel=document.getElementById("blocks-admin");
+  const el=id=>panel.querySelector("#"+id);
+  const feedback=el("block-feedback"), list=el("block-list"), setup=el("block-setup");
+  const instructions=el("block-instructions");
+  const escape=escapeHtml;
+  let busy=false, openSubjects=false;
+  function clearSetup() {
+    instructions.value="";
+    setup.hidden=true;
+    delete setup.dataset.block;
+  }
+  function render(blocks) {
+    const opened=new Set(Array.from(list.querySelectorAll("details[open]"),d=>d.id));
+    const action=(value,label,warning=false)=>`<button type="button" class="secondary${warning?" warning":""}" data-block-do="${value}">${label}</button>`;
+    function member(m,paused) {
+      const label=({super_admin:"Super admin",block_admin:"Block admin",student:"Student"})[m.role];
+      const allow=isAdmin || (!paused && m.role==="student");
+      return `<div class="block-actions block-member" data-user="${escape(m.id)}">
+        <span>${escape(m.name)} (@${escape(m.username)})<small class="meta">${label}</small></span>
+        ${isAdmin && m.role!=="super_admin" ? (m.role==="block_admin" ?
+          action("demote","Revoke admin",true):action("promote","Make block admin")):""}
+        ${allow && m.role!=="super_admin" ? action("remove","Remove",true):""}</div>`;
+    }
+    function subjectEditor(block) {
+      const id=escape(block.id);
+      const subjects=block.subjects || [];
+      const options=subjects.map(s=>`<option value="${escape(s.code)}">${escape(s.code)}</option>`).join("");
+      const editable=!block.paused || isAdmin;
+      const rows=subjects.map(s=>`<div class="subject-entry" data-code="${escape(s.code)}" data-name="${escape(s.name)}">
+          <b>${escape(s.code)}</b> ${escape(s.name)}
+          <small class="meta">${s.imported?(s.manual?"Manual + iLearnU":"iLearnU"):"Manual"}</small>
+          ${editable?`<div class="block-actions">${action("edit_subject",s.manual?"Edit":"Add details")}
+            ${s.manual?action("remove_subject",s.imported?"Use imported title":"Remove",true):""}</div>`:""}
+        </div>`).join("");
+      const slots=block.schedule.map(slot=>`<div class="subject-entry" data-slot="${slot.id}">
+          <b>${escape(slot.course_code)}</b> · ${escape(slot.day_of_week)}<br>
+          ${escape(slot.start_time)} – ${escape(slot.end_time)}
+          <small class="meta">${escape([slot.room==="OL"?"Online":slot.room,slot.professor_name].filter(Boolean).join(" · "))}</small>
+          ${editable?action("remove_class","Remove time",true):""}
+        </div>`).join("");
+      return `<details class="subject-editor" id="subjects-${id}">
+        <summary>Subjects (${subjects.length})</summary>
+        ${editable?`<form class="subject-form" data-action="save_subject">
+          <label>Subject code<input name="code" placeholder="e.g. BIO 101" maxlength="40" required></label>
+          <label>Subject name (optional)<input name="name" placeholder="e.g. Biology" maxlength="120"></label>
+          <button type="submit">Add subject</button>
+          <button type="reset" class="secondary" hidden>Cancel edit</button>
+          <p class="meta" role="status"></p>
+        </form>`:""}
+        ${rows || '<p class="meta">No subjects yet.</p>'}
+      </details>
+      ${subjects.length?`<details id="classes-${id}">
+        <summary>Class times (${block.schedule.length})</summary>
+        ${editable?`<form class="subject-form" data-action="add_class">
+          <label>Subject<select name="code">${options}</select></label>
+          <label>Day<select name="day">${["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map(day=>
+            `<option value="${day.slice(0,3).toUpperCase()}">${day}</option>`).join("")}</select></label>
+          <label>Starts (PHT)<input name="start" type="time" required></label>
+          <label>Ends (PHT)<input name="end" type="time" required></label>
+          <label>Room (optional)<input name="room" placeholder="e.g. 205 or Online" maxlength="80"></label>
+          <label>Teacher (optional)<input name="professor" maxlength="80"></label>
+          <button type="submit">Add class time</button><p class="meta" role="status"></p>
+        </form>`:""}
+        ${slots}
+      </details>`:""}`;
+    }
+    const drafts=new Map(Array.from(list.querySelectorAll(".block-notice textarea"),
+      t=>[t.closest("[data-block-id]").dataset.blockId,t.value]));
+    list.innerHTML=blocks.map(b=>{
+      const id=escape(b.id), code=escape(b.code.slice(0,5)+"-"+b.code.slice(5));
+      const original=b.id==="sd2b-original";
+      const state=b.paused ? "Paused" : original ? "SD-2B uploader" : b.awaiting_operator ? "Paired · Waiting for admin activation" : b.paired ? "Paired" : b.waiting_until ? "Awaiting setup" : b.updated_at ? "Disconnected" : "Manual setup";
+      const checked=b.last_check ? "Last check "+new Date(b.last_check).toLocaleString() : original ? "Syncs when a post changes" : b.paired ? "Waiting for first sync" : "iLearnU optional";
+      return `<article class="block-controls" data-block-id="${id}">
+        <h4>${escape(b.name)}</h4>
+        <p class="meta">${state} · ${b.count} ${b.count===1?"post":"posts"}<br>${escape(checked)}</p>
+        <div class="block-actions"><div><small>Block invite for classmates</small><strong class="join-code">${code}</strong></div>
+          ${action("copy","Copy code")}</div>
+        ${subjectEditor(b)}
+        <details id="members-${id}"><summary>Members (${b.members.length})</summary>
+          ${b.members.map(m=>member(m,b.paused)).join("") || '<p class="meta">No one has joined yet.</p>'}
+        </details>
+        ${!b.paused ? `<details id="notice-${id}"><summary>Send a block announcement</summary>
+          <form class="block-notice">
+            <label>Message for ${escape(b.name)}<textarea maxlength="1000" rows="3" required></textarea></label>
+            <button type="submit">Send to this block</button>
+            <p class="meta" role="status"></p>
+          </form>
+        </details>` : ""}
+        ${isAdmin || !b.paused ? `<details id="manage-${id}"><summary>Manage block</summary>
+          <div class="block-actions">
+            ${isAdmin?action(b.paused?"resume":"pause",b.paused?"Resume feed":"Pause feed"):""}
+            ${action("rotate","Change join code")}
+            ${!original && !b.paused?action("rekey",b.paired?"Replace scraper":"New setup code"):""}
+            ${!original && (b.paired||b.waiting_until)?action("disconnect","Disconnect scraper"):""}
+            ${isAdmin && !original?action("delete","Delete block",true):""}
+          </div>
+        </details>` : ""}
+      </article>`;
+    }).join("") || '<p class="meta">Create a block to get its join code and add subjects.</p>';
+    for (const t of list.querySelectorAll(".block-notice textarea"))
+      t.value=drafts.get(t.closest("[data-block-id]").dataset.blockId)||"";
+    for (const details of list.querySelectorAll("details")) details.open=opened.has(details.id);
+    if (openSubjects) {
+      openSubjects=false;
+      const editor=el("subjects-"+cache.ilearn_block?.id);
+      if (editor) {
+        editor.open=true;
+        editor.scrollIntoView({block:"center"});
+        editor.querySelector("input")?.focus({preventScroll:true});
+      }
+    }
+    if (!blocks.some(b=>b.id===setup.dataset.block && b.waiting_until)) clearSetup();
+  }
+  async function update(action, extra={},form=null) {
+    if (busy || !canManage() || getCachedUser()?.id!==ownerId) return;
+    busy=true;
+    if (el("block-create")) el("block-create").querySelector("button").disabled=true;
+    const status=form?.querySelector('[role="status"]') || feedback;
+    status.textContent="Loading…";
+    try {
+      const {res,data}=await fetchJson("/api/admin/ilearn/blocks",action ? {
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action,owner_id:ownerId,...extra})
+      } : {});
+      if (!panel.isConnected || !canManage() || getCachedUser()?.id!==ownerId) return;
+      if (res.status===403) checkNameGate();
+      if (!res.ok || !Array.isArray(data?.blocks)) {
+        status.textContent=data?.error || "Unable to load blocks.";
+        return;
+      }
+      render(data.blocks);
+      if (action==="create") {
+        el("block-create").reset();
+        if (!data.setup) {
+          const editor=el("subjects-"+data.block_id);
+          editor.open=true;
+          editor.scrollIntoView({block:"nearest"});
+        }
+      }
+      if (data.setup) {
+        const name=data.blocks.find(b=>b.id===data.block_id).name;
+        const code=data.setup.match(/.{4}/g).join("-");
+        el("block-setup-title").textContent=name+" · Private setup";
+        instructions.value=[
+          "2BYTE · "+name+" · Keep this private",
+          "1. On Windows with Python 3.11+, download "+location.origin+"/downloads/2BYTE-scraper.zip",
+          "2. Extract the ZIP and open Start.cmd.",
+          "3. Enter "+code+" to pair this PC.",
+          ...(isAdmin ? ["4. Use the private operator code shown on the PC in 2BYTE registration or Profile → My block within 24 hours to become block admin."] : []),
+          "Sign in to iLearnU on this PC and choose the classes to share. Give classmates only the 10-character block invite."
+        ].join("\n");
+        setup.dataset.block=data.block_id;
+        setup.hidden=false;
+        setup.scrollIntoView({block:"nearest"});
+      }
+      feedback.textContent=action==="remove"?"Member removed and join code changed.":action?"Saved.":"";
+      if (action && isAdmin) fetchAdminStats().then(renderAdminUI);
+      if (action && data.block_id===cache.ilearn_block?.id) {
+        await syncNow();
+        document.getElementById("reminder-settings")?.dispatchEvent(new Event("refresh-classes"));
+      }
+      if (form) toast(action==="save_subject"?"Subject saved.":"Class time saved.");
+    } catch {
+      status.textContent="Could not confirm the result. Refresh before trying again.";
+    } finally {
+      busy=false;
+      if (el("block-create")) el("block-create").querySelector("button").disabled=false;
+    }
+  }
+  async function copy(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("Copied.");
+    } catch {
+      if (!setup.hidden && text===instructions.value) instructions.select();
+      toast("Select the text and copy it manually.",true);
+    }
+  }
+  const prompts={
+    pause:"Hide updates and stop imports and new joins until you resume?",
+    remove:"Remove this member and change the join code? Removing an admin also disconnects the scraper.",
+    promote:"Grant access to manage this block’s scraper, roster, join code and announcements?",
+    demote:"Revoke block admin access and disconnect the scraper? Issue a new setup code to reconnect.",
+    rotate:"Change the join code? Current members will keep access.",
+    rekey:"Disconnect the old scraper and issue a new one-time setup code?",
+    disconnect:"Revoke this scraper and any unused setup code? Existing posts will stay visible.",
+    delete:"Delete the block and its feed for everyone? This cannot be undone."
+  };
+  if (el("block-create")) el("block-create").onsubmit=e=>{
+    e.preventDefault();
+    update("create",{name:el("block-name").value.trim(),setup_scraper:el("block-scraper").checked});
+  };
+  el("copy-setup").onclick=()=>copy(instructions.value);
+  el("dismiss-setup").onclick=clearSetup;
+  el("blocks-refresh").onclick=()=>update();
+  list.onsubmit=async e=>{
+    e.preventDefault();
+    const form=e.target, row=form.closest("[data-block-id]");
+    if (form.dataset.action) {
+      const data=Object.fromEntries(new FormData(form));
+      return update(form.dataset.action,{block_id:row.dataset.blockId,...data,edit:form.dataset.edit==="true"},form);
+    }
+    const text=form.querySelector("textarea"), status=form.querySelector("p"), button=form.querySelector("button");
+    const body=text.value.trim();
+    if (busy || !body || !confirm("Send this announcement to "+row.querySelector("h4").textContent+" only?")) return;
+    busy=true;
+    button.disabled=true;
+    status.textContent="Sending…";
+    try {
+      const {res,data}=await fetchJson("/api/admin/ilearn/message",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({block_id:row.dataset.blockId,owner_id:ownerId,body})
+      });
+      if (!res.ok) { status.textContent=data?.error || "Could not send."; return; }
+      if (text.value.trim()===body) form.reset();
+      status.textContent="Sent to this block’s inbox.";
+      fetchUserMessages();
+    } catch {
+      status.textContent="Could not confirm delivery. Check before sending again.";
+    } finally { busy=false; button.disabled=false; }
+  };
+  list.onreset=e=>{
+    const form=e.target;
+    if (!form.dataset.edit) return;
+    form.elements.code.readOnly=false;
+    form.querySelector('[type="submit"]').textContent="Add subject";
+    form.querySelector('[type="reset"]').hidden=true;
+    delete form.dataset.edit;
+  };
+  list.onclick=e=>{
+    const button=e.target.closest("[data-block-do]");
+    if (!button || busy) return;
+    const row=button.closest("[data-block-id]");
+    const action=button.dataset.blockDo;
+    const entry=button.closest(".subject-entry");
+    if (action==="edit_subject") {
+      const form=row.querySelector(".subject-editor form");
+      form.elements.code.value=entry.dataset.code;
+      form.elements.code.readOnly=true;
+      form.elements.name.value=entry.dataset.name;
+      form.dataset.edit="true";
+      form.querySelector('[type="submit"]').textContent="Save changes";
+      form.querySelector('[type="reset"]').hidden=false;
+      form.elements.name.focus();
+      return;
+    }
+    if (action==="remove_subject") {
+      if (confirm("Remove the manual entry for "+entry.dataset.code+" from "+row.querySelector("h4").textContent+
+        "? Imported subjects stay visible. Otherwise its class times are removed and study materials are hidden."))
+        update(action,{block_id:row.dataset.blockId,code:entry.dataset.code});
+      return;
+    }
+    if (action==="remove_class") {
+      if (confirm("Remove this class time from "+row.querySelector("h4").textContent+"?"))
+        update(action,{block_id:row.dataset.blockId,id:Number(entry.dataset.slot)});
+      return;
+    }
+    if (action==="copy") return copy(row.querySelector(".join-code").textContent);
+    const member=button.closest("[data-user]")?.querySelector("span")?.firstChild.textContent;
+    const label=[row.querySelector("h4").textContent,member].filter(Boolean).join(" · ");
+    if (prompts[action] && !confirm(label+"\n"+prompts[action])) return;
+    update(action,{block_id:row.dataset.blockId,user_id:button.closest("[data-user]")?.dataset.user});
+  };
+  panel.addEventListener("edit-subjects",()=>{openSubjects=true;update();});
+  panel.addEventListener("refresh-blocks",()=>update());
+  window.addEventListener("pagehide",clearSetup,{once:true});
+  update();
+}
+
 function bindManagement() {
+  bindBlocks();
+  if (!isAdmin) return;
   bindReminderSettings();
   document.getElementById("admin-message-form").addEventListener("submit", handleAdminSendMessage);
 

@@ -1,0 +1,13 @@
+/* Keep the website's layout, fonts and motion. Installation is handled by Android. */
+#install-app-btn, #personal-settings .card-surface:has(#profile-install-btn) {
+  display:none !important;
+}
+
+/* Keep editor and camera controls inside the visible area as the keyboard resizes it. */
+#writer[open], #note-reader[open] {
+  height:min(820px, calc(var(--pane-height, 100vh) - 12px)) !important;
+  max-height:none !important;
+}
+#nearby-dialog { max-height:calc(var(--pane-height, 100vh) - 16px) !important }
+#nearby-view :is(canvas,video) { width:min(100%,calc(var(--pane-height, 100vh) * .48)) }
+#note-heading { max-height:120px }
