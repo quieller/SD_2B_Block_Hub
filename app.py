@@ -598,6 +598,9 @@ def init_db():
                 submitted_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS android_devices (
+                token TEXT PRIMARY KEY, user_id TEXT NOT NULL, version INTEGER NOT NULL, updated INTEGER NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS android_class_tests (
                 user_id TEXT PRIMARY KEY,
                 payload TEXT NOT NULL,
@@ -1030,7 +1033,7 @@ def index():
 @app.get("/downloads/2BYTE-1.0.0-preview.apk")
 def android_preview():
     return send_from_directory(
-        BASE_DIR / "downloads", "2BYTE-1.0.0-preview.apk", as_attachment=True,
+        BASE_DIR / "static" / "android", "2BYTE-10.apk", as_attachment=True,
         mimetype="application/vnd.android.package-archive",
     )
 
@@ -1742,6 +1745,7 @@ def admin_send_message():
             "INSERT INTO admin_messages (id, target_user_id, title, body, created_at) VALUES (?, ?, ?, ?, ?)",
             (msg_id, target_user_id, title, body, ts),
         )
+    android = wake_android(target_user_id)
     push_result = {"sent": 0, "total": 0, "errors": []}
     try:
         push_result = send_push_to_all_detailed(
@@ -1752,6 +1756,7 @@ def admin_send_message():
     return jsonify(
         {
             "status": "sent",
+            "android": android,
             "push_sent": push_result["sent"],
             "push_total": push_result["total"],
             "push_errors": push_result["errors"],
@@ -1896,7 +1901,7 @@ def admin_test_push():
     )
     if endpoint is None:
         return jsonify(status="ok", sent=result["sent"], total=result["total"],
-                       android_queued=True, browser_error=bool(result["errors"]))
+                       android_queued=True, android=wake_android(target), browser_error=bool(result["errors"]))
     if not result["sent"]:
         if result["errors"]:
             return jsonify(error="Push failed. Check push setup and try again."), 502
@@ -2754,6 +2759,57 @@ def class_settings(conn, today=None):
             "courses": IT_SUBJECTS}
 
 
+@app.post("/api/android/device")
+def android_device():
+    token = get_json_body().get("token")
+    if not isinstance(token, str) or not re.fullmatch(r"[a-zA-Z0-9_:-]{30,4096}", token):
+        return jsonify(error="Invalid device token"), 400
+    with get_db() as conn:
+        conn.execute("INSERT OR REPLACE INTO android_devices VALUES (?,?,?,?)",
+                     (token, g.user["id"], session["session_version"], int(time.time())))
+    return jsonify(ok=True)
+
+
+def wake_android(target):
+    # Never include message contents, recipients or Meet URLs in the wake-up.
+    with get_db() as conn:
+        rows = conn.execute("""SELECT token FROM android_devices d JOIN users u ON u.id=d.user_id
+            WHERE u.is_banned=0 AND u.session_version=d.version AND (?='' OR d.user_id=?)
+            AND d.updated>?""", (target, target, time.time()-30*86400)).fetchall()
+    result = dict(devices=len(rows), accepted=0)
+    if not rows or not os.environ.get("FCM_SERVICE_ACCOUNT_JSON"):
+        return result
+    try:
+        from concurrent.futures import ThreadPoolExecutor
+        import requests
+        from google.oauth2 import service_account
+        from google.auth.transport.requests import Request
+        info = json.loads(os.environ["FCM_SERVICE_ACCOUNT_JSON"])
+        creds = service_account.Credentials.from_service_account_info(
+            info, scopes=["https://www.googleapis.com/auth/firebase.messaging"])
+        creds.refresh(Request())
+        url = f"https://fcm.googleapis.com/v1/projects/{info['project_id']}/messages:send"
+        def send(row):
+            try:
+                response = requests.post(url, headers={"Authorization":"Bearer "+creds.token},
+                    json={"message":{"token":row["token"], "data":{"refresh":"alerts"},
+                          "android":{"priority":"HIGH","ttl":"3600s","collapse_key":"alerts"}}}, timeout=4)
+                if response.ok:
+                    return 1
+                if response.status_code == 404 and any(
+                        d.get("errorCode") == "UNREGISTERED" for d in response.json().get("error",{}).get("details",[])):
+                    with get_db() as db:
+                        db.execute("DELETE FROM android_devices WHERE token=?", (row["token"],))
+            except Exception:
+                logger.warning("Android push request failed")
+            return 0
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            result["accepted"] = sum(pool.map(send, rows))
+    except Exception:
+        logger.warning("Android push unavailable, using background checks")
+    return result
+
+
 @app.get("/api/android/reminders")
 def android_reminders():
     # Background jobs must not register closed apps as online in class presence.
@@ -2763,7 +2819,22 @@ def android_reminders():
             "SELECT payload FROM android_class_tests WHERE user_id=? AND expires>?",
             (user_id, time.time()),
         ).fetchone()
-    return jsonify(owner=user_id, reminder=json.loads(row["payload"]) if row else None)
+        messages = conn.execute("""SELECT * FROM admin_messages
+            WHERE (target_user_id='' OR target_user_id=?) AND created_at>=? AND created_at>=?
+            ORDER BY created_at DESC LIMIT 50""",
+            (user_id, datetime.fromtimestamp(time.time()-3600,timezone.utc).isoformat(),
+             g.user["created_at"])).fetchall()
+    alerts = [json.loads(row["payload"])] if row else []
+    for msg in messages:
+        match = MEET_URL.search(msg["body"]) or MEET_URL.search(msg["title"])
+        alerts.append(dict(id=msg["id"], owner=user_id, kind="message",
+            title=MEET_URL.sub("Google Meet", msg["title"]),
+            body=MEET_URL.sub("Google Meet", msg["body"])[:180],
+            meet=match.group() if match else None,
+            expires=int(datetime.fromisoformat(msg["created_at"]).timestamp())+3600))
+    # Older APKs only understand a single reminder.
+    alerts.sort(key=lambda a: a["expires"])
+    return jsonify(owner=user_id, reminder=alerts[-1] if alerts else None, alerts=alerts)
 
 
 @app.get("/api/class-reminders")

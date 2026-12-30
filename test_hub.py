@@ -21,7 +21,7 @@ class HubTests(unittest.TestCase):
         hub._RATE_BUCKETS.clear()
         hub.ARENA_ROOMS.clear()
         with hub.get_db() as conn:
-            for table in ("attempts", "users", "members"):
+            for table in ("attempts", "users", "members", "admin_messages", "android_devices"):
                 conn.execute(f"DELETE FROM {table}")
         self.guest = hub.app.test_client()
         self.admin, self.aid = self.register("officer")
@@ -336,6 +336,78 @@ class HubTests(unittest.TestCase):
         self.admin.post("/api/admin/class-reminders",json={"links":{}})
         with hub.get_db() as conn:
             conn.execute("DELETE FROM push_subscriptions")
+
+    def test_android_meet_reminder(self):
+        data = dict(course="IT 2207", day="SAT", phase="live")
+        link = "https://meet.google.com/abc-defg-hij"
+        path = "/api/admin/push/test"
+        def poll(client):
+            return client.post("/api/presence", json={"android_reminders":True}).json["reminder"]
+        self.admin.post("/api/admin/class-reminders", json={"links":{"IT 2207":link}})
+        try:
+            self.assertEqual(self.student.post(path,json=dict(data,android_device=True)).status_code,403)
+            direct = self.admin.post(path,json=dict(data,android_device=True)).json
+            self.assertEqual(direct["reminder"]["meet"],link)
+            self.assertIsNone(poll(self.admin))
+            with patch.object(hub,"send_push_to_all_detailed",return_value=dict(sent=0,total=0,errors=[])):
+                result = self.admin.post(path,json=dict(data,target_user_id=self.sid))
+            self.assertTrue(result.json["android_queued"])
+            self.assertNotIn("reminder",self.student.post("/api/presence",json={}).json)
+            self.assertIsNone(poll(self.admin))
+            notice = poll(self.student)
+            path = "/api/android/reminders"
+            self.assertIsNone(self.admin.get(path).json["reminder"])
+            self.assertEqual(self.student.get(path).json["reminder"], notice)
+            policy = self.student.get(path).cache_control
+            self.assertTrue(policy.private and policy.no_store)
+            self.assertGreater(notice["expires"] - hub.time.time(), 3500)
+            self.assertEqual(notice["meet"],link)
+            self.assertEqual(notice["owner"],self.sid)
+            self.assertEqual(poll(self.student)["id"],notice["id"])
+            with hub.get_db() as conn:
+                conn.execute("UPDATE android_class_tests SET expires=0")
+            self.assertIsNone(poll(self.student))
+            self.assertIsNone(self.student.get(path).json["reminder"])
+        finally:
+            self.admin.post("/api/admin/class-reminders",json={"links":{}})
+            with hub.get_db() as conn:
+                conn.execute("DELETE FROM android_class_tests")
+
+    def test_android_admin_messages(self):
+        path = "/api/android/reminders"
+        device = "/api/android/device"
+        link = "https://meet.google.com/abc-defg-hij"
+        token = "a"*100
+        self.assertEqual(self.guest.post(device,json={"token":token}).status_code,401)
+        self.assertEqual(self.student.post(device,json={"token":"bad"}).status_code,400)
+        self.assertTrue(self.student.post(device,json={"token":token}).json["ok"])
+        with patch.dict(os.environ, FCM_SERVICE_ACCOUNT_JSON=""), patch.object(
+                hub,"send_push_to_all_detailed",return_value=dict(sent=0,total=0,errors=[])):
+            for target in (self.sid, ""):
+                result=self.admin.post("/api/admin/messages",json=dict(target_user_id=target,
+                    title="Class now", body="Join "+link)).json
+                self.assertEqual(result["android"],dict(devices=1,accepted=0))
+        alerts=self.student.get(path).json["alerts"]
+        self.assertEqual(len(alerts),2)
+        self.assertEqual(len(self.admin.get(path).json["alerts"]),1)
+        self.assertEqual(self.student.get(path).json["reminder"],alerts[-1])
+        for alert in alerts:
+            self.assertEqual(alert["meet"],link)
+            self.assertEqual(alert["owner"],self.sid)
+            self.assertNotIn(link,alert["body"])
+        with patch.dict(os.environ, FCM_SERVICE_ACCOUNT_JSON='{"project_id":"test"}'), patch(
+                "google.oauth2.service_account.Credentials.from_service_account_info") as creds, patch(
+                "requests.post") as send:
+            creds.return_value.token="test"
+            send.return_value.ok=True
+            self.assertEqual(hub.wake_android(self.aid)["devices"],0)
+            self.assertEqual(hub.wake_android(self.sid)["accepted"],1)
+            send.assert_called_once()
+            self.assertEqual(send.call_args.kwargs["json"]["message"]["data"],{"refresh":"alerts"})
+        with hub.get_db() as db:
+            db.execute("UPDATE admin_messages SET created_at='2020-01-01T00:00:00+00:00'")
+            db.execute("DELETE FROM android_devices")
+        self.assertEqual(self.student.get(path).json["alerts"],[])
 
     def test_messages_and_push(self):
         with patch.object(hub, "send_push_to_all_detailed", return_value=dict(

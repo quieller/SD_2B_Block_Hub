@@ -202,13 +202,10 @@ async function handleAdminSendMessage(event) {
     const total = Number(data.push_total || 0);
     const errs = Array.isArray(data.push_errors) ? data.push_errors : [];
     const label = target_user_id ? "Direct message sent" : "Broadcast sent";
-    if (errs.length && pushed === 0) {
-      toast(`${label} · push failed (${pushed}/${total}): ${errs[0]}`, true);
-    } else if (target_user_id && total === 0) {
-      toast(`${label} · no subscribed device for this user yet.`);
-    } else {
-      toast(`${label} · pushed to ${pushed}/${total} device${total === 1 ? "" : "s"}.`);
-    }
+    const android = data.android?.devices ?
+      `Android push accepted for ${data.android.accepted}/${data.android.devices} devices.` :
+      "No Android push devices registered. Background checks may be delayed.";
+    toast(`${label}. Browser push ${pushed}/${total}. ${android}`, Boolean(errs.length || data.android?.accepted < data.android?.devices));
     await fetchAdminStats();
     await fetchUserMessages();
     renderAdminUI();
