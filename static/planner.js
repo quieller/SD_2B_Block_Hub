@@ -75,12 +75,12 @@ const planner = (() => {
     for (const s of buildSubjectsData()) {
       add("Subject · "+s.code,s.name || "Subject",s.professor,()=>openSubject(s.code));
       for (const c of s.schedule) {
-        const day=String(c.day_of_week);
+        const key=String(c.day_of_week).slice(0,3).toUpperCase();
+        const day=DAY_LABELS[key] || c.day_of_week;
         const info=[day,c.start_time+"–"+c.end_time,c.room==="OL"?"Online":c.room].filter(Boolean).join(" · ");
         add("Class · "+s.code,info,[s.name,s.professor,c.professor_name].join(" "),()=>{
           showTab("schedule","timetable");
-          const key=day.slice(0,3).toLowerCase();
-          Array.from(el("weekday-links").children).find(b=>b.textContent.toLowerCase()===key)?.click();
+          el("weekday-links").querySelector(`[data-jump-day="${DAY_NAMES.indexOf(key)}"]`)?.click();
         });
       }
     }
@@ -239,29 +239,54 @@ const planner = (() => {
 
   // A scored quiz must never silently use the local answer key. If the
   // connection drops, offer a separate, private continuation of the run.
-  function offerPractice() {
-    const cards=savedCards(activeQuiz);
+  function offerPractice(choice) {
+    const run=soloState;
+    run.retryChoice=choice;
+    const q=activeQuiz.questions[run.index];
     const runner=el("quiz-runner");
-    if (el("practice-fallback")) return;
+    el("practice-fallback")?.remove();
     const panel=document.createElement("div");
     panel.id="practice-fallback";
-    panel.setAttribute("role","status");
-    panel.textContent="Can’t check answers online. Reconnect and retry your answer.";
-    runner.querySelector(".runner-card").prepend(panel);
-    const lookup=new Map(cards.map(c=>[c.id,c]));
-    if (!activeQuiz.questions.every(q=>lookup.has(q.id))) return;
-    const button=document.createElement("button");
-    button.type="button";
-    button.className="secondary full-btn";
-    button.textContent="Continue privately · no XP";
-    button.onclick=()=>{
-      if (!soloState || soloState.checking) return;
-      activeQuiz={...activeQuiz,questions:activeQuiz.questions.map(q=>practiceQuestion(activeQuiz,lookup.get(q.id)))};
-      soloState.practice=true;
-      renderSoloQuestion();
-    };
-    panel.append(button);
-    button.focus();
+    const status=document.createElement("div");
+    status.setAttribute("role","status");
+    status.textContent=navigator.onLine ? "Couldn’t check your answer. Retry or choose another answer." :
+      "Offline. Reconnect to check this answer.";
+    panel.append(status);
+    const chosen=typeof choice==="string" ? el("solo-answer") : runner.querySelector(`[data-solo-choice="${choice}"]`);
+    chosen?.classList.add("unverified");
+    if (navigator.onLine) {
+      const retry=document.createElement("button");
+      retry.type="button";
+      retry.className="full-btn";
+      retry.textContent="Retry answer";
+      retry.onclick=()=>{
+        if (soloState!==run || run.checking || run.answered || !panel.isConnected) return;
+        const value=q.kind==="identification" ? el("solo-answer").value.trim() : choice;
+        if (value==="") return el("solo-answer").focus();
+        answerSoloChoice(value);
+      };
+      panel.append(retry);
+    }
+    const lookup=new Map(savedCards(activeQuiz).map(c=>[c.id,c]));
+    if (activeQuiz.questions.every(item=>lookup.has(item.id))) {
+      const button=document.createElement("button");
+      button.type="button";
+      button.className="secondary full-btn";
+      button.textContent="Continue privately · no XP";
+      button.onclick=()=>{
+        if (soloState!==run || run.checking || run.answered || !panel.isConnected) return;
+        const typed=el("solo-answer")?.value;
+        activeQuiz={...activeQuiz,questions:activeQuiz.questions.map(item=>practiceQuestion(activeQuiz,lookup.get(item.id)))};
+        run.practice=true;
+        renderSoloQuestion();
+        if (typed) el("solo-answer").value=typed;
+      };
+      panel.append(button);
+    }
+    el("solo-status").after(panel);
+    panel.querySelector("button")?.focus({preventScroll:true});
+    panel.scrollIntoView({block:"nearest",behavior:scrollBehavior()});
+    motion.enter(panel,0,5);
   }
   function mixedRun(mock) {
     const cards=_loadJsonMap(FLASHCARD_CACHE_KEY);
@@ -346,7 +371,7 @@ const planner = (() => {
     closeSearch.onpointerdown=event=>event.preventDefault();
     closeSearch.onclick=()=>{
       dismiss();
-      document.activeElement.blur();
+      el("open-search").focus({preventScroll:true});
     };
     input.oninput=()=>{
       if (inboxOpen) { inboxOpen=false; renderAdminMessagesBar(); }

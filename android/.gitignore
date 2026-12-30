@@ -6,4 +6,5 @@ local.properties
 *.aab
 *.jks
 *.keystore
+google-services.json
 .gradlelog

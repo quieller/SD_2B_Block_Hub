@@ -158,7 +158,10 @@
         <div class="class-alert-content" role="status" aria-live="polite"></div>
       </aside>
       <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-      <div id="offline-sync-banner" class="offline-sync-banner hidden" role="status" aria-live="polite"></div>
+      <div id="offline-sync-banner" class="offline-sync-banner hidden">
+        <span role="status"></span>
+        <button type="button" class="secondary banner-sync-btn" id="banner-sync-now-btn">Sync now</button>
+      </div>
 
       <main>
 
@@ -178,6 +181,31 @@
           </div>
           <div class="dashboard">
             <article class="challenge">
+              <svg class="challenge-art" viewBox="0 0 132 134" fill="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="byte-top" x2="0.8" y2="1">
+                    <stop stop-color="#f4fff5"/><stop offset="1" stop-color="#80f5bf"/>
+                  </linearGradient>
+                  <linearGradient id="byte-edge" x2="1" y2="0">
+                    <stop stop-color="#56daa5"/><stop offset=".5" stop-color="#28bf8b"/>
+                    <stop offset=".5" stop-color="#0b9169"/><stop offset="1" stop-color="#0aa775"/>
+                  </linearGradient>
+                </defs>
+                <g stroke="currentColor" stroke-linejoin="round">
+                  <path opacity=".17" d="m2 88 64-32 64 32-64 33zM7 103l89-45M36 118l89-45M7 73l89 45M36 58l89 45"/>
+                  <path opacity=".43" d="m16 88 50-25 50 25-50 25z"/>
+                </g>
+                <g class="byte-stack">
+                  <path fill="#0b805f" d="M28 68h76v13q0 3-4 5L71 101q-5 2-10 0L32 86q-4-2-4-5Z"/>
+                  <path fill="#46c896" d="M28 68h38v34q-3 0-5-1L32 86q-4-2-4-5Z"/>
+                  <path fill="#97fbd0" d="M31 65 61 50q5-2 10 0l30 15q6 3 0 6l-30 15q-5 2-10 0L31 71q-6-3 0-6Z"/>
+                  <path fill="url(#byte-edge)" d="M28 43h76v17q0 3-4 5L71 80q-5 2-10 0L32 65q-4-2-4-5Z"/>
+                  <path fill="url(#byte-top)" d="M31 40 61 25q5-2 10 0l30 15q6 3 0 6l-30 15q-5 2-10 0L31 46q-6-3 0-6Z"/>
+                  <path fill="#096d50" d="m70 31-24 14 16 1-3 10 27-16-17 1 7-10Z"/>
+                  <path stroke="#c4ffe2" stroke-width="3" stroke-linecap="round" d="m36 55 8 4m5 2.5 1 .5"/>
+                </g>
+                <path fill="currentColor" d="M101 9q1 12 11 12-10 1-11 12-1-11-11-12 10 0 11-12ZM18 42q0 7 7 8-7 0-7 8-1-8-8-8 7-1 8-8Zm94 21q1 6 7 7-6 0-7 7-1-7-7-7 6-1 7-7Z"/>
+              </svg>
               <div class="challenge-copy">
                 <div class="challenge-tag" id="daily-code"></div>
                 <h2>Daily challenge</h2>
@@ -250,8 +278,9 @@
               <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4m8-4v4M3 9h18m-13 5 3 3 5-5"/></svg>Deadlines
             </button>
           </div>
-          <h3 id="plan-heading" class="section-title">Weekly class timetable</h3>
-          <div id="weekday-links" role="group" aria-label="Jump to class day"></div>
+          <div id="week-picker">
+            <div id="weekday-links" role="group" aria-label="Jump to class day"></div>
+          </div>
           <div id="deadline-list" hidden></div>
           <div id="deadline-tools" hidden>
             <div class="chips mode-switch" id="deadline-modes" role="group" aria-label="Deadline view">
@@ -708,22 +737,24 @@
   <dialog id="writer" aria-labelledby="writer-heading">
     <form id="writer-form">
       <header><strong id="writer-heading">New note</strong><button type="button" id="writer-close" class="secondary" aria-label="Close editor"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></header>
-      <input id="writer-title" aria-label="Note title" placeholder="Untitled note" maxlength="140">
-      <div class="writer-fields">
-        <select id="writer-course" aria-label="Subject"></select>
-        <select id="writer-term" aria-label="Term"><option value="">No term</option><option>Prelim</option><option>Midterm</option><option>Finals</option></select>
-      </div>
-      <div class="writer-bar">
-        <div id="writer-tools">
-          <button type="button" data-format-note="#" aria-label="Heading" title="Heading">H</button>
-          <button type="button" data-format-note="**" aria-label="Bold" title="Bold">B</button>
-          <button type="button" data-format-note="==" aria-label="Highlight" title="Highlight"><svg class="btn-icon" viewBox="0 0 24 24"><path d="m6 13 10-10 5 5-10 10H6zM3 21h16"/></svg></button>
-          <button type="button" data-format-note="-" aria-label="List" title="List"><svg class="btn-icon" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M3 6h1M3 12h1M3 18h1"/></svg></button>
+      <div id="writer-content">
+        <input id="writer-title" aria-label="Note title" placeholder="Untitled note" maxlength="140">
+        <div class="writer-fields">
+          <select id="writer-course" aria-label="Subject"></select>
+          <select id="writer-term" aria-label="Term"><option value="">No term</option><option>Prelim</option><option>Midterm</option><option>Finals</option></select>
         </div>
-        <button id="writer-preview" type="button">Preview</button>
+        <div class="writer-bar">
+          <div id="writer-tools">
+            <button type="button" data-format-note="#" aria-label="Heading" title="Heading">H</button>
+            <button type="button" data-format-note="**" aria-label="Bold" title="Bold">B</button>
+            <button type="button" data-format-note="==" aria-label="Highlight" title="Highlight"><svg class="btn-icon" viewBox="0 0 24 24"><path d="m6 13 10-10 5 5-10 10H6zM3 21h16"/></svg></button>
+            <button type="button" data-format-note="-" aria-label="List" title="List"><svg class="btn-icon" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M3 6h1M3 12h1M3 18h1"/></svg></button>
+          </div>
+          <button id="writer-preview" type="button">Preview</button>
+        </div>
+        <textarea id="writer-body" aria-label="Note text" placeholder="Start typing or paste your notes here…" maxlength="250000"></textarea>
+        <div id="writer-page" hidden></div>
       </div>
-      <textarea id="writer-body" aria-label="Note text" placeholder="Start typing or paste your notes here…" maxlength="250000"></textarea>
-      <div id="writer-page" hidden></div>
       <div class="writer-info"><small id="writer-count"></small><span id="writer-message" role="status"></span></div>
       <footer><button id="writer-delete" type="button" hidden>Delete note</button><small>Private · This device</small><button id="writer-save" type="submit">Save</button></footer>
     </form>

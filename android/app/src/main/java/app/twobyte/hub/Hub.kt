@@ -19,7 +19,7 @@ class Hub(private val ctx: Context) {
     var owner = prefs.getString("owner", null) ?: legacyUser()?.optString("id").orEmpty()
         private set
     val enabled get() = prefs.getBoolean("notify",false) &&
-        ctx.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+        ClassReminder.channelEnabled(ctx)
     private var classes = emptyList<JSONObject>()
 
     fun restoreCookie(load: () -> Unit) {
@@ -48,6 +48,7 @@ class Hub(private val ctx: Context) {
         if (id.isEmpty() || accountChanged || cookie != null) edit.putString("cookie",cookie)
         if (state.optBoolean("migrated") || accountChanged) edit.remove("user")
         edit.apply()
+        ReminderJob.configure(ctx)
         val rows = state.optJSONArray("schedule") ?: return
         classes = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }
         if (enabled) ClassReminder.schedule(ctx,classes)
@@ -55,7 +56,13 @@ class Hub(private val ctx: Context) {
 
     fun reminders(on: Boolean) {
         prefs.edit().putBoolean("notify",on).apply()
+        ReminderJob.configure(ctx)
         ClassReminder.schedule(ctx,if (on) classes else emptyList())
+    }
+
+    fun refreshReminders() {
+        ReminderJob.configure(ctx)
+        if (enabled && classes.isNotEmpty()) ClassReminder.schedule(ctx,classes)
     }
 
     private fun legacyUser() = prefs.getString("user",null)?.let { JSONObject(it) }

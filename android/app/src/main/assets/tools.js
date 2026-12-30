@@ -4,7 +4,14 @@
   const el = id => document.getElementById(id);
 
   // The native host sends this port to the bundled document's exact origin.
-  let port, reminders = false;
+  let port, reminders = false, blocked = false;
+  window.androidTools.notifyTest = reminder => {
+    if (reminders && reminder.owner === ownerId && ownerId === getCachedUser()?.id)
+      port?.postMessage(JSON.stringify({type:"classTest",reminder}));
+  };
+  document.addEventListener("visibilitychange",()=>{
+    if (!document.hidden && reminders) sendPresenceHeartbeat();
+  });
   document.addEventListener("click",e=>{
     if (e.isTrusted && e.target.closest(".bottom-nav button,[data-solo-choice],#fc-toggle-btn,#writer-save,#daily-start,#quick-start")) {
       port?.postMessage(JSON.stringify({type:"tick"}));
@@ -17,6 +24,16 @@
       migrated:window.androidTools.migrated}));
   }
   const button = el("enable-push-btn");
+  const settings=document.createElement("button");
+  settings.className="secondary full-btn";
+  settings.textContent="Android notification settings";
+  settings.onclick=()=>port?.postMessage(JSON.stringify({type:"notificationSettings"}));
+  button.after(settings);
+  const menuToggle=document.createElement("button");
+  menuToggle.onclick=()=>button.click();
+  const menuSettings=settings.cloneNode(true);
+  menuSettings.onclick=settings.onclick;
+  el("menu-sheet").append(menuToggle,menuSettings);
   const update = document.createElement("button");
   update.className = "secondary full-btn";
   update.textContent = "Check for updates";
@@ -28,10 +45,14 @@
   menuUpdate.onclick=()=>{el("menu-sheet").close();update.click();};
   el("menu-sheet").append(menuUpdate);
   updatePushStatus = () => {
-    el("push-status").textContent = "Class reminders on Android · Online at class time, on campus 15 minutes before.";
+    el("push-status").textContent = blocked ? "Allow notifications in Android and turn on the Class reminders category." :
+      reminders ? "Class reminders and admin alerts are on. Background checks can be delayed." :
+      "Get admin messages, Meet alerts and class reminders.";
     button.textContent = reminders ? "Disable class reminders" : "Enable class reminders";
     button.setAttribute("aria-pressed",String(reminders));
-    button.disabled = !port;
+    menuToggle.textContent=blocked?"Allow notifications":button.textContent;
+    menuToggle.setAttribute("aria-pressed", String(reminders));
+    menuToggle.disabled=menuSettings.disabled=settings.disabled=button.disabled=!port;
   };
   button.removeEventListener("click",enablePush);
   button.onclick = () => port?.postMessage(JSON.stringify({type:"toggle"}));
@@ -43,7 +64,11 @@
     port = event.ports[0];
     update.disabled = false;
     port.onmessage = reply => {
+      const wasEnabled=reminders;
+      blocked = reply.data==="blocked";
       reminders = reply.data==="enabled";
+      window.androidTools.reminders=reminders;
+      if (reminders && !wasEnabled) sendPresenceHeartbeat();
       updatePushStatus();
     };
     publish();
@@ -59,7 +84,7 @@
   const start = startQuiz;
   startQuiz = id => {
     const quiz = cache.quizzes.find(q=>q.id===id);
-    if (!navigator.onLine || (syncFailed && quiz && planner.hasDeck(id))) return planner.offlinePractice(id);
+    if (studio.privateRun(id)) return planner.offlinePractice(id);
     start(id);
     if (!quiz || activeQuiz?.id!==id || planner.hasDeck(id)) return;
     fetch("/api/quizzes/"+encodeURIComponent(id)+"/flashcards")
@@ -76,7 +101,7 @@
       previousTab = currentTab;
       previousScroll = scrollY;
     }
-    show(tab,tab==="schedule" && !view ? "restore" : view);
+    show(tab,view);
   };
   window.androidBack = () => {
     cardRequest++;
@@ -99,6 +124,7 @@
     else if (currentTab==="profile") {
       showTab(previousTab,"restore");
       scrollTo({top:previousScroll,behavior:"instant"});
+      el("open-menu").focus({preventScroll:true});
     } else if (currentTab==="subjects" && selectedSubjectCode) el("back-to-subjects-btn").click();
     else if (currentTab==="quizzes" && !arenaRoom && !document.querySelector(".quiz-browser-section").hidden && quizFolderCourse) {
       if (quizFolderModule) quizFolderModule = null;

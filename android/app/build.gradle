@@ -14,8 +14,8 @@ android {
         applicationId 'app.twobyte.hub'
         minSdk 26
         targetSdk 36
-        versionCode 4
-        versionName '1.0.3'
+        versionCode 10
+        versionName '1.0.9'
         buildConfigField 'String', 'ORIGIN', '"https://sd2bblockhub-production.up.railway.app"'
     }
     buildFeatures {
@@ -42,6 +42,20 @@ android {
             matchingFallbacks = ['release']
         }
     }
+    // The preview is a separate Android application in Firebase.
+    def config = file('google-services.json')
+    buildFeatures.resValues = true
+    if (config.exists()) {
+        def json = new groovy.json.JsonSlurper().parse(config)
+        def client = json.client.find { it.client_info.android_client_info.package_name == 'app.twobyte.hub.preview' }
+        if (!client) throw new GradleException('Register app.twobyte.hub.preview in Firebase')
+        buildTypes.preview {
+            resValue 'string', 'google_app_id', client.client_info.mobilesdk_app_id
+            resValue 'string', 'google_api_key', client.api_key.first().current_key
+            resValue 'string', 'gcm_defaultSenderId', json.project_info.project_number
+            resValue 'string', 'project_id', json.project_info.project_id
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -49,6 +63,7 @@ android {
 }
 
 dependencies {
+    implementation 'com.google.firebase:firebase-messaging:24.1.2'
     implementation 'androidx.activity:activity:1.13.0'
     implementation 'androidx.lifecycle:lifecycle-viewmodel:2.10.0'
     constraints {

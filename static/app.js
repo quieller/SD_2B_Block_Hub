@@ -109,9 +109,11 @@ function renderToday(laterClasses = []) {
     const day = campus.format(t.due,{day:"numeric"});
     const time = campus.format(t.due,{hour:"numeric",minute:"2-digit"});
     const code = getSubjectCode(t.course_code);
-    return `<li><button type="button" data-task-link="${escapeHtml(t.external_id)}">
+    const days = campus.key(t.due)-campus.key();
+    const when = days===0 ? "Today, " : days===1 ? "Tomorrow, " : "";
+    return `<li><button type="button" data-task-link="${escapeHtml(t.external_id)}" ${days===0?'class="due-today"':""}>
       <span class="deadline-date">${month}<b>${day}</b></span>
-      <span class="deadline-copy"><strong>${copyHtml(t.title)}</strong><small>${escapeHtml(code)} · ${campus.key(t.due)===campus.key()?"Today, ":""}${time}</small></span>
+      <span class="deadline-copy"><strong>${copyHtml(t.title)}</strong><small>${escapeHtml(code)} · <time datetime="${t.due.toISOString()}">${when}${time}</time></small></span>
       <span aria-hidden="true">›</span></button></li>`;
   });
   const overdue = other.filter(t=>getDueBadge(t)?.isOverdue).length;
@@ -491,9 +493,12 @@ function toast(msg, isError = false) {
   }, 3000);
 }
 
+let queueStored=true, syncAgain=false;
 function saveLocal() {
+  queueStored=false;
   try {
     localStorage.setItem(accountKey(OUTBOX_KEY), JSON.stringify(outbox));
+    queueStored=true;
     localStorage.setItem(accountKey(STATE_KEY), JSON.stringify(cache));
     return true;
   } catch (err) {
@@ -513,24 +518,18 @@ function updateStatus() {
   const el = document.getElementById("status-badge");
   const textEl = document.getElementById("status-text");
   planner.storage();
+  studio.availability();
   const pending = taskChanges.size + (outbox.attempts || []).length + (outbox.quizzes || []).length + outbox.notes.length;
 
-  let label = "Online";
-  let stateClass = "online";
-  if (!navigator.onLine || syncFailed) {
-    label = pending ? `Offline · ${pending} queued` : "Offline";
-    stateClass = "offline";
-  } else if (isSyncing) {
-    label = "Syncing";
-    stateClass = "syncing";
-  } else if (pending) {
-    label = `Online · ${pending} queued`;
-    stateClass = "syncing";
-  }
-
+  const offline=!navigator.onLine;
+  const busy=!offline && (isSyncing || tracker.sending);
+  const failed=!offline && !busy && syncFailed;
+  const stateClass=busy?"syncing":offline || failed?"offline":"online";
+  const summary=busy?"Syncing":offline?"Offline":failed?"Sync failed":pending?"Pending":"Online";
+  const label=summary+(pending ? ` · ${pending} queued` : "");
   const status=document.getElementById("connection");
-  status.hidden=navigator.onLine && !syncFailed && !isSyncing;
-  status.textContent=navigator.onLine && syncFailed?"Sync failed":label.split(" · ")[0];
+  status.hidden=!offline && !failed && !busy && !pending;
+  status.textContent=summary;
   status.className=stateClass;
   el.className = `badge ${stateClass}`;
   if (textEl) textEl.textContent = label;
@@ -543,23 +542,30 @@ function updateStatus() {
     document.getElementById("header-sync-btn").title = label+" · "+syncedEl.textContent+" · Sync now";
   }
 
-  const banner = document.getElementById("offline-sync-banner");
-  if (banner) {
-    if (!navigator.onLine || syncFailed) {
-      motion.reveal(banner);
-      banner.classList.remove("is-pending");
-      banner.classList.add("is-offline");
-      banner.innerHTML = pending
-        ? `<span>Offline · <strong>${pending} item${pending === 1 ? "" : "s"} queued to sync</strong></span>`
-        : `<span>You're offline · showing saved data</span>`;
-    } else if (pending > 0) {
-      motion.reveal(banner);
-      banner.classList.remove("is-offline");
-      banner.classList.add("is-pending");
-      banner.innerHTML = `<span><strong>${pending} item${pending === 1 ? "" : "s"} queued to sync</strong></span><button type="button" class="secondary banner-sync-btn" id="banner-sync-now-btn">Sync now</button>`;
-    } else {
-      motion.dismiss(banner);
-    }
+  const banner=document.getElementById("offline-sync-banner");
+  const retry=document.getElementById("banner-sync-now-btn");
+  if (pending || offline || failed || (busy && !banner.classList.contains("hidden"))) {
+    motion.reveal(banner);
+    banner.classList.toggle("is-offline",offline || failed);
+    const local=queueStored && tracker.stored ? "" : "Not saved on device. Keep this open. ";
+    const count=pending ? `${pending} ${pending===1?"change":"changes"} pending` : "Showing saved data";
+    const message=busy ? (pending ? `Syncing ${pending} ${pending===1?"change":"changes"}…` : "Refreshing…") :
+      (failed?"Sync failed · ":offline?"Offline · ":"")+count;
+    const text=banner.querySelector("span");
+    if (text.textContent!==local+message) text.textContent=local+message;
+    retry.hidden=offline;
+    retry.disabled=busy;
+    retry.textContent=failed?"Retry":"Sync now";
+  } else motion.dismiss(banner);
+
+  const result=document.getElementById("attempt-status");
+  if (result) {
+    const waiting=outbox.attempts.some(a=>a.client_attempt_id===result.dataset.attempt);
+    const saved=queueStored ? "Saved on device" : "Unsaved · keep open";
+    result.textContent=!waiting ? "Synced" : saved+(offline?" · offline":busy?" · syncing…":failed?" · sync failed":" · pending");
+    const button=document.getElementById("attempt-retry");
+    button.hidden=!waiting || offline || busy;
+    button.textContent=failed?"Retry sync":"Sync now";
   }
 }
 
@@ -701,8 +707,23 @@ async function enablePush() {
   }
 }
 
+// Bound requests including the response body. Older WebViews may lack AbortSignal.timeout.
+async function fetchJson(url,options={},ms=20000) {
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),ms);
+  try {
+    const res=await fetch(url,{...options,signal:controller.signal});
+    const data=await res.json().catch(()=>null);
+    return {res,data};
+  } finally { clearTimeout(timer); }
+}
+
 async function syncNow(manual = false) {
-  if (!ownerId || ownerId !== getCachedUser()?.id || isSyncing) return;
+  if (!ownerId || ownerId !== getCachedUser()?.id) return;
+  if (isSyncing) {
+    syncAgain=true;
+    return;
+  }
   if (!navigator.onLine) {
     updateStatus();
     if (manual) toast("Offline — displaying cached data.");
@@ -710,46 +731,44 @@ async function syncNow(manual = false) {
   }
 
   isSyncing = true;
-  syncFailed = false;
   setSyncingUI(true);
   updateStatus();
 
   try {
     await flushTasks();
-    if ((outbox.attempts || []).length || (outbox.quizzes || []).length || outbox.notes.length) {
-      const batchAttempts = [...(outbox.attempts || [])];
-      const batchQuizzes = [...(outbox.quizzes || [])];
-
-      const pushRes = await fetch("/api/sync/push", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ owner_id: ownerId, attempts: batchAttempts, quizzes: batchQuizzes, notes: outbox.notes }),
+    // Only retire a batch once its refreshed account snapshot is available.
+    // A dropped response can safely replay the same server-deduplicated IDs.
+    const batch={attempts:[...outbox.attempts],quizzes:[...outbox.quizzes],notes:[...outbox.notes]};
+    let ack={};
+    if (batch.attempts.length || batch.quizzes.length || batch.notes.length) {
+      const {res,data}=await fetchJson("/api/sync/push",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({owner_id:ownerId,...batch})
       });
-
-      if (pushRes.ok) {
-        const pushData = await pushRes.json().catch(() => ({}));
-        const ackedAttempts = new Set(pushData.accepted_attempt_ids || []);
-        const ackedQuizzes = new Set(pushData.accepted_quiz_ids || []);
-        const ackedNotes = new Set(pushData.accepted_note_ids || []);
-        outbox = {
-          notes: outbox.notes.filter(note => !ackedNotes.has(note.id)),
-          attempts: (outbox.attempts || []).filter((a) => !ackedAttempts.has(a.client_attempt_id)),
-          quizzes: (outbox.quizzes || []).filter((q) => !ackedQuizzes.has(q.id)),
-        };
-        saveLocal();
-      }
+      if (res.status===401) {syncFailed=true;return checkNameGate();}
+      if (!res.ok || !data) throw Error("Upload failed");
+      ack=data;
     }
 
     const trackerVersion = tracker.revision;
-    const pullRes = await fetch("/api/sync");
-    if (pullRes.status === 401) return checkNameGate();
-    syncFailed = !pullRes.ok;
-    if (pullRes.ok) {
-      const serverData = await pullRes.json();
+    const {res:pullRes,data:serverData}=await fetchJson("/api/sync");
+    if (pullRes.status === 401) {syncFailed=true;return checkNameGate();}
+    syncFailed = !pullRes.ok || !serverData;
+    if (!syncFailed) {
       if (serverData.owner_id !== ownerId || getCachedUser()?.id !== ownerId) {
         syncFailed=true;
         return checkNameGate();
       }
+      function unconfirmed(kind,ids,key="id") {
+        const accepted=new Set(ids || []);
+        if (batch[kind].some(item=>!accepted.has(item[key]))) syncFailed=true;
+        return outbox[kind].filter(item=>!accepted.has(item[key]));
+      }
+      outbox={
+        attempts:unconfirmed("attempts",ack.accepted_attempt_ids,"client_attempt_id"),
+        quizzes:unconfirmed("quizzes",ack.accepted_quiz_ids),
+        notes:unconfirmed("notes",ack.accepted_note_ids)
+      };
       tracker.mergeTaskStates(serverData.task_states, trackerVersion);
       const serverQuizIds = new Set((serverData.quizzes || []).map((q) => q.id));
       const pendingQuizzes = (outbox.quizzes || []).filter((q) => !serverQuizIds.has(q.id));
@@ -781,6 +800,10 @@ async function syncNow(manual = false) {
     isSyncing = false;
     setSyncingUI(false);
     updateStatus();
+    if (syncAgain) {
+      syncAgain=false;
+      if (outbox.attempts.length || outbox.notes.length || outbox.quizzes.length) syncNow();
+    }
   }
 }
 
@@ -788,6 +811,9 @@ function scrollBehavior() {
   return motion.reduced() ? "instant" : "smooth";
 }
 
+// Keep positions for tab switches. Intentional links and a second tap on
+// the active tab still start at the top of their destination.
+const tabPositions=new Map();
 function showTab(tab,scheduleView) {
   cardRequest++;
   if (tab==="quiz-create") {
@@ -795,24 +821,17 @@ function showTab(tab,scheduleView) {
     document.getElementById("back-from-create-btn").textContent="← "+TAB_TITLES[builderOrigin];
   }
   const previous=currentTab;
+  if (previous!==tab && !(previous==="subjects" && selectedSubjectCode)) {
+    tabPositions.set(previous,scrollY);
+  }
   currentTab = tab;
   planner.navigate(tab,scheduleView);
   if (tab === "quizzes") requestAnimationFrame(()=>requestAnimationFrame(()=>{
     if(currentTab==="quizzes") refreshArenaActivity();
   }));
-  ["home", "subjects", "schedule", "modules", "quizzes", "quiz-create", "profile"].forEach((t) => {
-    const panel = document.getElementById(`tab-${t}`);
-    if (!panel) return;
-    const isTarget = t === tab;
-    if (isTarget) {
-      panel.classList.remove("hidden");
-      const shift=tab==="profile"||tab==="quiz-create"||selectedSubjectCode && tab==="subjects"?10:
-        previous==="profile"||previous==="quiz-create"?-10:0;
-      motion.enter(panel,shift,shift?0:8);
-    } else {
-      panel.classList.add("hidden");
-    }
-  });
+  const panel=document.getElementById("tab-"+tab);
+  if (previous!==tab) document.getElementById("tab-"+previous).classList.add("hidden");
+  panel.classList.remove("hidden");
 
   const navTab = tab === "quiz-create" ? "quizzes" : tab;
   document.querySelectorAll("[data-tab]").forEach((btn) => {
@@ -833,9 +852,11 @@ function showTab(tab,scheduleView) {
     renderProfileStats();
   }
   sendPresenceHeartbeat();
-  window.scrollTo({top:0,behavior:"instant"});
-  const rows={subjects:".subject-card",quizzes:".folder-card",modules:".module-group",schedule:".day-group"};
-  if(rows[tab]) requestAnimationFrame(()=>{if(currentTab===tab) motion.stagger(tab,rows[tab]);});
+  window.scrollTo({top:scheduleView==="restore" ? tabPositions.get(tab)||0 : 0,behavior:"instant"});
+  const detail=tab==="profile" || tab==="quiz-create" || (tab==="subjects" && selectedSubjectCode);
+  if (detail) motion.enter(panel,14,0);
+  else if (previous==="profile" || previous==="quiz-create") motion.enter(panel,-14,0);
+  else if (previous!==tab) motion.section(panel,titleEl);
 }
 
 function isHiddenCourse(raw) {
@@ -987,12 +1008,13 @@ function buildSubjectsData() {
   return [...map.values()].sort((a, b) => a.code.localeCompare(b.code));
 }
 
-function openSubject(code, subTab = "all") {
-  subjectOrigin = {tab:currentTab, scroll:window.scrollY};
+function openSubject(code, subTab = "all", trigger=document.activeElement) {
+  subjectOrigin = {tab:currentTab, scroll:window.scrollY, trigger};
   selectedSubjectCode = code;
   subjectSubTab = subTab;
   showTab("subjects");
   renderSubjects();
+  document.getElementById("back-to-subjects-btn")?.focus({preventScroll:true});
 }
 
 function populateSubjectPickers(subjects) {
@@ -1192,7 +1214,16 @@ function startRetryMissedQuiz(quizId, customQuestions = null) {
   beginSoloRun();
 }
 
+let runnerOrigin;
+function rememberRunnerOrigin() {
+  if (!document.getElementById("quiz-runner").classList.contains("hidden")) return;
+  const button=document.activeElement;
+  const key=["data-flashcards-id","data-quiz-id","data-retry-quiz-id","data-review","data-resume"].find(k=>button.hasAttribute(k));
+  runnerOrigin={button,selector:key && `[${key}="${CSS.escape(button.getAttribute(key))}"]`};
+}
+
 async function openFlashcards(quizId) {
+  rememberRunnerOrigin();
   const request=++cardRequest;
   const base = (cache.quizzes || []).find((q) => q.id === quizId);
   if (!base) return;
@@ -1233,6 +1264,7 @@ function renderFlashcard(direction=1) {
   if (!runner || !flashcardState) return;
   runner.classList.remove("hidden");
   const { title, cards, index, flipped } = flashcardState;
+  const previous=runner.querySelector(".flashcard-runner .battery-fill")?.dataset.fill || 0;
   const card = cards[index];
   const total = cards.length;
   const correctText = card.correct_answer || (Array.isArray(card.options) ? card.options[card.correct_index] || "" : "");
@@ -1247,17 +1279,18 @@ function renderFlashcard(direction=1) {
         <button type="button" id="fc-close-btn" class="secondary">Exit</button>
       </div>
     </div>
-    <div class="space-after meta">${copyHtml(title)} · Tap card to flip</div>
-    <div class="flashcard-stage ${flipped ? "is-flipped" : ""}" id="fc-flip-area" role="button" tabindex="0" aria-label="Flip flashcard" aria-pressed="${flipped}">
+    <div class="space-after meta">${copyHtml(title)}</div>
+    <div class="battery-bar"><div class="battery-fill"></div></div>
+    <div class="flashcard-stage ${flipped ? "is-flipped" : ""}" id="fc-flip-area" role="button" tabindex="0" aria-label="Flip flashcard" aria-pressed="${flipped}" aria-describedby="${flipped?"fc-answer":"fc-question"}">
       <div class="flashcard-inner">
         <div class="flashcard-face flashcard-front" aria-hidden="${flipped}">
           <span class="game-tag tag-highlight">Question</span>
-          <div class="flashcard-text">${copyHtml(card.prompt)}</div>
+          <div id="fc-question" class="flashcard-text">${copyHtml(card.prompt)}</div>
           <span class="meta">Tap to reveal the answer</span>
         </div>
         <div class="flashcard-face flashcard-back" aria-hidden="${!flipped}">
           <span class="game-tag">Answer</span>
-          <div class="flashcard-answer">${copyHtml(correctText || "—")}</div>
+          <div id="fc-answer" class="flashcard-answer">${copyHtml(correctText || "—")}</div>
           ${card.explanation ? `<div class="space-before exp-box">${copyHtml(card.explanation)}</div>` : ""}
           <span class="space-before meta">Tap to flip back</span>
         </div>
@@ -1270,7 +1303,9 @@ function renderFlashcard(direction=1) {
     </div>
   </div>`;
   runner.scrollTop=0;
-  motion.enter(runner.querySelector(".flashcard-stage"),direction*10,0);
+  motion.fill(runner.querySelector(".battery-fill"),(index+1)/total*100,previous*100);
+  motion.enter(runner.querySelector(".flashcard-stage"),direction*16,0);
+  runner.querySelector("#fc-flip-area").focus({preventScroll:true});
 }
 
 function renderQuizStageCard(q, idx, showCourse = true) {
@@ -1690,7 +1725,7 @@ function updateArcadeHud() {
   const goalEl = document.getElementById("hud-goal-pill");
   if (streakEl) {
     const label = streakEl.querySelector("span") || streakEl;
-    label.textContent = `${streak}-day streak`;
+    label.textContent = streak ? `${streak}-day streak` : "No streak yet";
     streakEl.classList.toggle("is-active", streak > 0);
   }
   if (goalEl) {
@@ -2262,7 +2297,7 @@ function getCurrentActivity() {
     return `In a live battle${code}`;
   }
   if (activeQuiz && soloState) {
-    if (soloState.practice) return "Private practice";
+    if (soloState.practice) return "Online";
     const title = String(activeQuiz.title || "Quiz").slice(0, 44);
     return `Taking quiz: ${title}`;
   }
@@ -2335,9 +2370,13 @@ async function sendPresenceHeartbeat() {
     const res = await fetch("/api/presence", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ activity: getCurrentActivity() }),
+      body: JSON.stringify({ activity: getCurrentActivity(), android_reminders: !!window.androidTools?.reminders }),
     });
     if (res.status === 401) return checkNameGate();
+    if (res.ok && window.androidTools?.reminders) {
+      const {reminder}=await res.json();
+      if (reminder) window.androidTools.notifyTest(reminder);
+    }
     if (res.ok && isAdmin) fetchPresence();
   } catch (_) {}
 }
@@ -2670,6 +2709,7 @@ function practiceDraft() {
 }
 
 function beginSoloRun(practice = false) {
+  rememberRunnerOrigin();
   cardRequest++;
   soloState = {
     practice,
@@ -2680,7 +2720,6 @@ function beginSoloRun(practice = false) {
     answered: false,
     lastChoice: null,
     lastCorrect: false,
-    xpEarned: 0,
     review: [],
   };
   renderSoloQuestion();
@@ -2697,6 +2736,7 @@ function renderSoloQuestion() {
   const q = activeQuiz.questions[soloState.index];
   const letters = ["A", "B", "C", "D", "E", "F"];
   const pct = Math.round(((soloState.index + (soloState.answered ? 1 : 0)) / total) * 100);
+  const previousFill=Number(runner.querySelector(".battery-fill")?.dataset.fill || 0)*100;
 
   const optsHtml = (q.options || [])
     .map((opt, oi) => {
@@ -2706,8 +2746,11 @@ function renderSoloQuestion() {
         else if (oi === soloState.lastChoice && !soloState.lastCorrect) cls += " opt-wrong";
         else cls += " opt-dim";
       }
+      const result = !soloState.answered ? "" : oi===q.correct_index ? "Correct" :
+        oi===soloState.lastChoice ? "Incorrect" : "";
+      const mark = result==="Correct" ? "M5 12l5 5L20 7" : "M6 6l12 12M6 18 18 6";
       return `<button type="button" class="${cls}" data-solo-choice="${oi}" ${soloState.answered ? "disabled" : ""}>
-        <span class="opt-key">${letters[oi] || oi + 1}</span>
+        <span class="opt-key">${result ? `<svg class="nav-icon" viewBox="0 0 24 24" role="img" aria-label="${result}"><path d="${mark}"/></svg>` : letters[oi] || oi + 1}</span>
         <span class="opt-text">${copyHtml(opt)}</span>
       </button>`;
     })
@@ -2716,50 +2759,75 @@ function renderSoloQuestion() {
   runner.innerHTML = `<div class="card-surface runner-card arcade-runner ${soloState.answered?"answered":"new-question"}">
     <div class="card-top">
       <div class="card-actions-inline">
-        <span class="game-tag">Question ${soloState.index + 1}/${total}</span>
+        <span class="game-tag"><span class="question-label">Question </span>${soloState.index + 1}/${total}</span>
         ${soloState.streak >= 2 ? `<span class="streak-pill">${soloState.streak} in a row</span>` : ""}
       </div>
       <button type="button" data-menu-sound aria-pressed="${document.getElementById("arcade-sound").getAttribute("aria-pressed")}">Quiz sound · ${document.getElementById("sound-state").textContent}</button>
       <button type="button" id="cancel-quiz-btn" class="secondary">Exit</button>
     </div>
-    <div class="space-after meta">${copyHtml(activeQuiz.title)} · <strong>${soloState.practice ? "Private practice" : soloState.xpEarned + " XP"}</strong></div>
+    <div class="space-after meta">${copyHtml(activeQuiz.title)} · <strong>${soloState.practice ? "Private practice" : soloState.score * 100 + " XP"}</strong></div>
     <div class="section-gap battery-bar">
       <div class="battery-fill" style="--previous:${Math.round(soloState.index/total*100)}%;width:${pct}%"></div>
     </div>
-    <h3 class="arcade-prompt">${copyHtml(q.prompt)}</h3>
+    <h3 class="arcade-prompt" id="solo-prompt">${copyHtml(q.prompt)}</h3>
     ${q.kind === "identification"
       ? (soloState.answered ? "" : shortAnswerForm("solo"))
-      : `<div class="arcade-opts-grid">${optsHtml}</div>`}
+      : `<div class="arcade-opts-grid" role="group" aria-labelledby="solo-prompt">${optsHtml}</div>`}
     ${
       soloState.answered
-        ? `<div class="feedback-banner ${soloState.lastCorrect ? "fb-correct" : "fb-wrong"}">
+        ? `<div class="feedback-banner ${soloState.lastCorrect ? "fb-correct" : "fb-wrong"}" id="solo-feedback">
             ${
               soloState.lastCorrect
-                ? (soloState.practice ? "Correct!" : `Correct · +${100 + Math.min(60, (soloState.streak - 1) * 15)} XP`)
-                : `Correct answer: ${copyHtml(q.options[q.correct_index])}`
+                ? (soloState.practice ? "Correct!" : "Correct · +100 XP")
+                : `<b>Not quite</b>Correct answer: ${copyHtml(q.options[q.correct_index])}`
             }
           </div>
-          ${q.explanation ? `<div class="exp-box">${copyHtml(q.explanation)}</div>` : ""}
-          <button type="button" id="solo-next-btn" class="space-before game-btn action-next full-btn">
+          ${q.explanation ? `<div class="exp-box" id="solo-explanation">${copyHtml(q.explanation)}</div>` : ""}
+          <button type="button" id="solo-next-btn" aria-describedby="solo-feedback${q.explanation?" solo-explanation":""}" class="space-before game-btn action-next full-btn">
             ${soloState.index + 1 >= total ? "Finish quiz" : "Next question"}
           </button>`
-        : ""
+        : '<div id="solo-status" class="meta" role="status"></div>'
     }
   </div>`;
-  motion.fill(runner.querySelector(".battery-fill"),pct,Math.round(soloState.index/total*100));
+  motion.fill(runner.querySelector(".battery-fill"),pct,previousFill);
   if (!soloState.answered) {
     runner.scrollTop=0;
-    motion.enter(runner.querySelector(".arcade-prompt"),10,0);
-    motion.enter(runner.querySelector(".arcade-opts-grid,form"),10,0);
+    motion.enter(runner.querySelector(".arcade-prompt"),12,0);
+    motion.enter(runner.querySelector(".arcade-opts-grid,form"),12,0,"view",32);
   } else {
-    motion.enter(runner.querySelector(".feedback-banner"));
-    motion.enter(runner.querySelector(".exp-box"));
-    motion.play(runner.querySelector(".opt-correct"),[{opacity:.55},{opacity:1}],"answer");
-    motion.play(runner.querySelector(".opt-wrong"),[0,-3,3,-2,2,0].map(x=>({transform:"translateX("+x+"px)"})));
+    motion.enter(runner.querySelector(".feedback-banner"),0,6);
+    motion.enter(runner.querySelector(".exp-box"),0,6,"view",32);
+    for(const badge of runner.querySelectorAll(".opt-key svg")) {
+      motion.play(badge,[{transform:"scale(.64)"},{transform:"scale(1.12)"},{transform:"scale(1)"}],"answer");
+    }
     const next=runner.querySelector("#solo-next-btn");
-    if(next.getBoundingClientRect().bottom>innerHeight) next.scrollIntoView({block:"nearest",behavior:scrollBehavior()});
+    const feedback=runner.querySelector("#solo-feedback");
+    const header=runner.querySelector(".card-top");
+    const inset=header.offsetHeight+24;
+    const tall=next.getBoundingClientRect().bottom-feedback.getBoundingClientRect().top>runner.clientHeight-inset-32;
+    if (tall) {
+      feedback.style.scrollMarginTop=inset+"px";
+      next.classList.add("pinned");
+      feedback.scrollIntoView({block:"start",behavior:scrollBehavior()});
+    } else if (next.getBoundingClientRect().bottom>runner.getBoundingClientRect().bottom-16) {
+      next.scrollIntoView({block:"nearest",behavior:scrollBehavior()});
+    }
   }
-  runner.querySelector("#solo-answer, #solo-next-btn, [data-solo-choice]:not(:disabled)")?.focus({ preventScroll: true });
+  if (!document.querySelector("dialog[open]")) {
+    runner.querySelector("#solo-answer, #solo-next-btn, [data-solo-choice]:not(:disabled)")?.focus({ preventScroll: true });
+  }
+}
+
+function showAnswerPending(choice, pending) {
+  const runner=document.getElementById("quiz-runner");
+  for (const button of runner.querySelectorAll("[data-solo-choice], .short-answer button")) {
+    button.disabled=pending;
+    button.classList.toggle("checking",pending && (typeof choice==="string" || Number(button.dataset.soloChoice)===choice));
+  }
+  const field=runner.querySelector("#solo-answer");
+  if (field) field.readOnly=pending;
+  const status=runner.querySelector("#solo-status");
+  if (status) status.textContent=pending?"Checking answer…":"";
 }
 
 async function answerSoloChoice(choiceIdx) {
@@ -2771,36 +2839,43 @@ async function answerSoloChoice(choiceIdx) {
       ? normalize(choiceIdx) === normalize(q.answer) : choiceIdx === q.correct_index;
     return recordSoloAnswer(q, choiceIdx, correct);
   }
-  if (!navigator.onLine) return planner.offerPractice();
+  document.querySelector("#quiz-runner .unverified")?.classList.remove("unverified");
+  document.getElementById("practice-fallback")?.remove();
+  if (!navigator.onLine) return planner.offerPractice(choiceIdx);
   arcadeAudio.prepare();
   const run = soloState;
   soloState.checking = true;
+  showAnswerPending(choiceIdx,true);
   let isCorrect = false;
   try {
-    const res = await fetch(`/api/quizzes/${encodeURIComponent(activeQuiz.id)}/answer`, {
+    const {res,data} = await fetchJson(`/api/quizzes/${encodeURIComponent(activeQuiz.id)}/answer`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question_id: q.id, ...(typeof choiceIdx === "string" ? { answer: choiceIdx } : { choice_index: choiceIdx }) }),
-    });
-    const data = await res.json().catch(() => ({}));
+    },12000);
     if (soloState !== run) return;
-    if (!res.ok) {
-      if (res.status>=500) planner.offerPractice();
-      else toast(data.error || "Unable to verify answer.", true);
-      soloState.checking = false;
+    if (!res.ok && res.status<500) {
+      toast(data?.error || "Unable to verify answer.",true);
       return;
     }
-    isCorrect = Boolean(data.is_correct);
+    if (!res.ok || typeof data?.is_correct!=="boolean" || !Number.isInteger(data.correct_index) ||
+        (q.kind==="identification" ? typeof data.answer!=="string" : q.options[data.correct_index]==null)) {
+      return planner.offerPractice(choiceIdx);
+    }
+    isCorrect = data.is_correct;
     if (q.kind === "identification") q.options = [data.answer];
     q.correct_index = data.correct_index;
     q.explanation = data.explanation || "";
   } catch (_) {
     if (soloState !== run) return;
-    soloState.checking = false;
-    planner.offerPractice();
+    planner.offerPractice(choiceIdx);
     return;
+  } finally {
+    if (soloState===run) {
+      run.checking=false;
+      showAnswerPending(choiceIdx,false);
+    }
   }
-  soloState.checking = false;
   recordSoloAnswer(q, choiceIdx, isCorrect);
 }
 
@@ -2812,7 +2887,6 @@ function recordSoloAnswer(q, choiceIdx, isCorrect) {
     soloState.score += 1;
     soloState.streak += 1;
     soloState.bestStreak = Math.max(soloState.bestStreak, soloState.streak);
-    soloState.xpEarned += 100 + Math.min(60, (soloState.streak - 1) * 15);
   } else {
     soloState.streak = 0;
   }
@@ -2823,7 +2897,7 @@ function recordSoloAnswer(q, choiceIdx, isCorrect) {
 }
 
 function advanceSoloQuiz() {
-  if (!activeQuiz || !soloState) return;
+  if (!activeQuiz || !soloState?.answered) return;
   if (soloState.index + 1 >= activeQuiz.questions.length) {
     finishSoloQuiz();
     return;
@@ -2851,6 +2925,7 @@ function saveSoloAttempt(score, total, missedQuestions) {
   saveLocal();
 
   saveMissedQuestions(activeQuiz.id, missedQuestions);
+  return attempt.client_attempt_id;
 }
 
 function finishSoloQuiz() {
@@ -2862,8 +2937,8 @@ function finishSoloQuiz() {
   const rankLabel = pct === 100 ? "Perfect score" : "Quiz complete";
   const xpBonus = score * 100 + 20;
   const missedQuestions = review.filter((r) => !r.isCorrect).map((r) => r.q);
-  if (!practice) saveSoloAttempt(score, total, missedQuestions);
-  else if (review.some(r=>r.q.reviewKey)) planner.recordReview(review);
+  const attemptId=practice ? null : saveSoloAttempt(score, total, missedQuestions);
+  if (practice && review.some(r=>r.q.reviewKey)) planner.recordReview(review);
   const retryQuizId = activeQuiz.id;
 
   const runner = document.getElementById("quiz-runner");
@@ -2877,7 +2952,9 @@ function finishSoloQuiz() {
       <span class="xp-gain-pill">${practice ? "Private practice" : "+" + xpBonus + " XP"}</span>
       ${bestStreak >= 2 ? `<span class="streak-pill">Best ${bestStreak}</span>` : ""}
     </div>
-    <div class="space-after meta">${pct}% accuracy · ${practice ? "This run stays off the leaderboard" : navigator.onLine ? "Saved & syncing" : "Saved offline"}</div>
+    <div class="space-after meta">${pct}% accuracy · ${practice ? "This run stays off the leaderboard" :
+      `<span role="status" id="attempt-status" data-attempt="${escapeHtml(attemptId)}"></span>
+       <button type="button" class="secondary" id="attempt-retry" hidden>Retry sync</button>`}</div>
     <div class="section-gap battery-bar">
       <div id="score-bar-fill" class="battery-fill ${tier}" style="width:0%"></div>
     </div>
@@ -2902,7 +2979,9 @@ function finishSoloQuiz() {
       .join("")}
   </div>`;
 
+  runner.scrollTop=0;
   motion.enter(runner.querySelector(".score-summary"));
+  runner.querySelector("#cancel-quiz-btn").focus({preventScroll:true});
   const scoreEl = document.getElementById("score-num");
   const replay = activeQuiz;
   runner.querySelector("#practice-again")?.addEventListener("click", () => {
@@ -2921,7 +3000,6 @@ function finishSoloQuiz() {
   soloState = null;
   if (practice) {
     planner.study();
-    runner.scrollTop = 0;
     return;
   }
   renderQuizzes();
@@ -2938,7 +3016,15 @@ function closeQuizRunner() {
   const runner = document.getElementById("quiz-runner");
   runner.classList.add("hidden");
   runner.innerHTML = "";
-  if (!arenaRoom) setQuizFocusLocked(false);
+  if (!arenaRoom) {
+    setQuizFocusLocked(false);
+    const panel=document.getElementById("tab-"+currentTab);
+    const source=runnerOrigin?.button;
+    const target=source?.isConnected && source.getClientRects().length && source!==document.body ? source :
+      runnerOrigin?.selector && panel?.querySelector(runnerOrigin.selector);
+    (target || document.getElementById("nav-"+currentTab))?.focus({preventScroll:true});
+    runnerOrigin=null;
+  }
 }
 
 function animateScoreValue(el, target) {
@@ -3474,7 +3560,7 @@ function bindEvents() {
         renderSubjects();
       }
       if (btn.dataset.tab === "profile") showProfileView(false);
-      showTab(btn.dataset.tab);
+      showTab(btn.dataset.tab,btn.dataset.tab!==currentTab && btn.dataset.tab!=="profile" ? "restore" : undefined);
     });
   });
 
@@ -3565,6 +3651,7 @@ function bindEvents() {
         const stage=document.getElementById("fc-flip-area");
         stage.classList.toggle("is-flipped",flipped);
         stage.setAttribute("aria-pressed",String(flipped));
+        stage.setAttribute("aria-describedby",flipped?"fc-answer":"fc-question");
         stage.querySelector(".flashcard-front").setAttribute("aria-hidden",String(flipped));
         stage.querySelector(".flashcard-back").setAttribute("aria-hidden",String(!flipped));
         document.getElementById("fc-toggle-btn").textContent=flipped?"Hide answer":"Show answer";
@@ -3718,7 +3805,7 @@ function bindEvents() {
 
     const openSubj = e.target.closest("[data-open-subject]");
     if (openSubj) {
-      openSubject(openSubj.dataset.openSubject);
+      openSubject(openSubj.dataset.openSubject,"all",openSubj);
       return;
     }
 
@@ -3730,6 +3817,10 @@ function bindEvents() {
       showTab(origin?.tab || "subjects","restore");
       motion.enter(document.getElementById("tab-"+currentTab),-10,0);
       window.scrollTo({top:origin?.scroll || 0,behavior:"instant"});
+      const trigger=origin?.trigger;
+      const replacement=trigger?.dataset.openSubject && document.querySelector(
+        `#tab-${currentTab} [data-open-subject="${CSS.escape(trigger.dataset.openSubject)}"]`);
+      (trigger?.isConnected ? trigger : replacement)?.focus({preventScroll:true});
       return;
     }
 
@@ -3844,6 +3935,7 @@ function bindEvents() {
       closeQuizRunner();
       return;
     }
+    if (e.target.closest("#attempt-retry")) return syncNow(true);
     if (e.target.closest("#solo-next-btn")) {
       advanceSoloQuiz();
       return;
@@ -3852,7 +3944,12 @@ function bindEvents() {
     if (choiceBtn) answerSoloChoice(Number(choiceBtn.dataset.soloChoice));
   });
 
-  window.addEventListener("online", async () => { await checkNameGate(); if(ownerId) fetchUserMessages(); syncNow(false); });
+  window.addEventListener("online", async () => {
+    if (document.getElementById("practice-fallback")) planner.offerPractice(soloState.retryChoice);
+    await checkNameGate();
+    if(ownerId) fetchUserMessages();
+    syncNow(false);
+  });
   window.addEventListener("storage", (e) => {
     if (e.key === tracker.storageKey && e.newValue === localStorage.getItem(e.key)) {
       tracker.reload();

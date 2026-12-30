@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        ClassReminder.createChannel(this)
         hub = Hub(this)
         web = WebView(this)
         theme(hub.dark)
@@ -159,6 +160,7 @@ class MainActivity : ComponentActivity() {
                     if (ports[0] !== channel || web.url != page) return
                     val data = runCatching { JSONObject(message.data ?: "") }.getOrNull() ?: return
                     when (data.optString("type")) {
+                        "classTest" -> data.optJSONObject("reminder")?.let { ClassReminder.showTest(this@MainActivity,it) }
                         "tick" -> web.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                         "updates" -> updates.checkForUpdate(manual=true)
                         "state" -> {
@@ -166,12 +168,22 @@ class MainActivity : ComponentActivity() {
                             hub.update(data)
                             updateSwitch()
                         }
+                        "notificationSettings" -> openNotificationSettings()
                         "toggle" -> {
                             if (hub.owner.isEmpty()) return
                             if (!hub.enabled && Build.VERSION.SDK_INT >= 33 &&
                                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                                promptingAccount = hub.owner
-                                notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                val prefs=getSharedPreferences("hub",0)
+                                if (prefs.getBoolean("askedNotification",false) &&
+                                    !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+                                    enableFromSettings()
+                                } else {
+                                    prefs.edit().putBoolean("askedNotification",true).apply()
+                                    promptingAccount = hub.owner
+                                    notify.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            } else if (!ClassReminder.channelEnabled(this@MainActivity)) {
+                                enableFromSettings()
                             } else {
                                 hub.reminders(!hub.enabled)
                                 updateSwitch()
@@ -184,13 +196,32 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var pendingEnable:String?=null
+
+    private fun enableFromSettings() {
+        pendingEnable=hub.owner
+        openNotificationSettings()
+    }
+
+    private fun openNotificationSettings() {
+        val settings=Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,packageName)
+        runCatching { startActivity(settings) }.onFailure {
+            startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:"+packageName)))
+        }
+    }
+
     private fun updateSwitch() {
-        channel?.postMessage(WebMessage(if (hub.enabled) "enabled" else "disabled"))
+        channel?.postMessage(WebMessage(if (!ClassReminder.channelEnabled(this)) "blocked" else if (hub.enabled) "enabled" else "disabled"))
     }
 
     override fun onResume() {
         super.onResume()
         web.onResume()
+        if (pendingEnable==hub.owner && ClassReminder.channelEnabled(this)) hub.reminders(true)
+        pendingEnable=null
+        hub.refreshReminders()
         if (web.url == page) {
             web.evaluateJavascript("if(typeof motion!=='undefined') motion.preferences(${hub.animatorScale()},${resources.configuration.fontScale})", null)
         }
@@ -200,6 +231,10 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         web.onPause()
         super.onPause()
+    }
+    override fun onStop() {
+        super.onStop()
+        if (hub.enabled) ReminderJob.configure(this,leaving=true)
     }
     override fun onDestroy() {
         updates.close()

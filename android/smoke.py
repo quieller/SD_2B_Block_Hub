@@ -34,8 +34,11 @@ def screen():
     for node in ElementTree.fromstring(xml).iter('node'):
         label = node.get('content-desc') or node.get('text')
         if label and node.get('password') != 'true':
-            # Use the submit button rather than the identically named auth tab.
-            visible[label] = node.get('bounds')
+            # A scrolled-off heading can share a name with a visible weekday shortcut.
+            bounds = node.get('bounds')
+            left, top, right, bottom = map(int, re.findall(r'\d+', bounds))
+            if left < right and top < bottom:
+                visible[label] = bounds
     return visible
 
 
@@ -53,8 +56,6 @@ def find(label):
         for text, bounds in sorted(visible.items(), key=lambda entry: entry[0] != label):
             if label in text:
                 left, top, right, bottom = map(int, re.findall(r'\d+', bounds))
-                if left == right or top == bottom:
-                    continue
                 return str((left + right) // 2), str((top + bottom) // 2)
     raise AssertionError(f'Missing {label}. Visible labels: {list(visible)}')
 
@@ -74,11 +75,34 @@ def verify():
     assert 'Success' in adb('install', '-t', str(apk))
     assert 'package:' in adb('shell', 'pm', 'path', APP)
     adb('reverse', PORT, PORT)
+    if "--alerts" in sys.argv:
+        adb("shell","pm","grant",APP,"android.permission.POST_NOTIFICATIONS")
     launch()
     tap('Username')
     adb('shell', 'input text alexstudy; input keyevent 61; sleep 1; input text practice123; input keyevent 4')
     tap('Log in')
     find('Start challenge')
+    if "--alerts" in sys.argv:
+        tap("Profile")
+        tap("Enable class reminders")
+        find("Disable class reminders")
+        adb("shell","input","keyevent","HOME")
+        time.sleep(3)
+        adb("shell","am","kill",APP)
+        with app.get_db() as db:
+            db.execute("UPDATE users SET role='admin' WHERE username='alexstudy'")
+        with app.app.test_client() as sender, patch.object(app,"send_push_to_all_detailed",
+                return_value=dict(sent=0,total=0,errors=[])), patch.object(app,"wake_android",return_value={}):
+            sender.post("/api/auth/login",json=dict(username="alexstudy", password="practice123"))
+            result=sender.post("/api/admin/messages",json=dict(title="Meet demo",body="Join https://meet.google.com/abc-defg-hij"))
+            assert result.status_code==200, result.status_code
+        tag="message-"+result.json["message"]["id"]
+        for _ in range(45):
+            if tag in adb("shell","dumpsys","notification","--noredact"):
+                print("Closed-app broadcast posted by Android")
+                return
+            time.sleep(3)
+        raise AssertionError("Background broadcast missing")
     tap('Subjects')
     find('Database Management System')
     tap('Profile')
@@ -105,9 +129,12 @@ def verify():
     adb('shell', 'input', 'keyevent', 'BACK')
     tap('Leave quiz')
     tap('Schedule')
-    find('Timetable')
+    # Returning to the selected class keeps the mode switch above the viewport.
+    find('Jump to class day')
     release_deck.set()
     time.sleep(1)
+    find('Jump to class day')
+    tap('Schedule')
     find('Timetable')
     print('Leaving during a delayed quiz download kept the new tab open')
     tap('Practice')

@@ -202,13 +202,10 @@ async function handleAdminSendMessage(event) {
     const total = Number(data.push_total || 0);
     const errs = Array.isArray(data.push_errors) ? data.push_errors : [];
     const label = target_user_id ? "Direct message sent" : "Broadcast sent";
-    if (errs.length && pushed === 0) {
-      toast(`${label} · push failed (${pushed}/${total}): ${errs[0]}`, true);
-    } else if (target_user_id && total === 0) {
-      toast(`${label} · no subscribed device for this user yet.`);
-    } else {
-      toast(`${label} · pushed to ${pushed}/${total} device${total === 1 ? "" : "s"}.`);
-    }
+    const android = data.android?.devices ?
+      `Android push accepted for ${data.android.accepted}/${data.android.devices} devices.` :
+      "No Android push devices registered. Background checks may be delayed.";
+    toast(`${label}. Browser push ${pushed}/${total}. ${android}`, Boolean(errs.length || data.android?.accepted < data.android?.devices));
     await fetchAdminStats();
     await fetchUserMessages();
     renderAdminUI();
@@ -266,7 +263,14 @@ function bindReminderTest() {
     status.textContent = "Sending test…";
     try {
       const dataTarget = {target_user_id:target};
-      if (!target) {
+      if (!target && window.androidTools) {
+        if (!window.androidTools.reminders) {
+          status.textContent = "Enable class reminders in Profile first.";
+          return;
+        }
+        delete dataTarget.target_user_id;
+        dataTarget.android_device = true;
+      } else if (!target) {
         const reg = await navigator.serviceWorker?.getRegistration();
         const sub = await reg?.pushManager?.getSubscription();
         if (!sub || window.Notification?.permission !== "granted") {
@@ -281,6 +285,16 @@ function bindReminderTest() {
         body:JSON.stringify({...dataTarget, course:lesson.course_code, day:lesson.day_of_week, phase:timing})
       });
       const data = await response.json();
+      if (response.ok && data.reminder && window.androidTools) {
+        window.androidTools.notifyTest(data.reminder);
+        status.textContent = "Test requested on this Android device.";
+        return;
+      }
+      if (response.ok && data.android_queued) {
+        const browser = data.browser_error ? "Some browser alerts failed." : "Browser alerts sent to "+data.sent+" of "+data.total+" devices.";
+        status.textContent = "Android test queued for "+name+". Background delivery can take time. Open the app to check now. Tests expire in one hour. "+browser;
+        return;
+      }
       status.textContent = response.ok ? (target ? `Test sent to ${data.sent} of ${data.total} devices for ${name}.` : "Test sent to this device only. Check your notifications.") :
         data.error || "Could not send the test.";
     } catch (_) {

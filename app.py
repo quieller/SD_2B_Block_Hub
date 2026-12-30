@@ -598,6 +598,15 @@ def init_db():
                 submitted_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS android_devices (
+                token TEXT PRIMARY KEY, user_id TEXT NOT NULL, version INTEGER NOT NULL, updated INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS android_class_tests (
+                user_id TEXT PRIMARY KEY,
+                payload TEXT NOT NULL,
+                expires REAL NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS push_subscriptions (
                 endpoint TEXT PRIMARY KEY,
                 subscription_json TEXT NOT NULL,
@@ -1662,6 +1671,14 @@ def update_presence():
     data = get_json_body()
     activity = str(data.get("activity") or "Browsing Hub")
     _set_user_presence(user, activity)
+    if data.get("android_reminders") is True:
+        # Read-only so every signed-in phone can receive the same short-lived test.
+        with get_db() as conn:
+            row = conn.execute(
+                "SELECT payload FROM android_class_tests WHERE user_id=? AND expires>?",
+                (user["id"], time.time()),
+            ).fetchone()
+        return jsonify(status="ok", reminder=json.loads(row["payload"]) if row else None)
     return jsonify({"status": "ok"})
 
 
@@ -1720,6 +1737,7 @@ def admin_send_message():
             "INSERT INTO admin_messages (id, target_user_id, title, body, created_at) VALUES (?, ?, ?, ?, ?)",
             (msg_id, target_user_id, title, body, ts),
         )
+    android = wake_android(target_user_id)
     push_result = {"sent": 0, "total": 0, "errors": []}
     try:
         push_result = send_push_to_all_detailed(
@@ -1730,6 +1748,7 @@ def admin_send_message():
     return jsonify(
         {
             "status": "sent",
+            "android": android,
             "push_sent": push_result["sent"],
             "push_total": push_result["total"],
             "push_errors": push_result["errors"],
@@ -1834,6 +1853,9 @@ def admin_test_push():
     data = get_json_body()
     endpoint = data.get("endpoint")
     target = g.user["id"]
+    direct = data.get("android_device") is True
+    if direct and ("endpoint" in data or "target_user_id" in data):
+        return jsonify(error="Choose one destination."), 400
     if "target_user_id" in data:
         target = data["target_user_id"]
         if "endpoint" in data or not isinstance(target, str) or not target.strip():
@@ -1841,7 +1863,7 @@ def admin_test_push():
         with get_db() as conn:
             if not conn.execute("SELECT 1 FROM users WHERE id=? AND is_banned=0", (target,)).fetchone():
                 return jsonify(error="This account is unavailable."), 404
-    elif not isinstance(endpoint, str) or not endpoint.strip():
+    elif not direct and (not isinstance(endpoint, str) or not endpoint.strip()):
         return jsonify(error="Enable push alerts on this device first."), 400
     lesson = next((s for s in HARDCODED_SCHEDULE if s["course_code"] == data.get("course")
                    and s["day_of_week"] == data.get("day")), None)
@@ -1852,12 +1874,26 @@ def admin_test_push():
         settings = class_settings(conn)
     diff = 0 if phase == "live" else CLASS_REMINDER_LEAD_MINUTES
     title, body, url = class_notification(lesson, diff, settings)
+    expires = time.time() + (300 if direct else 3600)
+    if direct or endpoint is None:
+        reminder = dict(id=uuid.uuid4().hex, owner=target, title="Test · " + title, body=body,
+                        expires=int(expires), meet=settings["links"].get(lesson["course_code"]) if url != "/" else None)
+        if direct:
+            return jsonify(status="ok", reminder=reminder)
+        # Mirror the single class-test notification tag. Newer tests supersede older ones.
+        with get_db() as conn:
+            conn.execute("DELETE FROM android_class_tests WHERE expires<=?", (time.time(),))
+            conn.execute("INSERT OR REPLACE INTO android_class_tests VALUES(?,?,?)",
+                         (target, json.dumps(reminder), expires))
     if url != "/":
         url += "?test=" + test_links.dumps([target, lesson["course_code"]])
     result = send_push_to_all_detailed(
         "Test · " + title, body, url, target_user_id=target, device_endpoint=endpoint, exact_account=True,
         tag="class-test", expires_at=time.time() + 300,
     )
+    if endpoint is None:
+        return jsonify(status="ok", sent=result["sent"], total=result["total"],
+                       android_queued=True, android=wake_android(target), browser_error=bool(result["errors"]))
     if not result["sent"]:
         if result["errors"]:
             return jsonify(error="Push failed. Check push setup and try again."), 502
@@ -2713,6 +2749,84 @@ def class_settings(conn, today=None):
     return {"paused": paused, "resume_on": resume if paused else "",
             "links": {**detected, **overrides}, "overrides": overrides, "detected": detected,
             "courses": IT_SUBJECTS}
+
+
+@app.post("/api/android/device")
+def android_device():
+    token = get_json_body().get("token")
+    if not isinstance(token, str) or not re.fullmatch(r"[a-zA-Z0-9_:-]{30,4096}", token):
+        return jsonify(error="Invalid device token"), 400
+    with get_db() as conn:
+        conn.execute("INSERT OR REPLACE INTO android_devices VALUES (?,?,?,?)",
+                     (token, g.user["id"], session["session_version"], int(time.time())))
+    return jsonify(ok=True)
+
+
+def wake_android(target):
+    # Never include message contents, recipients or Meet URLs in the wake-up.
+    with get_db() as conn:
+        rows = conn.execute("""SELECT token FROM android_devices d JOIN users u ON u.id=d.user_id
+            WHERE u.is_banned=0 AND u.session_version=d.version AND (?='' OR d.user_id=?)
+            AND d.updated>?""", (target, target, time.time()-30*86400)).fetchall()
+    result = dict(devices=len(rows), accepted=0)
+    if not rows or not os.environ.get("FCM_SERVICE_ACCOUNT_JSON"):
+        return result
+    try:
+        from concurrent.futures import ThreadPoolExecutor
+        import requests
+        from google.oauth2 import service_account
+        from google.auth.transport.requests import Request
+        info = json.loads(os.environ["FCM_SERVICE_ACCOUNT_JSON"])
+        creds = service_account.Credentials.from_service_account_info(
+            info, scopes=["https://www.googleapis.com/auth/firebase.messaging"])
+        creds.refresh(Request())
+        url = f"https://fcm.googleapis.com/v1/projects/{info['project_id']}/messages:send"
+        def send(row):
+            try:
+                response = requests.post(url, headers={"Authorization":"Bearer "+creds.token},
+                    json={"message":{"token":row["token"], "data":{"refresh":"alerts"},
+                          "android":{"priority":"HIGH","ttl":"3600s","collapse_key":"alerts"}}}, timeout=4)
+                if response.ok:
+                    return 1
+                if response.status_code == 404 and any(
+                        d.get("errorCode") == "UNREGISTERED" for d in response.json().get("error",{}).get("details",[])):
+                    with get_db() as db:
+                        db.execute("DELETE FROM android_devices WHERE token=?", (row["token"],))
+            except Exception:
+                logger.warning("Android push request failed")
+            return 0
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            result["accepted"] = sum(pool.map(send, rows))
+    except Exception:
+        logger.warning("Android push unavailable, using background checks")
+    return result
+
+
+@app.get("/api/android/reminders")
+def android_reminders():
+    # Background jobs must not register closed apps as online in class presence.
+    user_id = g.user["id"]
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT payload FROM android_class_tests WHERE user_id=? AND expires>?",
+            (user_id, time.time()),
+        ).fetchone()
+        messages = conn.execute("""SELECT * FROM admin_messages
+            WHERE (target_user_id='' OR target_user_id=?) AND created_at>=? AND created_at>=?
+            ORDER BY created_at DESC LIMIT 50""",
+            (user_id, datetime.fromtimestamp(time.time()-3600,timezone.utc).isoformat(),
+             g.user["created_at"])).fetchall()
+    alerts = [json.loads(row["payload"])] if row else []
+    for msg in messages:
+        match = MEET_URL.search(msg["body"]) or MEET_URL.search(msg["title"])
+        alerts.append(dict(id=msg["id"], owner=user_id, kind="message",
+            title=MEET_URL.sub("Google Meet", msg["title"]),
+            body=MEET_URL.sub("Google Meet", msg["body"])[:180],
+            meet=match.group() if match else None,
+            expires=int(datetime.fromisoformat(msg["created_at"]).timestamp())+3600))
+    # Older APKs only understand a single reminder.
+    alerts.sort(key=lambda a: a["expires"])
+    return jsonify(owner=user_id, reminder=alerts[-1] if alerts else None, alerts=alerts)
 
 
 @app.get("/api/class-reminders")

@@ -2,7 +2,7 @@
 const studio = (() => {
   const $ = id => document.getElementById(id);
   const one = selector => document.querySelector(selector);
-  // One monochrome symbol per subject, reused at every size.
+  // Reuse the same pictogram and color wherever a course appears.
   const icons = {
     "IT 2206":["Databases",'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14a8 3 0 0 0 16 0V5M4 10a8 3 0 0 0 16 0M4 15a8 3 0 0 0 16 0"/>'],
     "IT 2207":["Java OOP",'<rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="m7 9 3 3-3 3m6 0h4"/>'],
@@ -12,8 +12,9 @@ const studio = (() => {
     "IT 2211":["Integration",'<path d="m9 15 6-6m-4-2 2-2a4.25 4.25 0 0 1 6 6l-2 2m-10-2-2 2a4.25 4.25 0 0 0 6 6l2-2"/>']
   };
   function courseIcon(code) {
+    const tone=Object.hasOwn(icons,code) ? ' data-course="'+code.slice(-4)+'"' : "";
     const art=icons[code]?.[1] || '<path d="M3 7V6q0-2 2-2h5l2 3h7a2 2 0 0 1 2 2v9q0 2-2 2H5q-2 0-2-2Z"/>';
-    return '<svg class="course-art" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+art+'</svg>';
+    return '<svg class="course-art"'+tone+' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+art+'</svg>';
   }
   let daily, pool=[], saved=new Set(), featuredDay;
   function greet() {
@@ -35,16 +36,21 @@ const studio = (() => {
     daily=options.length ? options[featuredDay%options.length] : null;
     $("daily-code").textContent=daily?getSubjectCode(daily.course_code)+" · "+(parseQuizModule(daily.title).modLabel||"Solo quiz"):"SD - 2B · Practice";
     $("daily-title").textContent=daily ? uiText(parseQuizModule(daily.title).shortTitle) : "";
-    const count=daily?.questions.length;
-    $("daily-details").textContent=daily?
-      count+(count===1?" question":" questions")+"  ·  "+(navigator.onLine?"Up to "+(count*100+20).toLocaleString()+" XP":"Private practice"):
-      navigator.onLine?"Choose a subject to get started.":"Save a quiz deck online to practice here.";
+    availability();
     $("daily-start").innerHTML=(daily?"Start challenge":"Browse quizzes")+' <span aria-hidden="true">→</span>';
     $("daily-start").title=daily?uiText(daily.title):"Open practice";
   }
+  const privateRun=id=>!navigator.onLine || !!(window.androidTools && syncFailed && saved.has(id));
+  function availability() {
+    const count=daily?.questions.length;
+    $("daily-details").textContent=daily?
+      count+(count===1?" question":" questions")+"  ·  "+(!privateRun(daily.id)?"Up to "+(count*100+20).toLocaleString()+" XP":"Private practice"):
+      navigator.onLine?"Choose a subject to get started.":"Save a quiz deck online to practice here.";
+    $("quick-start").textContent=privateRun($("solo-quiz-select").value)?"Practice offline":"Start quiz";
+  }
   function progress(xp,streak) {
     $("home-xp").textContent=xp.toLocaleString()+" XP";
-    $("home-streak").textContent=streak+"-day streak";
+    $("home-streak").textContent=streak ? streak+"-day streak" : "No streak yet";
   }
   function refresh(subjects,available,deckIds) {
     saved=deckIds;
@@ -86,15 +92,12 @@ const studio = (() => {
     updateArenaQuizPickerTrigger("solo",pool);
     const q=selected();
     $("quick-start").disabled=$("quick-cards").disabled=$("share-quiz").disabled=!q;
-    $("quick-start").textContent=navigator.onLine?"Start quiz":"Practice offline";
+    availability();
     if (q && saved.has(q.id)) $("solo-quiz-picker-meta").textContent+=" · Saved offline";
   }
   function navigate(tab) {
     $("page-title").classList.toggle("hidden",tab==="home" || tab==="subjects");
     if (tab==="home") greet();
-    for (const nav of document.querySelectorAll(".nav-list,.bottom-nav")) {
-      motion.indicator(nav);
-    }
     document.querySelectorAll("[data-tab]").forEach(b=>{
       if(b.classList.contains("active")) b.setAttribute("aria-current","page");
       else b.removeAttribute("aria-current");
@@ -127,5 +130,5 @@ const studio = (() => {
     $("quick-start").onclick=()=>{if(selected()) startQuiz(selected().id);};
     $("quick-cards").onclick=()=>{if(selected()) openFlashcards(selected().id);};
   }
-  return {init,refresh,navigate,progress,greet,describe,shortcut,refreshShortcut,courseIcon,color:()=>"var(--accent)",get choices(){return pool;}};
+  return {init,refresh,navigate,progress,availability,privateRun,greet,describe,shortcut,refreshShortcut,courseIcon,color:()=>"var(--accent)",get choices(){return pool;}};
 })();

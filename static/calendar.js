@@ -44,10 +44,31 @@ const campus = (() => {
 
 const agenda = (() => {
   const $ = id => document.getElementById(id);
-  let view = "timetable", cursor = campus.key(), lastToday = cursor;
+  let view = "timetable", cursor = campus.key(), lastToday = cursor, weekdayMarkup = "";
   const shortDate = day => campus.date(day, {month:"short",day:"numeric"});
   const monday = () => cursor - (campus.weekday(cursor)+6)%7;
   const week = () => Array.from({length:7}, (_,i)=>monday()+i);
+
+  // The class schedule repeats weekly. Only the deadline calendar owns a civil date.
+  let selectedWeekday=null, deadlineView="month", scheduleMarkup="", followScroll=false;
+  function markDay(day) {
+    selectedWeekday=day;
+    for (const b of $("weekday-links").children) {
+      b.setAttribute("aria-pressed",String(Number(b.dataset.jumpDay)===day));
+    }
+  }
+  function jump(day) {
+    const target=$("class-day-"+day);
+    if (!target) return;
+    followScroll=false;
+    markDay(day);
+    const picker=$("week-picker");
+    const height=getComputedStyle(picker).position==="sticky" ? picker.offsetHeight : 0;
+    target.style.scrollMarginTop=(document.querySelector(".topbar").offsetHeight+height+12)+"px";
+    target.focus({preventScroll:true});
+    target.scrollIntoView({behavior:scrollBehavior(),block:"start"});
+    motion.enter(target.querySelector(".day-header"),-8,0);
+  }
 
   function eventIndex(timetable=false) {
     const classes = Array.from({length:7},()=>[]);
@@ -58,7 +79,7 @@ const agenda = (() => {
       const room = s.room === "OL" ? "Online" : s.room;
       classes[weekday]?.push({
         name:s.course_code, detail:[s.course_name,room,s.professor_name].filter(Boolean).join(" · "),
-        time:s.start_time+"–"+s.end_time, room, start:_parseTimeToMinutes(s.start_time),
+        time:s.start_time, endTime:s.end_time, room, start:_parseTimeToMinutes(s.start_time),
         end:_parseTimeToMinutes(s.end_time), subject:s.course_code
       });
     }
@@ -71,7 +92,7 @@ const agenda = (() => {
       work.get(day).push({name:task.title, detail:getSubjectCode(task.course_code), task, due,
         time:campus.format(due,{hour:"numeric",minute:"2-digit"}),start,end:start+1});
     }
-    return day => classes[campus.weekday(day)].concat(work.get(day)||[]).sort((a,b)=>a.start-b.start);
+    return day => (timetable ? classes[day] : work.get(day)||[]).sort((a,b)=>a.start-b.start);
   }
 
   function monthGrid(events, today) {
@@ -102,6 +123,7 @@ const agenda = (() => {
     const attr = r.task ? 'data-task-link="'+escapeHtml(id)+'"' :
       'data-open-subject="'+escapeHtml(getSubjectCode(r.subject))+'"';
     return '<button type="button" class="event-row" style="--course:'+studio.color(getSubjectCode(r.subject||r.task?.course_code))+'" '+attr+'><span class="event-time">'+escapeHtml(r.time)+
+      (r.endTime?'<span class="event-end">'+escapeHtml(r.endTime)+'</span>':"")+
       '<span class="event-kind '+(r.task&&!complete?"open-work":"")+'">'+label+'</span></span>'+
       studio.courseIcon(getSubjectCode(r.subject||r.task?.course_code))+'<span class="event-main"><b>'+copyHtml(r.name)+'</b><small>'+copyHtml(r.detail)+'</small></span>'+
       '<span aria-hidden="true">›</span></button>';
@@ -134,22 +156,25 @@ const agenda = (() => {
   function render() {
     const today = campus.key();
     if (cursor === lastToday) cursor=today;
+    if (today!==lastToday && selectedWeekday===campus.weekday(lastToday)) selectedWeekday=null;
     lastToday=today;
     const timetable=view==="timetable";
     const fullWeek=timetable || view==="week";
-    const days=week(), events=eventIndex(timetable);
+    const days=timetable ? [1,2,3,4,5,6,0] : week();
+    const events=eventIndex(timetable);
+    const current=timetable ? campus.weekday(today) : today;
     $("deadline-list").hidden=timetable;
     if(!timetable) deadlines();
     $("plan-dates").hidden=timetable;
     $("deadline-tools").hidden=timetable;
-    $("weekday-links").hidden=!timetable;
+    $("week-picker").hidden=!timetable;
+    if (!timetable) deadlineView=view;
     $("show-deadlines").setAttribute("aria-pressed",String(!timetable));
     $("show-deadlines").classList.toggle("active",!timetable);
-    $("plan-heading").textContent=timetable?"Weekly class timetable":"Task deadlines";
     const grid=$("month-grid");
     grid.hidden=view!=="month";
     $("tab-schedule").dataset.period=view;
-    $("plan-date").textContent = view==="month" ? campus.date(cursor,{month:"long",year:"numeric"}) :
+    if (!timetable) $("plan-date").textContent = view==="month" ? campus.date(cursor,{month:"long",year:"numeric"}) :
       view==="day" ? campus.date(cursor,{month:"short",day:"numeric",year:"numeric"}) :
       shortDate(days[0])+" – "+shortDate(days[6]);
     for (const b of $("tab-schedule").querySelectorAll("[data-view]")) {
@@ -160,18 +185,33 @@ const agenda = (() => {
     motion.indicator($("deadline-modes"));
     if (!grid.hidden) monthGrid(events,today);
     const links=[];
-    $("schedule-list").innerHTML=(fullWeek?days:[cursor]).map(day=>{
+    const list=(fullWeek?days:[cursor]).map(day=>{
       const rows=events(day);
-      if (!rows.length && fullWeek && (!timetable || campus.weekday(day)===0)) return "";
-      if (timetable) links.push('<button type="button" data-jump-day="'+day+'"'+(day===today?' aria-current="date"':'')+'>'+campus.date(day,{weekday:"short"})+'</button>');
-      if (timetable && !rows.length) return '<section tabindex="-1" id="class-day-'+day+'" class="day-group"><div class="day-header">'+campus.date(day,{weekday:"long"})+'</div><span class="meta">No classes</span></section>';
-      return '<section tabindex="-1" id="class-day-'+day+'" class="day-group '+(day===today?"is-today":"")+'"><div class="day-header">'+
-        campus.date(day,timetable?{weekday:"long"}:{weekday:"long",month:"short",day:"numeric"})+(day===today?" · Today":"")+'</div>'+
-        (rows.map(row).join("")||'<div class="empty-state">No deadlines on this day.</div>')+'</section>';
+      if (!rows.length && fullWeek && (!timetable || day===0)) return "";
+      const label=timetable ? DAY_LABELS[DAY_NAMES[day]] : campus.date(day,{weekday:"long",month:"short",day:"numeric"});
+      if (timetable) {
+        const isToday=day===current;
+        links.push(`<button type="button" data-jump-day="${day}" aria-label="${label}${isToday?", today":""}"
+          ${isToday?'aria-current="date"':""}>${label.slice(0,3)}</button>`);
+      }
+      return '<section tabindex="-1" id="class-day-'+day+'" class="day-group '+(day===current?"is-today":"")+'"><div class="day-header">'+
+        label+(day===current?" · Today":"")+'</div>'+
+        (rows.map(row).join("")||(timetable?'<span class="meta">No classes</span>':'<div class="empty-state">No deadlines on this day.</div>'))+'</section>';
     }).join("")||'<div class="empty-state">'+(timetable?'No schedule synced yet.':'No deadlines this week.')+'</div>';
+    // Keep the focused class row mounted across background refreshes.
+    if (list!==scheduleMarkup) {
+      $("schedule-list").innerHTML=list;
+      scheduleMarkup=list;
+    }
     const shortcuts=$("weekday-links");
-    if (shortcuts.innerHTML!==links.join("")) {
-      shortcuts.innerHTML=links.join("");
+    const markup=links.join("");
+    if (weekdayMarkup!==markup) {
+      shortcuts.innerHTML=markup;
+      weekdayMarkup=markup;
+    }
+    if (timetable) {
+      const day=selectedWeekday ?? current;
+      markDay(day===0 && !events(0).length ? 1 : day);
     }
   }
 
@@ -217,6 +257,23 @@ const agenda = (() => {
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   }
   function init() {
+    // Follow a manual scroll, leaving a shortcut selection alone during its smooth jump.
+    for (const type of ["touchmove","wheel"]) {
+      $("tab-schedule").addEventListener(type,()=>{followScroll=true;},{passive:true});
+    }
+    document.addEventListener("keydown",event=>{
+      if (["PageUp","PageDown","ArrowUp","ArrowDown","Home","End"].includes(event.key)) followScroll=true;
+    });
+    window.addEventListener("scrollend",()=>{followScroll=false;});
+    window.addEventListener("scroll",()=>{
+      if (!followScroll || currentTab!=="schedule" || view!=="timetable") return;
+      const edge=Math.max($("week-picker").getBoundingClientRect().bottom,
+        document.querySelector(".topbar").getBoundingClientRect().bottom)+20;
+      const group=Array.from($("schedule-list").children).find(item=>item.getBoundingClientRect().bottom>edge);
+      if (!group?.id) return;
+      const day=Number(group.id.slice("class-day-".length));
+      if (selectedWeekday!==day) markDay(day);
+    },{passive:true});
     $("deadline-list").onclick=e=>{
       if(e.target.closest("[data-calendar-jump]")) $("deadline-tools").scrollIntoView({behavior:scrollBehavior(),block:"start"});
     };
@@ -226,15 +283,20 @@ const agenda = (() => {
         if(view!=="timetable") motion.enter($("deadline-list"));
       }
     });
-    $("show-deadlines").onclick=()=>{if(view==="timetable") open("month");};
-    $("weekday-links").onclick=e=>{
-      const day=e.target.closest("[data-jump-day]")?.dataset.jumpDay;
-      const target=$("class-day-"+day);
-      if (!target) return;
-      target.focus({preventScroll:true});
-      target.scrollIntoView({behavior:scrollBehavior(),block:"start"});
+    $("show-deadlines").onclick=()=>{
+      if (view!=="timetable") return;
+      view=deadlineView;
+      render();
     };
-    $("tab-schedule").querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;if(view==="timetable") cursor=campus.key();render();});
+    $("weekday-links").onclick=e=>{
+      const link=e.target.closest("[data-jump-day]");
+      if (link) jump(Number(link.dataset.jumpDay));
+    };
+    $("tab-schedule").querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{
+      view=b.dataset.view;
+      render();
+      if (view==="timetable") jump(selectedWeekday);
+    });
     for (const [id,n] of [["plan-prev",-1],["plan-next",1]]) $(id).onclick=()=>{
       cursor=view==="month"?nextMonth(cursor,n):cursor+(view==="day"?n:n*7);
       render();
@@ -251,7 +313,9 @@ const agenda = (() => {
   }
   function open(initialView="timetable") {
     view=initialView;
-    cursor=campus.key();
+    followScroll=false;
+    if (view==="timetable") selectedWeekday=null;
+    else cursor=campus.key();
     render();
   }
   return {init,render,open};

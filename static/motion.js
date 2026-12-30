@@ -2,7 +2,7 @@
 const motion = (() => {
   const root = document.documentElement;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  const timing = {press:120, answer:130, view:210, sheet:270, theme:200, progress:250, score:350};
+  const timing = {press:120, answer:130, view:210, tab:260, sheet:270, theme:200, progress:250, score:350};
   const ease = "cubic-bezier(.22,1,.36,1)";
   root.style.setProperty("--ease",ease);
   for (const [name,ms] of Object.entries(timing)) root.style.setProperty("--"+name+"-ms",ms+"ms");
@@ -15,6 +15,8 @@ const motion = (() => {
     root.toggleAttribute("data-still",reduced());
     root.toggleAttribute("data-large",font>1.25);
     root.style.setProperty("--motion-scale",scale);
+    // WebView also multiplies CSS pixel sizes by Android's text zoom.
+    if (window.androidTools) root.style.setProperty("--android-font",Math.max(1,font));
     if (reduced()) {
       transition?.skipTransition();
       document.getAnimations().forEach(a=>a.cancel());
@@ -32,6 +34,16 @@ const motion = (() => {
   function enter(el,x=0,y=8,kind="view",delay=0) {
     return play(el,[{opacity:.18,transform:"translate3d("+x+"px,"+y+"px,0)"},{opacity:1,transform:"none"}],kind,delay);
   }
+  // Anchor the scale near the visible content, even when resuming a long list.
+  function section(panel,title) {
+    if (reduced()) return;
+    const transformOrigin="50% "+(scrollY+innerHeight*.25)+"px";
+    play(panel,[
+      {opacity:.35,transform:"scale(.975)",transformOrigin},
+      {opacity:1,transform:"none",transformOrigin}
+    ],"tab");
+    if (!title.classList.contains("hidden")) play(title,[{opacity:.35},{opacity:1}],"view");
+  }
   function fill(el,percent,previous) {
     const end=percent/100, start=previous==null?Number(el.dataset.fill||0):previous/100;
     el.style.width="100%";
@@ -39,7 +51,7 @@ const motion = (() => {
     el.style.transform="scaleX("+end+")";
     if (start!==end) play(el,[{transform:"scaleX("+start+")"},{transform:el.style.transform}],"progress");
   }
-  // Move one underline, including when a second tap interrupts a slide.
+  // Move the active indicator from its current position, even mid-slide.
   const positions=new WeakMap();
   function indicator(group) {
     if (!group) return;
@@ -58,7 +70,9 @@ const motion = (() => {
     const old=positions.get(group);
     bar.style.width=100/items.length+"%";
     const to="translateX("+i*100+"%)";
-    if (old!==undefined && old!==i && !reduced()) play(bar,[{transform:getComputedStyle(bar).transform},{transform:to}]);
+    if (old!==undefined && old!==i && !reduced() && group.getClientRects().length) {
+      play(bar,[{transform:getComputedStyle(bar).transform},{transform:to}]);
+    }
     bar.style.transform=to;
     positions.set(group,i);
   }
@@ -108,7 +122,7 @@ const motion = (() => {
     visited.add(id);
     items.forEach((item,i)=>enter(item,0,6,"view",i*22));
   }
-  return {duration,enter,indicator,play,changeTheme,reduced,preferences,fill,resize,stagger,dismiss,reveal};
+  return {duration,enter,section,indicator,play,changeTheme,reduced,preferences,fill,resize,stagger,dismiss,reveal};
 })();
 
 // Only observe the small persistent controls, never the full question or file tree.
@@ -125,9 +139,13 @@ const motion = (() => {
     const change=next-height;
     height=next;
     root.style.setProperty("--pane-height",height+"px");
-    if(Math.abs(change)>100 && document.activeElement?.matches("input,textarea")) {
-      const sheet=document.activeElement.closest("dialog[open]");
-      if(sheet && Math.abs(change)<height) motion.enter(sheet,0,change<0?10:-10);
+    root.toggleAttribute("data-compact",height<510);
+    // Follow the visible keyboard viewport without replaying the sheet animation.
+    if (change<0 && document.activeElement?.matches("#writer-body,#writer-title")) {
+      const field=document.activeElement;
+      requestAnimationFrame(()=>{
+        if (document.activeElement===field) field.scrollIntoView({block:"nearest",behavior:"instant"});
+      });
     }
     const large=Math.max(parseFloat(getComputedStyle(root).fontSize),parseFloat(getComputedStyle(document.body).fontSize))>20;
     root.toggleAttribute("data-web-large",large);

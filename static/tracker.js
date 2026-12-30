@@ -7,7 +7,7 @@ function createTracker() {
   const taskStates = new Map();
   const TASK_LABELS = {pending:"Pending", prepared:"Prepared", done:"Done", submitted:"Submitted"};
   const taskLabel = id => TASK_LABELS[taskStates.get(id)] || "Pending";
-  let taskRevision = 0, flushingTasks;
+  let taskRevision = 0, flushingTasks, stored=true;
 
   function applyTaskState(id, state) {
     if (state === "pending") taskStates.delete(id);
@@ -48,8 +48,10 @@ function createTracker() {
     if (!ownerId || ownerId !== getCachedUser()?.id) return false;
     try {
       localStorage.setItem(taskStateKey, JSON.stringify({states:[...taskStates],queue:[...taskChanges]}));
+      stored=true;
       return true;
     } catch {
+      stored=false;
       toast("Could not save task progress on this device. Check free space.",true);
       return false;
     }
@@ -72,12 +74,11 @@ function createTracker() {
     flushingTasks = (async () => {
       while (taskChanges.size && getCachedUser()?.id === ownerId) {
         const [external_id,state] = taskChanges.entries().next().value;
-        const res = await fetch("/api/tasks/completed", {
+        const {res,data:ack} = await fetchJson("/api/tasks/completed", {
           method:"POST", headers:{"Content-Type":"application/json"},
           body:JSON.stringify({external_id,state,owner_id:ownerId})
         });
-        if (!res.ok) break;
-        const ack = await res.json();
+        if (!res.ok || !ack) break;
         if (ack.external_id !== external_id || ack.state !== state || ack.owner_id !== ownerId) break;
         // Don't acknowledge an edit that arrived after the POST started.
         if (taskChanges.get(external_id) === state) {
@@ -87,6 +88,7 @@ function createTracker() {
       }
     })().catch(() => { /* Explicit pending count stays visible until a successful retry. */ })
       .finally(() => { flushingTasks=null; updateStatus(); });
+    updateStatus();
     return flushingTasks;
   }
 
@@ -109,6 +111,7 @@ function createTracker() {
   }
   return {
     taskChanges, completedTaskIds, taskLabel, options, setTaskState, mergeTaskStates, flushTasks,
+    get sending(){return !!flushingTasks;}, get stored(){return stored;},
     storageKey:taskStateKey, get revision(){return taskRevision;},
     reload(){ taskRevision++; restoreTracker(); }
   };
