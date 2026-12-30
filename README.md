@@ -1,17 +1,17 @@
-# SD - 2B Block Hub
+# 2BYTE with optional iLearnU blocks
 
 Offline-first Progressive Web App (PWA) for SD - 2B class updates, weekly schedule, shared notes, and student-created quizzes.
 
 ## Features
-- **Class updates** include tasks and announcements synced from `IlearnU_Web_Scraper`, with `All / Tasks / Announcements` filtering and clickable source links.
-- **Schedule** opens the weekly timetable. Month, Week and Day show task deadlines.
+- **Class updates** appear only after joining a block with a successful import from `IlearnU_Web_Scraper`, with `All / Tasks / Announcements` filtering and clickable source links.
+- **Schedule** opens the weekly timetable. Connected blocks also have a deadline calendar.
 - **Notes** groups files by subject and sorts them by term. The app saves files automatically unless you remove the offline copy on this device.
 - **Practice** includes bot-seeded and classmate-created quizzes, offline attempt queue with auto-sync, live progress bar, animated results, and answer review.
-- **Accounts** require a block invite for registration. Leaderboards and rooms identify students by username.
+- **Accounts** require an account invite for registration. Leaderboards and rooms identify students by username.
 - **Quiz Creator** saves a single private draft per account on this device. Choose **Write**, **Paste** or **Scan notes** to add questions to the same draft. Select **Published** and then **Publish quiz** to queue it for sync. Identification ignores case and repeated whitespace. Paste one line per question using `Prompt | Answer` or `Prompt | Correct | Alternative | Alternative`.
 - **Daily streaks** count study days in Philippine time and bridge one missed day per streak.
 - **2BYTE** uses a compact desktop header and five mobile tabs with reduced-motion support.
-- **Web Push Alerts:** VAPID push notifications for new updates and notes (requires HTTPS or `localhost`).
+- **Web Push Alerts:** VAPID push notifications for messages and notes (requires HTTPS or `localhost`).
 
 ## Offline sharing and hotspot battles
 
@@ -95,11 +95,31 @@ py nearby_smoke.py
 
 Both tests use temporary databases. Push delivery is mocked in the messaging test.
 
-### Sync From Scraper
-While the app is running:
+## Connect one iLearnU scraper per block
+
+This branch requires its own server, database and [Android build](android/README.md). Keep the existing SD-2B deployment separate. Signing up uses the server's account invite. The optional iLearnU code controls only the imported feed and its detected meeting links. Notes, schedules, quizzes, rankings, admin messages and manually configured meeting links still belong to the entire hub.
+
+**Block owner**
+
+1. Sign in and open **Profile → Account & preferences → iLearnU → Set up a block**. Save the private scraper key shown once. Share only the ten-character block code.
+2. Run your existing Windows iLearnU scraper with a single account authorized to share that block's class posts. Check the contents of `latest_tasks.json` before connecting. All posts in that file, including links and descriptions, become available to the members. Use a dedicated folder for each block.
+3. From the root of this checkout on the scraper PC run the following command. Enter the server origin shown in Profile, then the private scraper key.
+
 ```powershell
-py sync_from_scraper.py
+py sync_from_scraper.py --watch
 ```
+
+The default cache folder is `%USERPROFILE%\OneDrive\Desktop\IlearnU_Web_Scraper`. Use `--dir "path to scraper folder"` to override it. Omit `--watch` to sync once. The connector checks the local file every minute while running and uploads only changes. It does not run the scraper. Restart it after a reboot. For unattended use, set `ILEARN_APP_ORIGIN` and `ILEARN_UPLOAD_KEY` in the ignored local app `.env`. Leave the scraper's credentials in its own folder.
+
+**Classmates**
+
+Sign in, open **Profile → Account & preferences → iLearnU**, enter the block code and tap **Join block**. The first successful import unlocks Home updates, subject updates, search and the deadline calendar. Use **Sync now** or wait for the two-minute refresh while the app is open. The latest feed remains available offline. No class-wide push is sent by an import.
+
+**Control access**
+
+- Each account can join one feed at a time. Members can leave. The owner can change the join code for future joins, replace the scraper key or delete the block for everyone. Changes reach other devices at their next successful sync. Prior downloads cannot be recalled.
+- The server keeps one snapshot per block, with personal completion states per student. Each valid upload replaces the previous snapshot. Empty or malformed files leave the previous feed intact. The limit is 500 posts and 1 MiB per upload. Use Delete block to revoke access completely.
+- Run `py block_smoke.py` with Playwright Chromium installed to test the full connection locally with temporary users and sample posts.
 
 ## Deploy to Railway
 1. Push this repository to GitHub.
@@ -110,13 +130,9 @@ py sync_from_scraper.py
    - `DATA_DIR=/data`
    - `BLOCK_INVITE_CODE` for new registrations. Share it privately with classmates.
    - `SECRET_KEY` set to a fresh, long random value. Never reuse the previously tracked key.
-   - `INGEST_TOKEN` set to the same random secret as the scraper. Ingest is disabled without it.
-   - `PUBLIC_URL` if the public domain changes. The default is `https://sd2bblockhub-production.up.railway.app`.
+   - `PUBLIC_URL` set to your new HTTPS origin.
    - `VAPID_SUBJECT=mailto:your-email@example.com` *(optional)*
-6. Copy `.env.example` to `.env`, set `APP_INGEST_URL` and `INGEST_TOKEN` once, then push scraped updates from your laptop with:
-   ```powershell
-   py sync_from_scraper.py
-   ```
+6. Select the `feature/optional-ilearnu` branch for this separate service. Follow the connection steps above if you want a shared iLearnU feed.
 
 ## Upgrade notes
 - Back up the SQLite volume before deploying. Startup adds account roles, recovery fields, attempt ownership, question types and module terms. Existing accounts start as students. Promote the verified officer separately in each database.

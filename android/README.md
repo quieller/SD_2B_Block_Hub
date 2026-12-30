@@ -4,7 +4,7 @@ Open this directory in Android Studio. The repository root still runs the Flask 
 
 ## Install a preview
 
-The preview APK targets the existing HTTPS Railway service. It uses the package app.twobyte.hub.preview and installs alongside the PWA. Use your existing account and sign in once online. Opening a quiz or its cards saves that version for offline practice. Open Notes online to populate class files.
+The blocks preview requires a separate HTTPS server running this branch. Use a separate database and updater directory. Read the [block setup guide](../README.md#connect-one-ilearnu-scraper-per-block). It uses the package app.twobyte.hub.blocks and installs alongside the PWA. Sign in on that server once online. Opening a quiz or its cards saves that version for offline practice. Open Notes online to populate class files.
 
 Private notes, offline decks and queued changes live in app storage, separate from Chrome and other installations. Use Share QR and Scan QR to copy a personal note. Sync pending changes before clearing storage or uninstalling. Installing an update requires the same application ID and signing key.
 
@@ -13,7 +13,7 @@ Private notes, offline decks and queued changes live in app storage, separate fr
 Use JDK 17 or 21, Android SDK platform 37 and build tools 36.0.0. Set ANDROID_HOME or configure the SDK in Android Studio. Run from this directory on Windows.
 
 ```powershell
-.\gradlew.bat :app:assemblePreview
+.\gradlew.bat "-PblockServer=https://your-block-server.example" :app:assemblePreview
 ```
 
 The output is app/build/outputs/apk/preview/app-preview.apk. Preview uses the release optimizer and the developer machine's debug key for local installation. Keep that key private. For distribution, use a separate protected release key and Android Studio's signed APK or app bundle flow with the release variant. The minimum supported OS is Android 8.0.
@@ -22,7 +22,7 @@ The output is app/build/outputs/apk/preview/app-preview.apk. Preview uses the re
 
 Install 1.0.6 over your existing preview. Versions before 1.0.2 require a manual install. The preview checks Railway on launch and when returning after an hour. Later defers that version for 24 hours. Profile → Check for updates always checks immediately.
 
-For each release, increase versionCode and versionName in app/build.gradle, keep the same signing key, and run `./gradlew :app:stageUpdate`. Deploy the generated `app/build/railway/static/android/` files under `static/android/` on the Flask server. Publish the APK before or alongside latest.json. Do not replace the APK for a published version code. Update the website’s initial download link to the latest version for new installs.
+For each release, increase versionCode and versionName in app/build.gradle, keep the same signing key, and run `./gradlew -PblockServer=https://your-block-server.example :app:stageUpdate`. Deploy the generated `app/build/railway/static/android/` files under `static/android/` on the Flask server. Publish the APK before or alongside latest.json. Do not replace the APK for a published version code. Update the website’s initial download link to the latest version for new installs.
 
 The app fetches only from its configured server, verifies the SHA-256 digest, application ID, version and signer, and hands the file to the Android installer. Android may request permission to install apps from this source. Installation always requires user approval.
 
@@ -51,14 +51,14 @@ $env:ANDROID_SERIAL = "emulator-5554"
 python smoke.py
 ```
 
-The test covers login, Android Back, timetable and deadline selection, leaving a quiz during its offline download, flashcards and reopening a quiz after disconnecting the server and restarting the app. Only the local debug variant accepts the loopback server override. Its package is app.twobyte.hub.local.
+The test covers login, Android Back, timetable without a connected feed, leaving a quiz during its offline download, flashcards and reopening a quiz after disconnecting the server and restarting the app. Only the local debug variant accepts the loopback server override. Its package is app.twobyte.hub.local.
 
 ## Android admin alerts
 
 The preview uses Firebase Cloud Messaging for a high-priority refresh signal. The phone retrieves the actual alert through its authenticated session. Admin messages and broadcasts remain available for one hour through the background job even without Firebase. Enable class reminders in Profile and allow notifications. A force-stopped app must be opened again.
 
-1. In Firebase Console create a project and register Android package `app.twobyte.hub.preview`. Save the client file at `android/app/google-services.json` before building. No analytics required.
+1. In Firebase Console create a project and register Android package `app.twobyte.hub.blocks`. Save the client file at `android/app/google-services.json` before building. No analytics required.
 2. Enable Firebase Cloud Messaging API v1 and configure a service account with Firebase Cloud Messaging API Admin access for the project. Supply the JSON credential only in the backend secret `FCM_SERVICE_ACCOUNT_JSON`. Keep private keys out of Git, the APK and chat.
-3. Deploy the backend with requirements.txt and build the preview with :app:stageUpdate. Reopen the updated app online to register. Send a direct admin message to your own account while the app is closed. Check the Android push count separately from browser push. Acceptance does not prove device delivery.
+3. Deploy the backend with requirements.txt and build the preview with the blockServer setting above and :app:stageUpdate. Reopen the updated app online to register. Send a direct admin message to your own account while the app is closed. Check the Android push count separately from browser push. Acceptance does not prove device delivery.
 
 For a local fallback test, build the localhost debug APK as above and run `python smoke.py --alerts` on a fresh emulator.

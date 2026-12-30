@@ -154,6 +154,7 @@ const agenda = (() => {
       ${group(groups[0],false)}<details ${expanded?"open":""}><summary>Past · ${groups[1].length}</summary>${group(groups[1],true)}</details>`;
   }
   function render() {
+    if (!hasIlearnFeed()) view="timetable";
     const today = campus.key();
     if (cursor === lastToday) cursor=today;
     if (today!==lastToday && selectedWeekday===campus.weekday(lastToday)) selectedWeekday=null;

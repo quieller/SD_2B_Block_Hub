@@ -40,7 +40,6 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "block.db"
 MODULES_DIR = DATA_DIR / "modules_store"
 VAPID_FILE = DATA_DIR / "vapid_keys.json"
-INGEST_TOKEN = os.environ.get("INGEST_TOKEN", "").strip()
 BLOCK_INVITE_CODE = os.environ.get("BLOCK_INVITE_CODE", "").strip()
 MODULES_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -529,6 +528,18 @@ def init_db():
                 created_at TEXT NOT NULL
             );
 
+            CREATE TABLE IF NOT EXISTS ilearn_blocks (
+                id TEXT PRIMARY KEY,
+                owner TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+                code TEXT NOT NULL UNIQUE,
+                upload_hash TEXT NOT NULL UNIQUE,
+                updated_at TEXT,
+                posts TEXT NOT NULL DEFAULT '[]'
+            );
+            CREATE TABLE IF NOT EXISTS ilearn_members (
+                user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                block_id TEXT NOT NULL REFERENCES ilearn_blocks(id) ON DELETE CASCADE
+            );
             CREATE TABLE IF NOT EXISTS admin_messages (
                 id TEXT PRIMARY KEY,
                 target_user_id TEXT DEFAULT '',
@@ -1026,7 +1037,7 @@ def handle_file_too_large(_exc):
 
 @app.route("/")
 def index():
-    public_url = os.environ.get("PUBLIC_URL") or "https://sd2bblockhub-production.up.railway.app"
+    public_url = os.environ.get("PUBLIC_URL") or request.url_root
     return render_template("index.html", public_url=public_url.rstrip("/"))
 
 
@@ -1624,7 +1635,6 @@ def admin_stats():
             for table in (
                 "members",
                 "push_subscriptions",
-                "tasks",
                 "schedule",
                 "modules",
                 "quizzes",
@@ -1871,7 +1881,8 @@ def admin_test_push():
     if not lesson or phase not in ("early", "live") or (phase == "live" and lesson["room"] != "OL"):
         return jsonify(error="Choose a valid class and reminder time."), 400
     with get_db() as conn:
-        settings = class_settings(conn)
+        # Never disclose an account's private link in an admin response.
+        settings = class_settings(conn, posts=ilearn_feed(conn, target)[1] if target==g.user["id"] else ())
     diff = 0 if phase == "live" else CLASS_REMINDER_LEAD_MINUTES
     title, body, url = class_notification(lesson, diff, settings)
     expires = time.time() + (300 if direct else 3600)
@@ -1926,15 +1937,6 @@ def get_user_messages():
             (user_id,),
         ).fetchall()
     return jsonify({"owner_id": user_id, "messages": [dict(r) for r in rows]})
-
-
-@app.route("/api/admin/tasks/<path:external_id>", methods=["DELETE"])
-def admin_delete_task(external_id):
-    with get_db() as conn:
-        cur = conn.execute("DELETE FROM tasks WHERE external_id = ?", (external_id,))
-    if cur.rowcount == 0:
-        return jsonify({"error": "Task not found."}), 404
-    return jsonify({"status": "deleted"})
 
 
 @app.post("/api/admin/modules/<module_id>/term")
@@ -2110,7 +2112,7 @@ def auth_register():
         return jsonify(error="Registration is closed. Contact a block officer."), 403
     invite = str(data.get("invite_code") or "").strip()
     if not hmac.compare_digest(invite.encode(), BLOCK_INVITE_CODE.encode()):
-        return jsonify(error="Invalid block invite code."), 403
+        return jsonify(error="Invalid account invite code."), 403
     display_name = re.sub(r"\s+", " ", str(data.get("display_name") or "").strip())
     username = str(data.get("username") or "").strip().lower()
     password = str(data.get("password") or "")
@@ -2319,16 +2321,9 @@ def check_solo_answer(quiz_id):
 @app.route("/api/sync", methods=["GET"])
 def sync_pull():
     with get_db() as conn:
-        task_rows = [
-            r
-            for r in conn.execute(
-                "SELECT * FROM tasks ORDER BY updated_at DESC"
-            ).fetchall()
-            if not is_hidden_course(r["course_code"])
-        ]
-        tasks = [dict(r) for r in task_rows]
-        course_names = extract_course_names(task_rows)
-        reminders = class_settings(conn)
+        block, tasks = ilearn_feed(conn, g.user["id"])
+        course_names = extract_course_names(tasks)
+        reminders = class_settings(conn, posts=tasks)
 
         schedule_rows = conn.execute(
             "SELECT * FROM schedule ORDER BY id ASC"
@@ -2422,6 +2417,7 @@ def sync_pull():
             "owner_id": g.user["id"],
             "task_states": task_states,
             "progress": progress,
+            "ilearn_block": block,
             "tasks": tasks,
             "schedule": schedule,
             "class_reminders": reminders,
@@ -2437,7 +2433,7 @@ def subject_codes(conn):
     # Match buildSubjectsData. Student content cannot extend this list.
     subjects = set()
     for row in conn.execute("""
-        SELECT course_code FROM schedule UNION SELECT course_code FROM tasks
+        SELECT course_code FROM schedule
     """):
         raw = (row["course_code"] or "").strip()
         code = normalize_course_code(raw)
@@ -2494,6 +2490,7 @@ def sync_push():
 
     with get_db() as conn:
         subjects = subject_codes(conn)
+        subjects.update(normalize_course_code(t["course_code"]) for t in ilearn_feed(conn, g.user["id"])[1])
         accepted_note_ids = save_lecture_notes(conn, payload.get("notes"), subjects)
         for att in incoming_attempts:
             if not isinstance(att, dict):
@@ -2573,100 +2570,113 @@ def sync_push():
     )
 
 
-@app.route("/api/ingest", methods=["POST"])
-def ingest_from_scraper():
-    if not INGEST_TOKEN or not hmac.compare_digest(
-        request.headers.get("X-Ingest-Token", "").encode(), INGEST_TOKEN.encode()
-    ):
-        return jsonify({"error": "Unauthorized"}), 401
-    payload = get_json_body()
-    tasks = payload.get("tasks") if isinstance(payload.get("tasks"), list) else []
-    schedule = (
-        payload.get("schedule") if isinstance(payload.get("schedule"), list) else []
-    )
-    alerted = []
+def ilearn_feed(conn, uid):
+    row = conn.execute("""SELECT b.* FROM ilearn_blocks b
+        JOIN ilearn_members m ON m.block_id=b.id JOIN users u ON b.owner=u.id
+        WHERE m.user_id=? AND u.is_banned=0""", (uid,)).fetchone()
+    if not row:
+        return None, []
+    owner = row["owner"] == uid
+    info = dict(id=row["id"], owner=owner, updated_at=row["updated_at"])
+    if owner:
+        info["code"] = row["code"]
+    return info, [p for p in json.loads(row["posts"]) if not is_hidden_course(p["course_code"])]
 
+
+def block_code():
+    return "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(10))
+
+
+@app.post("/api/ilearn/block")
+def manage_ilearn_block():
+    uid = g.user["id"]
+    data = get_json_body()
+    if data.get("owner_id") != uid:
+        return jsonify(error="Account changed. Reload first."), 409
+    action = data.get("action")
+    limited = _check_rate_limit("ilearn-"+uid, 20, 300)
+    if limited:
+        return limited
     with get_db() as conn:
-        for t in tasks:
-            if not isinstance(t, dict):
-                continue
-            ext_id = str(t.get("external_id") or t.get("id") or uuid.uuid4())
-            due_at = str(t.get("due_at") or "").strip()
-            body = str(t.get("body") or "").strip()
-            kind, title, course_code, source_url, posted_at = parse_task_metadata(
-                ext_id,
-                t.get("kind", "task"),
-                t.get("title", ""),
-                t.get("course_code", ""),
-                t.get("source_url", ""),
-                t.get("posted_at", ""),
-            )
-            new_hash = hashlib.sha256(
-                f"{kind}|{title}|{due_at}|{body}".encode("utf-8")
-            ).hexdigest()
+        conn.execute("BEGIN IMMEDIATE")
+        current = conn.execute("""SELECT b.id,b.owner FROM ilearn_blocks b
+            JOIN ilearn_members m ON m.block_id=b.id WHERE m.user_id=?""", (uid,)).fetchone()
+        if (current["id"] if current else None) != data.get("block_id"):
+            return jsonify(error="Your block changed. Sync and try again."), 409
+        result = {"owner_id":uid}
+        if action in ("create", "join"):
+            if current:
+                return jsonify(error="Leave your current block first."), 409
+            if action == "create":
+                bid = uuid.uuid4().hex
+                key = secrets.token_urlsafe(32)
+                conn.execute("INSERT INTO ilearn_blocks(id,owner,code,upload_hash) VALUES(?,?,?,?)",
+                             (bid, uid, block_code(), hashlib.sha256(key.encode()).hexdigest()))
+                result["upload_key"] = key
+            else:
+                code = re.sub(r"[\s-]", "", str(data.get("code",""))).upper()
+                row = conn.execute("""SELECT b.id FROM ilearn_blocks b JOIN users u ON u.id=b.owner
+                    WHERE b.code=? AND u.is_banned=0""", (code,)).fetchone()
+                if not row:
+                    return jsonify(error="Check the block code with your classmate."), 404
+                bid = row["id"]
+            conn.execute("INSERT INTO ilearn_members VALUES(?,?)", (uid,bid))
+        elif current and action == "leave" and current["owner"] != uid:
+            conn.execute("DELETE FROM ilearn_members WHERE user_id=?", (uid,))
+        elif current and current["owner"] == uid and action in ("delete","rotate","rekey"):
+            if action == "delete":
+                conn.execute("DELETE FROM ilearn_blocks WHERE owner=?", (uid,))
+            elif action == "rotate":
+                conn.execute("UPDATE ilearn_blocks SET code=? WHERE owner=?", (block_code(), uid))
+            else:
+                key = secrets.token_urlsafe(32)
+                conn.execute("UPDATE ilearn_blocks SET upload_hash=? WHERE owner=?",
+                             (hashlib.sha256(key.encode()).hexdigest(), uid))
+                result["upload_key"] = key
+        else:
+            return jsonify(error="This action is unavailable."), 403
+        result["ilearn_block"], result["tasks"] = ilearn_feed(conn, uid)
+        result["class_reminders"] = class_settings(conn, posts=result["tasks"])
+        return jsonify(result)
 
-            prev = conn.execute(
-                "SELECT content_hash FROM tasks WHERE external_id = ?", (ext_id,)
-            ).fetchone()
-            changed = prev is None or prev["content_hash"] != new_hash
 
-            # Preserve completion records if the scraper changed a post's ID.
-            if prev is None:
-                prev = conn.execute(
-                    "SELECT external_id, content_hash FROM tasks WHERE LOWER(TRIM(kind)) = LOWER(TRIM(?)) "
-                    "AND LOWER(TRIM(course_code)) = LOWER(TRIM(?)) "
-                    "AND LOWER(TRIM(title)) = LOWER(TRIM(?)) AND COALESCE(source_url, '') = ? LIMIT 1",
-                    (kind, course_code, title, source_url),
-                ).fetchone()
-                if prev:
-                    ext_id = prev["external_id"]
-                    changed = prev["content_hash"] != new_hash
-
-            conn.execute(
-                """
-                INSERT INTO tasks (external_id, kind, title, course_code, due_at, body, source_url, posted_at, content_hash, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(external_id) DO UPDATE SET
-                    kind = excluded.kind,
-                    title = excluded.title,
-                    course_code = excluded.course_code,
-                    due_at = excluded.due_at,
-                    body = excluded.body,
-                    source_url = excluded.source_url,
-                    posted_at = excluded.posted_at,
-                    content_hash = excluded.content_hash,
-                    updated_at = excluded.updated_at
-                """,
-                (
-                    ext_id,
-                    kind,
-                    title,
-                    course_code,
-                    due_at,
-                    body,
-                    source_url,
-                    posted_at,
-                    new_hash,
-                    now_iso(),
-                ),
-            )
-            if changed:
-                alerted.append((course_code, title, due_at))
-
-        # Schedule is hardcoded from class-schedule.json; ignore any schedule sent by the scraper.
-
-    for course_code, title, due_at in alerted[:3]:
-        detail = f"{course_code} · Due {due_at}" if due_at else course_code
-        send_push_to_all("iLearnU Update", f"{title} ({detail})".strip(), "/")
-
-    return jsonify(
-        {
-            "status": "ok",
-            "tasks_ingested": len(tasks),
-            "schedule_ingested": 0,
-            "alerts_sent": len(alerted),
-        }
-    )
+@app.post("/api/ilearn/ingest")
+def ingest_from_scraper():
+    # A join code can never upload. The key selects the block, never the request body.
+    key = request.headers.get("X-Ingest-Token", "")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{43}", key):
+        return jsonify(error="Invalid scraper key."), 401
+    digest = hashlib.sha256(key.encode()).hexdigest()
+    if not request.content_length or request.content_length > 1024*1024:
+        return jsonify(error="Expected a snapshot up to 1 MB."), 413
+    items = get_json_body().get("tasks")
+    if not isinstance(items,list) or not 1 <= len(items) <= 500:
+        return jsonify(error="Expected 1 to 500 posts."), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        block = conn.execute("""SELECT b.* FROM ilearn_blocks b JOIN users u ON u.id=b.owner
+            WHERE b.upload_hash=? AND u.is_banned=0""", (digest,)).fetchone()
+        if not block:
+            return jsonify(error="Invalid scraper key."), 401
+        posts = {}
+        for item in items:
+            if not isinstance(item,dict):
+                return jsonify(error="Invalid post."), 400
+            post = {k:item.get(k,"") for k in ("external_id","kind","course_code","title",
+                                                "body","source_url","due_at","posted_at")}
+            if not all(isinstance(v,str) for v in post.values()) or not all(
+                    post[k].strip() for k in ("external_id","title","course_code","kind")):
+                return jsonify(error="Invalid post fields."), 400
+            # Scope personal status to the block even if another class has the same assignment.
+            pid = block["id"] + ":" + hashlib.sha256(post["external_id"].encode()).hexdigest()
+            post["external_id"] = pid
+            posts[pid] = post
+        snapshot = json.dumps(list(posts.values()), ensure_ascii=False)
+        changed = block["posts"] != snapshot
+        if changed:
+            conn.execute("UPDATE ilearn_blocks SET posts=?,updated_at=? WHERE id=?",
+                         (snapshot,now_iso(),block["id"]))
+    return jsonify(tasks_ingested=len(posts), changed=changed, code=block["code"])
 
 
 def _personal_task_states(conn, user_id):
@@ -2729,15 +2739,16 @@ MEET_URL = re.compile(
 )
 
 
-def class_settings(conn, today=None):
+def class_settings(conn, today=None, *, posts=()):
     row = conn.execute("SELECT * FROM class_settings WHERE id=1").fetchone()
     today = today or datetime.now(PH_TZ).date().isoformat()
     resume = row["resume_on"]
     paused = bool(row["paused"] and (not resume or today < resume))
     overrides = json.loads(row["links"])
     found = {}
-    for post in conn.execute("""SELECT course_code, title, body, source_url FROM tasks
-                                WHERE kind='announcement'"""):
+    for post in posts:
+        if post["kind"] != "announcement":
+            continue
         code = normalize_course_code(post["course_code"])
         if code not in IT_SUBJECTS:
             continue
@@ -2832,7 +2843,7 @@ def android_reminders():
 @app.get("/api/class-reminders")
 def get_class_reminders():
     with get_db() as conn:
-        return jsonify(class_settings(conn))
+        return jsonify(class_settings(conn, posts=ilearn_feed(conn, g.user["id"])[1]))
 
 
 @app.post("/api/admin/class-reminders")
@@ -2867,7 +2878,7 @@ def save_class_reminders():
             conn.execute("UPDATE class_settings SET links=? WHERE id=1", (json.dumps(links),))
         else:
             return jsonify(error="Missing class settings."), 400
-        return jsonify(class_settings(conn))
+        return jsonify(class_settings(conn, posts=ilearn_feed(conn, g.user["id"])[1]))
 
 
 @app.get("/api/join/<int:number>")
@@ -2888,7 +2899,7 @@ def join_online_class(number):
         if not valid:
             return (jsonify(error="Invalid test link."), 403) if resolve else redirect("/")
     with get_db() as conn:
-        settings = class_settings(conn)
+        settings = class_settings(conn, posts=ilearn_feed(conn, user["id"])[1])
     url = settings["links"].get(code) if testing or not settings["paused"] else None
     if resolve:
         return jsonify(url=url)

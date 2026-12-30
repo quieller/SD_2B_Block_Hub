@@ -259,11 +259,14 @@ class HubTests(unittest.TestCase):
         self.assertEqual(self.guest.get("/api/class-reminders").status_code,401)
         for link in ["https://meet.google.com.example.org/abc-defg-hij","javascript:alert(1)","https://meet.google.com/"]:
             self.assertEqual(self.admin.post(path,json={"links":{"IT 2206":link}}).status_code,400)
+        block = self.student.post("/api/ilearn/block",json=dict(action="create",owner_id=self.sid)).json
+        posts = []
         def post(key, url):
-            with hub.get_db() as conn:
-                conn.execute("""INSERT INTO tasks(external_id,title,course_code,kind,body,updated_at)
-                  VALUES(?, 'Online class','#673 - IT 2206 (Database Management System)','announcement',?,?)""",
-                  (key, "Join "+url+"?authuser=0", hub.now_iso()))
+            posts.append(dict(external_id=key,title="Online class",kind="announcement",
+                              course_code="#673 - IT 2206 (Database Management System)",body="Join "+url+"?authuser=0"))
+            response = self.guest.post("/api/ilearn/ingest",json=dict(tasks=posts),
+                                       headers={"X-Ingest-Token":block["upload_key"]})
+            self.assertEqual(response.status_code,200)
         post("link1",first)
         self.assertEqual(self.student.get("/api/sync").json["class_reminders"]["links"]["IT 2206"],first)
         self.assertEqual(self.student.get("/join/2206").location,first)
@@ -284,8 +287,67 @@ class HubTests(unittest.TestCase):
         self.assertEqual(self.student.get("/join/2206").location,"/")
         self.admin.post(path,json={"paused":False})
         self.admin.post(path,json={"links":{}})
-        with hub.get_db() as conn:
-            conn.execute("DELETE FROM tasks WHERE external_id IN ('link1','link2')")
+        self.assertEqual(self.admin.get("/join/2206").location,"/")
+
+    def test_optional_blocks(self):
+        from sync_from_scraper import normalize_tasks
+        member, mid = self.register("classmate")
+        route = "/api/ilearn/block"
+        def manage(client,uid,action,bid=None,code=None):
+            return client.post(route,json=dict(owner_id=uid,action=action,block_id=bid,code=code))
+        def feed(client):
+            return client.get("/api/sync").json
+        def upload(key,items):
+            return self.guest.post("/api/ilearn/ingest",json=dict(tasks=items),
+                                   headers={"X-Ingest-Token":key})
+        self.assertIsNone(feed(member)["ilearn_block"])
+        self.assertFalse(feed(member)["tasks"])
+        self.assertEqual(manage(self.guest,self.sid,"create").status_code,401)
+        self.assertEqual(manage(self.student,self.aid,"create").status_code,409)
+        owner = manage(self.student,self.sid,"create").json
+        key = owner["upload_key"]
+        bid = owner["ilearn_block"]["id"]
+        code = owner["ilearn_block"]["code"]
+        self.assertNotIn(key, str(feed(self.student)))
+        self.assertEqual(manage(member,mid,"join",code="wrong").status_code,404)
+        joined = manage(member,mid,"join",code=code.lower()[:5]+"-"+code.lower()[5:]).json
+        self.assertIsNone(joined["ilearn_block"]["updated_at"])
+        self.assertNotIn("code",joined["ilearn_block"])
+        self.assertEqual(manage(member,mid,"rekey",bid).status_code,403)
+        self.assertEqual(manage(member,mid,"delete",bid).status_code,403)
+        items = normalize_tasks([dict(id="a",type="announcement",task_name="Group one",
+             subject="IT 2206",description="Join https://meet.google.com/abc-defg-hij"),
+             dict(id="b",type="task",task_name="Lesson",subject="IT 2206",deadline="2027-01-12")])
+        self.assertEqual(upload(code,items).status_code,401)
+        with patch.object(hub,"send_push_to_all") as push:
+            self.assertTrue(upload(key,items).json["changed"])
+            self.assertFalse(upload(key,items).json["changed"])
+            push.assert_not_called()
+        self.assertEqual(upload(key,[]).status_code,400)
+        self.assertEqual(upload(key,[{}]).status_code,400)
+        snapshot = feed(member)
+        self.assertEqual(len(snapshot["tasks"]),2)
+        self.assertIn("IT 2206",snapshot["class_reminders"]["links"])
+        self.assertEqual(self.admin.get("/join/2206").location,"/")
+        other = manage(self.admin,self.aid,"create").json
+        upload(other["upload_key"],[dict(items[1],title="Other block")])
+        self.assertNotIn("Other block",str(feed(member)))
+        self.assertNotIn("Group one",str(feed(self.admin)))
+        self.assertNotEqual(feed(self.admin)["tasks"][0]["external_id"],snapshot["tasks"][1]["external_id"])
+        self.assertEqual(manage(member,mid,"leave",bid).status_code,200)
+        self.assertFalse(feed(member)["tasks"])
+        self.assertNotIn("IT 2206",member.get("/api/class-reminders").json["links"])
+        new = manage(self.student,self.sid,"rotate",bid).json["ilearn_block"]["code"]
+        self.assertEqual(manage(member,mid,"join",code=code).status_code,404)
+        self.assertEqual(manage(member,mid,"join",code=new).status_code,200)
+        key2 = manage(self.student,self.sid,"rekey",bid).json["upload_key"]
+        self.assertEqual(upload(key,items).status_code,401)
+        self.assertEqual(upload(key2,items[:1]).status_code,200)
+        self.assertEqual(len(feed(member)["tasks"]),1)
+        self.assertEqual(manage(self.student,self.sid,"delete",bid).status_code,200)
+        self.assertEqual(upload(key2,items).status_code,401)
+        self.assertIsNone(feed(member)["ilearn_block"])
+        self.assertTrue(feed(self.admin)["tasks"])
 
     def test_admin_push_only_on_requested_device(self):
         import json

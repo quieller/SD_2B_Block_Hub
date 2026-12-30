@@ -1,11 +1,14 @@
+import argparse
+from getpass import getpass
 import json
+import time
 import os
 import re
 import sys
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 def load_env_file(path: Path):
     """Load KEY=VALUE pairs from .env without overriding existing environment variables."""
@@ -28,16 +31,22 @@ def load_env_file(path: Path):
 
 load_env_file(Path(__file__).parent / ".env")
 
-# Point this to your existing IlearnU_Web_Scraper folder (or override via .env / SCRAPER_DIR)
-SCRAPER_DIR = Path(os.environ.get("SCRAPER_DIR") or r"C:\Users\Ezecquiel\OneDrive\Desktop\TEMPORARY\site_viewer")
-APP_INGEST_URL = os.environ.get("APP_INGEST_URL", "http://127.0.0.1:5000/api/ingest").strip()
-INGEST_TOKEN = os.environ.get("INGEST_TOKEN", "").strip()
+SCRAPER_DIR = Path(os.environ.get("SCRAPER_DIR") or
+                   Path.home() / "OneDrive" / "Desktop" / "IlearnU_Web_Scraper")
 
 
-def load_json(path: Path):
-    if not path.exists():
-        return []
-    return json.loads(path.read_text(encoding="utf-8"))
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None  # Never forward the private key to another endpoint.
+
+
+def endpoint(origin):
+    url = urlsplit(origin)
+    local = url.scheme == "http" and url.hostname in ("127.0.0.1", "localhost")
+    if (not url.hostname or url.username is not None or url.path not in ("", "/")
+            or url.query or url.fragment or (url.scheme != "https" and not local)):
+        raise ValueError("Use the HTTPS app origin shown in Profile.")
+    return origin.rstrip("/") + "/api/ilearn/ingest"
 
 
 def parse_external_id(ext_id: str):
@@ -124,68 +133,66 @@ def normalize_tasks(raw):
     return out
 
 
-def split_time_range(raw_time: str):
-    if not raw_time:
-        return "", ""
-    parts = re.split(r"\s*[–—-]\s*", raw_time.strip(), maxsplit=1)
-    if len(parts) == 2:
-        return parts[0].strip(), parts[1].strip()
-    return raw_time.strip(), ""
+def snapshot(path):
+    raw = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(raw, list) or not raw or not all(
+        isinstance(row, dict) and all(isinstance(row.get(field), str) and row[field].strip()
+        for field in ("id", "type", "task_name", "subject")) for row in raw
+    ):
+        raise ValueError("No complete class posts in latest_tasks.json yet.")
+    return json.dumps({"tasks":normalize_tasks(raw)}, ensure_ascii=False).encode("utf-8")
 
 
-def normalize_schedule(raw):
-    items = raw if isinstance(raw, list) else raw.get("schedule", [])
-    out = []
-    for s in items:
-        if not isinstance(s, dict):
-            continue
-        start_time = str(s.get("start_time") or s.get("start") or "").strip()
-        end_time = str(s.get("end_time") or s.get("end") or "").strip()
-        if not start_time and not end_time:
-            start_time, end_time = split_time_range(str(s.get("time") or s.get("time_range") or ""))
-        out.append(
-            {
-                "course_code": str(s.get("course_code") or s.get("code") or s.get("subject") or "").strip(),
-                "course_name": str(s.get("course_name") or s.get("name") or s.get("title") or "").strip(),
-                "day_of_week": str(s.get("day") or s.get("day_of_week") or "").strip(),
-                "start_time": start_time,
-                "end_time": end_time,
-                "room": str(s.get("room") or "").strip(),
-                "professor_name": str(s.get("professor") or s.get("professor_name") or "").strip(),
-            }
-        )
-    return out
+def upload(url, key, data):
+    request = Request(url, data=data, headers={
+        "Content-Type":"application/json", "X-Ingest-Token":key,
+    })
+    with build_opener(NoRedirect()).open(request, timeout=15) as response:
+        result = json.load(response)
+    if not isinstance(result, dict) or not result.get("tasks_ingested") or not result.get("code"):
+        raise ValueError("Unexpected server reply.")
+    return result
 
 
 def main():
-    if not SCRAPER_DIR.exists():
-        print(f"Scraper directory not found: {SCRAPER_DIR}")
-        print("Set SCRAPER_DIR environment variable to point to your IlearnU_Web_Scraper folder.")
-        return 1
-
-    tasks_path = SCRAPER_DIR / "latest_tasks.json"
-    tasks = normalize_tasks(load_json(tasks_path))
-
-    if not tasks:
-        print(f"No tasks found in {SCRAPER_DIR} (checked {tasks_path.name}).")
-        return 0
-
-    data = json.dumps({"tasks": tasks}).encode("utf-8")
-    headers = {"Content-Type": "application/json"}
-    if INGEST_TOKEN:
-        headers["X-Ingest-Token"] = INGEST_TOKEN
-    req = Request(APP_INGEST_URL, data=data, headers=headers, method="POST")
+    parser = argparse.ArgumentParser(description="Connect one iLearnU cache to your 2BYTE block.")
+    parser.add_argument("--watch", action="store_true", help="Retry and check for changes every minute")
+    parser.add_argument("--dir", type=Path, default=SCRAPER_DIR, help="Folder containing latest_tasks.json")
+    args = parser.parse_args()
+    origin = os.getenv("ILEARN_APP_ORIGIN") or input("App origin shown in Profile: ").strip()
     try:
-        with urlopen(req, timeout=15) as resp:
-            print("Synced to block app:", resp.read().decode("utf-8"))
-    except HTTPError as exc:
-        print(f"Ingest failed (HTTP {exc.code}): {exc.read().decode('utf-8', errors='replace')}")
+        url = endpoint(origin)
+    except ValueError:
+        print("Use the HTTPS app origin shown in Profile, or localhost for testing.")
         return 1
-    except URLError as exc:
-        print(f"Could not reach block app at {APP_INGEST_URL}: {exc.reason}")
+    key = os.getenv("ILEARN_UPLOAD_KEY") or getpass("Private scraper key (hidden): ").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{43}", key):
+        print("Use the private scraper key from Profile, not the classmate code.")
         return 1
-    return 0
+    previous = None
+    while True:
+        try:
+            data = snapshot(args.dir / "latest_tasks.json")
+            if data != previous:
+                result = upload(url,key,data)
+                previous = data
+                code = result["code"]
+                print(f"Block code {code[:5]}-{code[5:]} · {result['tasks_ingested']} posts synced.", flush=True)
+            if not args.watch:
+                return 0
+        except HTTPError as exc:
+            print(f"Upload refused (HTTP {exc.code}). Check the app address and scraper key.", flush=True)
+            if not args.watch or exc.code in (401,403,404):
+                return 1
+        except (OSError, ValueError, TypeError, URLError):
+            print("Waiting for a readable latest_tasks.json and a working connection.", flush=True)
+            if not args.watch:
+                return 1
+        time.sleep(60)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        pass

@@ -500,5 +500,5 @@ const planner = (() => {
       }
     });
   }
-  return {init,best,hasDeck,offerPractice,savedCards,keepDeck,messages,navigate,storage,study,subject,offlinePractice,recordReview};
+  return {init,search,best,hasDeck,offerPractice,savedCards,keepDeck,messages,navigate,storage,study,subject,offlinePractice,recordReview};
 })();

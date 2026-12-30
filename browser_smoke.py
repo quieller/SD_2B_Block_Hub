@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from playwright.sync_api import sync_playwright
 from werkzeug.serving import make_server
+from block_smoke import connect_fixture, settled
 
 def check_offline_lecture(page, context):
     page.locator("#scanner-status", has_text="Ready offline").wait_for(state="attached", timeout=30000)
@@ -580,8 +581,10 @@ def check(browser, url, app):
     page.wait_for_function("() => typeof cache !== 'undefined' && cache.quizzes.length > 0")
     page.evaluate("navigator.serviceWorker.ready")
     assert not page.locator("#admin-panel").count()
+    settled(page)
+    connect_fixture(page,url)
     page.wait_for_function("() => !!document.querySelector('#today-strip li')")
-    assert page.locator('meta[property="og:image"]').get_attribute("content").startswith("https://")
+    assert page.locator('meta[property="og:image"]').get_attribute("content").startswith(url)
     page.evaluate("""() => {
       const dates = [4, 1, 5, 3, 2].map(n => ({external_id: String(n), title: 'Day ' + n,
         due_at: new Date(Date.now() + n * 86400000).toISOString()}));
@@ -818,6 +821,7 @@ def check_study_recovery(browser, url):
     page.click("#auth-login-btn")
     page.wait_for_selector("#daily-start:has-text('Start challenge')")
     page.wait_for_function("() => !isSyncing")
+    connect_fixture(page,url)
     page.tap("#nav-schedule")
     page.tap("#show-deadlines")
     page.tap("#plan-next")

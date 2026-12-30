@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0E0F10" />
   <title>2BYTE · SD - 2B</title>
-  <meta name="description" content="Check class schedules and deadlines, save notes offline, and challenge SD - 2B classmates to live quizzes." />
+  <meta name="description" content="Check class schedules, save notes offline, and challenge SD - 2B classmates to live quizzes." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="2BYTE" />
   <meta property="og:title" content="2BYTE · SD - 2B" />
-  <meta property="og:description" content="Check class schedules and deadlines, save notes offline, and challenge SD - 2B classmates to live quizzes." />
+  <meta property="og:description" content="Check class schedules, save notes offline, and challenge SD - 2B classmates to live quizzes." />
   <meta property="og:url" content="{{ public_url }}/" />
   <meta property="og:image" content="{{ public_url }}/static/logo.png" />
   <meta property="og:image:type" content="image/png" />
@@ -75,8 +75,8 @@
         <input id="reg-password" name="password" type="password" placeholder="At least 6 characters" maxlength="128" autocomplete="new-password" required />
         <label class="field-label" for="reg-password-confirm">Confirm password</label>
         <input id="reg-password-confirm" name="password_confirm" type="password" placeholder="Repeat your password" maxlength="128" autocomplete="new-password" required />
-        <label class="field-label" for="reg-invite">Block invite code</label>
-        <input type="password" id="reg-invite" placeholder="Code from block officer" autocomplete="off" required />
+        <label class="field-label" for="reg-invite">2BYTE account invite</label>
+        <input type="password" id="reg-invite" placeholder="Account invite from your officer" autocomplete="off" required />
         <div id="auth-register-error" class="field-error hidden" role="alert"></div>
         <button type="submit" id="auth-register-btn" class="full-btn">Create account</button>
       </form>
@@ -118,12 +118,12 @@
       <dialog id="search-sheet" aria-label="Search everything" class="sheet">
         <div class="search-field">
           <svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
-          <input type="search" id="hub-search" placeholder="Search everything" autofocus aria-label="Search subjects, quizzes, notes, classes, deadlines and updates" aria-controls="hub-results" autocomplete="off">
+          <input type="search" id="hub-search" placeholder="Search everything" autofocus aria-label="Search subjects, quizzes, notes and classes" aria-controls="hub-results" autocomplete="off">
           <kbd aria-hidden="true">/</kbd>
           <button type="button" id="close-search" class="icon-btn" aria-label="Close search"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
         </div>
 
-        <p class="meta" id="search-help">Find a subject, quiz, note, class, deadline or update.</p>
+        <p class="meta" id="search-help">Find a subject, quiz, note or class.</p>
         <div id="hub-results" hidden></div>
       </dialog>
       <dialog id="menu-sheet" class="sheet" aria-labelledby="menu-title">
@@ -222,23 +222,23 @@
               <div id="class-pause-note" hidden>Class reminders paused</div>
               <div id="next-class-banner" class="next-class-banner hidden" role="status" aria-live="polite"></div>
               <details id="later-classes" hidden><summary>Later classes</summary><ul></ul></details>
-              <div class="day-heading due-heading">
+              <div class="day-heading due-heading" data-ilearn-only hidden>
                 <h2><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-13 5 3 3 5-5"/></svg>Deadlines</h2>
                 <button type="button" data-calendar>Calendar →</button>
               </div>
-              <section id="today-strip" class="today-strip" aria-label="Open deadlines"></section>
+              <section id="today-strip" data-ilearn-only hidden class="today-strip" aria-label="Open deadlines"></section>
             </aside>
             <section class="home-subjects">
               <div class="home-heading"><h2>My subjects</h2><button data-subjects type="button">View all →</button></div>
               <div id="course-row"></div>
             </section>
             <section class="home-shortcuts">
-              <div class="home-heading"><h2>Quick access</h2><button type="button" data-updates>Updates ↓</button></div>
+              <div class="home-heading"><h2>Quick access</h2><button type="button" data-updates data-ilearn-only hidden>Updates ↓</button></div>
               <div id="study-shortcut"></div>
             </section>
           </div>
-          <div class="home-heading" id="updates-heading"><h2>Class updates</h2><span id="tasks-count" class="meta count-label"></span><button type="button" data-inbox>Inbox →</button></div>
-          <div class="toolbar">
+          <div class="home-heading" id="updates-heading" data-ilearn-only hidden><h2>Class updates</h2><span id="tasks-count" class="meta count-label"></span><button type="button" data-inbox>Inbox →</button></div>
+          <div class="toolbar" data-ilearn-only hidden>
             <div class="chips mode-switch" role="group" aria-label="Filter updates">
               <button type="button" class="chip active" data-filter="all" aria-pressed="true">All</button>
               <button type="button" class="chip" data-filter="task" aria-pressed="false">Tasks</button>
@@ -247,7 +247,7 @@
               <button type="button" class="chip chip-toggle" id="hide-overdue-btn" aria-pressed="false">Hide overdue</button>
             </div>
           </div>
-          <div id="tasks-list" class="grid-updates"></div>
+          <div id="tasks-list" data-ilearn-only hidden class="grid-updates"></div>
           <div id="online-now-card" class="card-surface online-now-card hidden">
             <div class="online-now-head">
               <span class="online-live-dot" aria-hidden="true"></span>
@@ -270,7 +270,7 @@
         </section>
 
         <section id="tab-schedule" class="tab-panel hidden">
-          <div class="mode-switch" id="plan-modes" role="group" aria-label="Schedule view">
+          <div class="mode-switch" id="plan-modes" data-ilearn-only hidden role="group" aria-label="Schedule view">
             <button class="chip active" data-view="timetable" aria-pressed="true">
               <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4m8-4v4M3 9h18m-12 0v12M3 15h18"/></svg>Timetable
             </button>
@@ -278,6 +278,7 @@
               <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 2v4m8-4v4M3 9h18m-13 5 3 3 5-5"/></svg>Deadlines
             </button>
           </div>
+          <h2 class="section-title" id="fixed-heading">Timetable</h2>
           <div id="week-picker">
             <div id="weekday-links" role="group" aria-label="Jump to class day"></div>
           </div>
@@ -655,6 +656,37 @@
               <button type="button" id="profile-install-btn" hidden class="full-btn">Install 2BYTE</button>
             </div>
 
+            <section class="card-surface" id="ilearn-panel" aria-labelledby="ilearn-title">
+              <h2 id="ilearn-title">iLearnU</h2>
+              <p class="meta" id="ilearn-status"></p>
+              <form id="ilearn-join" hidden>
+                <label for="ilearn-code">Block code</label>
+                <input id="ilearn-code" placeholder="XXXXX-XXXXX" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+                <button type="submit">Join block</button>
+                <button type="button" class="secondary" data-block-action="create">Set up a block</button>
+              </form>
+              <div id="ilearn-owner" hidden>
+                <label for="ilearn-share">Share this code with classmates</label>
+                <input id="ilearn-share" readonly>
+                <button class="secondary" id="ilearn-copy" type="button">Copy block code</button>
+                <div id="ilearn-setup" hidden>
+                  <label for="ilearn-key">Private scraper key · shown once</label>
+                  <input type="password" id="ilearn-key" readonly autocomplete="off">
+                  <button type="button" class="secondary" id="ilearn-reveal">Show key</button>
+                  <p class="meta">On your PC, run <code>py sync_from_scraper.py --watch</code> in the app folder. Enter <strong id="ilearn-origin"></strong> and the private key. Only share the block code.</p>
+                  <button type="button" id="ilearn-done">Done</button>
+                </div>
+                <details>
+                  <summary>Manage block</summary>
+                  <button type="button" class="secondary" data-block-action="rotate">Change block code</button>
+                  <button type="button" class="secondary" data-block-action="rekey">Replace scraper key</button>
+                  <button type="button" class="secondary" data-block-action="delete">Delete block</button>
+                </details>
+              </div>
+              <button type="button" class="secondary" id="ilearn-leave" data-block-action="leave" hidden>Leave block</button>
+              <p id="ilearn-feedback" class="meta" role="status"></p>
+            </section>
+
             <div class="card-surface">
               <div class="panel-heading">
                 <h2>Notifications</h2>
@@ -717,7 +749,7 @@
   <dialog id="class-tools" class="sheet" aria-labelledby="tools-heading">
     <div class="sheet-title"><h2 id="tools-heading">All class tools</h2><button type="button" data-dismiss aria-label="Close tools">×</button></div>
     <button data-tool="timetable">Class timetable</button>
-    <button data-tool="month">Deadlines &amp; calendar</button>
+    <button data-tool="month" data-ilearn-only hidden>Deadlines &amp; calendar</button>
     <button data-tool="notes">Notes</button>
     <button data-tool="practice">Practice quizzes &amp; flashcards</button>
     <button data-tool="offline">Offline study &amp; mock exams</button>
@@ -805,6 +837,7 @@
   <script src="/static/planner.js"></script>
   <script src="/static/studio.js"></script>
   <script src="/static/review.js"></script>
+  <script src="/static/ilearn.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

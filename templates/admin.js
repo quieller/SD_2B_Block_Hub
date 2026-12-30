@@ -38,7 +38,6 @@ function renderAdminUI() {
     const items = [
       ["Online now", counts.online ?? 0],
       ["Accounts", users.length || counts.members || 0],
-      ["Updates", counts.tasks ?? "—"],
       ["Quizzes", counts.quizzes ?? "—"],
     ];
     statsGrid.innerHTML = items
@@ -430,9 +429,7 @@ async function handleAdminDelete(kind, id, extra = {}) {
     successMsg = `${label} deleted.`;
   } else {
     endpoint =
-      kind === "task"
-        ? `/api/admin/tasks/${encodeURIComponent(id)}`
-        : kind === "module"
+      kind === "module"
         ? `/api/admin/modules/${encodeURIComponent(id)}`
         : `/api/admin/quizzes/${encodeURIComponent(id)}`;
   }
@@ -487,12 +484,13 @@ function bindReminderSettings() {
   async function update(change) {
     pause.disabled = save.disabled = true;
     try {
+      const previousBlock=cache.ilearn_block?.id;
       const response = change ? await fetch("/api/admin/class-reminders", {
         method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(change)
       }) : await fetch("/api/class-reminders");
       const settings = await response.json();
       if (!response.ok) throw new Error(settings.error || "Could not load class settings.");
-      if (!panel.isConnected) return;
+      if (!panel.isConnected || previousBlock!==cache.ilearn_block?.id || ownerId!==getCachedUser()?.id) return;
       cache.class_reminders = settings;
       refreshTest(settings);
       saveLocal();

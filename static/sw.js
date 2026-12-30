@@ -1,4 +1,4 @@
-const CACHE_NAME = "sd2b-shell-v59";
+const CACHE_NAME = "sd2b-shell-block-v1";
 const OCR_CACHE = "sd2b-ocr-v1";
 const SHELL_ASSETS = [
   "/",
@@ -23,6 +23,7 @@ const SHELL_ASSETS = [
   "/static/pdf.min.mjs",
   "/static/pdf.worker.min.mjs",
   "/static/fflate.mjs",
+  "/static/ilearn.js",
   "/static/app.js",
   "/static/calendar.js",
   "/static/tracker.js",

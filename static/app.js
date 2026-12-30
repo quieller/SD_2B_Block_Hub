@@ -56,6 +56,20 @@ let cache = readJson(accountKey(STATE_KEY), {
   quizzes: [],
   attempts: [],
 });
+function hasIlearnFeed(data=cache) {
+  return !!(ownerId && data.owner_id===ownerId && data.ilearn_block?.updated_at);
+}
+function guardIlearn(data) {
+  if (!hasIlearnFeed(data)) {
+    data.tasks=[];
+    // Never import the original block's automatically detected links from old snapshots.
+    if (data.class_reminders) {
+      data.class_reminders.links=data.class_reminders.overrides || {};
+      data.class_reminders.detected={};
+    }
+  }
+}
+guardIlearn(cache);
 let outbox = readJson(accountKey(OUTBOX_KEY), { attempts: [], quizzes: [] });
 outbox.notes ??= [];
 const draftKey = accountKey("sd2b_draft");
@@ -201,9 +215,13 @@ async function checkClassAlerts() {
   // Confirm the block-wide pause before sounding a reminder in an already open tab.
   if (navigator.onLine) {
     try {
+      const previous=cache.ilearn_block?.id;
       const response=await fetch("/api/class-reminders");
       if (!response.ok) return;
-      cache.class_reminders=await response.json();
+      const settings=await response.json();
+      if (previous!==cache.ilearn_block?.id || ownerId!==getCachedUser()?.id) return;
+      cache.class_reminders=settings;
+      guardIlearn(cache);
       saveLocal();
       renderNextClassBanner();
     } catch (_) { return; }
@@ -626,7 +644,7 @@ function updatePushStatus() {
   } else if (Notification.permission === "denied") {
     el.textContent = "Notifications are blocked in your browser settings.";
   } else {
-    el.textContent = "Get class reminders and alerts for new tasks, announcements and notes.";
+    el.textContent = "Get class reminders, messages and new note alerts.";
   }
 }
 
@@ -720,7 +738,7 @@ async function fetchJson(url,options={},ms=20000) {
 
 async function syncNow(manual = false) {
   if (!ownerId || ownerId !== getCachedUser()?.id) return;
-  if (isSyncing) {
+  if (isSyncing || ilearn.busy) {
     syncAgain=true;
     return;
   }
@@ -775,6 +793,7 @@ async function syncNow(manual = false) {
       const serverAttemptIds = new Set((serverData.attempts || []).map((a) => a.client_attempt_id));
       const pendingAttempts = (outbox.attempts || []).filter((a) => !serverAttemptIds.has(a.client_attempt_id));
 
+      guardIlearn(serverData);
       cache = {
         ...serverData,
         quizzes: [...pendingQuizzes, ...(serverData.quizzes || [])],
@@ -923,7 +942,6 @@ function renderTaskCard(t, idx, compactSubject = false) {
       <div class="card-actions-inline">
         ${href ? `<a class="inline-link" href="${escapeHtml(href)}" target="${installed ? "_self" : "_blank"}" rel="noopener noreferrer">Open <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5H4v15h15v-5M11 13 20 4m-7 0h7v7"/></svg></a>` : ""}
         ${installed ? `<button type="button" class="icon-btn copy-source" aria-label="Copy link for browser" title="Copy link for browser"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></svg></button>` : ""}
-        ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="task" data-id="${escapeHtml(t.external_id)}">Delete</button>` : ""}
       </div>
     </div>
     <h3>${copyHtml(t.title)}</h3>
@@ -950,6 +968,11 @@ function postedTime(task) {
 
 function renderTasks() {
   renderNextClassBanner();
+  if (!hasIlearnFeed()) {
+    document.getElementById("today-strip").replaceChildren();
+    document.getElementById("tasks-list").replaceChildren();
+    return;
+  }
   const seenKeys = new Set();
   const tasks = (cache.tasks || []).filter((t) => {
     if (isHiddenCourse(t.course_code)) return false;
@@ -1074,7 +1097,8 @@ function renderSubjects() {
   indexEl.classList.add("hidden");
   detailEl.classList.remove("hidden");
 
-  const showTasks = subjectSubTab === "all" || subjectSubTab === "updates";
+  if (!hasIlearnFeed() && subjectSubTab==="updates") subjectSubTab="all";
+  const showTasks = hasIlearnFeed() && (subjectSubTab === "all" || subjectSubTab === "updates");
   const showQuizzes = subjectSubTab === "all" || subjectSubTab === "quizzes";
   const showModules = subjectSubTab === "all" || subjectSubTab === "modules";
 
@@ -1111,7 +1135,7 @@ function renderSubjects() {
       <button type="button" id="back-to-subjects-btn" class="secondary back-btn">← ${subjectOrigin?.tab && subjectOrigin.tab!=="subjects" ? TAB_TITLES[subjectOrigin.tab] : "All subjects"}</button>
       <h2 class="subject-hero-title">${studio.courseIcon(subj.code)}${escapeHtml(subj.code)}${subj.name ? ` — ${escapeHtml(subj.name)}` : ""}</h2>
       <div class="no-margin meta">${escapeHtml(
-        [subj.professor, `${subj.tasks.length} update${subj.tasks.length===1?"":"s"}`,
+        [subj.professor, hasIlearnFeed() && `${subj.tasks.length} update${subj.tasks.length===1?"":"s"}`,
          `${subj.quizzes.length} quiz${subj.quizzes.length===1?"":"zes"}`]
           .filter(Boolean)
           .join(" · ")
@@ -1119,7 +1143,7 @@ function renderSubjects() {
       ${planner.subject(subj)}
       <div class="space-before chips">
         <button type="button" class="chip ${subjectSubTab === "all" ? "active" : ""}" data-subj-tab="all">All</button>
-        <button type="button" class="chip ${subjectSubTab === "updates" ? "active" : ""}" data-subj-tab="updates">Updates (${subj.tasks.length})</button>
+        <button type="button" ${hasIlearnFeed()?"":"hidden"} class="chip ${subjectSubTab === "updates" ? "active" : ""}" data-subj-tab="updates">Updates (${subj.tasks.length})</button>
         <button type="button" class="chip ${subjectSubTab === "quizzes" ? "active" : ""}" data-subj-tab="quizzes">Quizzes (${subj.quizzes.length})</button>
         <button type="button" class="chip ${subjectSubTab === "modules" ? "active" : ""}" data-subj-tab="modules">Notes</button>
       </div>
@@ -2245,12 +2269,14 @@ async function triggerInstall() {
 }
 
 function renderAll() {
+  ilearn.render();
   renderTasks();
   renderQuizzes();
   renderSubjects();
   if(currentTab==="home") motion.stagger("home","#course-row button");
   renderSchedule();
   renderModules();
+  if (document.getElementById("search-sheet").open) planner.search();
 
   const name = localStorage.getItem(NAME_KEY) || "";
   let username = "";
@@ -2312,7 +2338,7 @@ function getCurrentActivity() {
     return quizFolderCourse ? `Browsing ${quizCourseLabel(quizFolderCourse)} quizzes` : "In quiz arcade";
   }
   const map = {
-    home: "Checking updates",
+    home: "Viewing home",
     subjects: "Browsing subjects",
     schedule: "Viewing schedule",
     modules: "Reading notes",
@@ -3976,6 +4002,7 @@ if ("serviceWorker" in navigator) {
 
 initTheme();
 library.init();
+ilearn.init();
 planner.init();
 studio.init();
 bindEvents();

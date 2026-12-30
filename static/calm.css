@@ -562,3 +562,13 @@ dialog[open],.quiz-picker-sheet,details[open]>:not(summary) { animation:bring-in
 :is([data-large],[data-web-large]) #quiz-runner .card-top { overflow-wrap:normal }
 :is([data-large],[data-web-large]) #quiz-runner .flashcard-controls { grid-template-columns:repeat(2,minmax(0,1fr)) }
 :is([data-large],[data-web-large]) #fc-toggle-btn { grid-area:1 / 1 / 2 / 3 }
+
+#ilearn-panel { min-width:0; overflow-wrap:anywhere }
+#ilearn-panel :is(form, #ilearn-owner, #ilearn-setup) { display:grid; gap:10px; margin-top:12px }
+#ilearn-panel :is(input, button) { width:100%; min-width:0; min-height:44px }
+#ilearn-panel :is(#ilearn-share, #ilearn-code) { text-transform:uppercase; font-weight:600; letter-spacing:.08em }
+#ilearn-panel #ilearn-share { color:var(--accent); background:var(--tint) }
+#ilearn-panel details button, #ilearn-leave { margin-top:8px }
+#ilearn-panel summary { cursor:pointer; padding:10px 0 }
+#ilearn-feedback:empty { display:none }
+#ilearn-feedback { margin:10px 0 0 }

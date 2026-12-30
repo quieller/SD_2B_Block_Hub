@@ -16,7 +16,10 @@ android {
         targetSdk 36
         versionCode 10
         versionName '1.0.9'
-        buildConfigField 'String', 'ORIGIN', '"https://sd2bblockhub-production.up.railway.app"'
+        // This branch requires its own backend and update channel.
+        def server = providers.gradleProperty('blockServer').orElse('https://localhost').get()
+        if (!(server ==~ /https:\/\/[A-Za-z0-9.-]+(:[0-9]{1,5})?/)) throw new GradleException("Expected HTTPS blockServer origin")
+        buildConfigField 'String', 'ORIGIN', '"'+server+'"'
     }
     buildFeatures {
         buildConfig true
@@ -37,7 +40,7 @@ android {
         }
         preview {
             initWith release
-            applicationIdSuffix '.preview'
+            applicationIdSuffix '.blocks'
             signingConfig signingConfigs.debug
             matchingFallbacks = ['release']
         }
@@ -47,8 +50,8 @@ android {
     buildFeatures.resValues = true
     if (config.exists()) {
         def json = new groovy.json.JsonSlurper().parse(config)
-        def client = json.client.find { it.client_info.android_client_info.package_name == 'app.twobyte.hub.preview' }
-        if (!client) throw new GradleException('Register app.twobyte.hub.preview in Firebase')
+        def client = json.client.find { it.client_info.android_client_info.package_name == 'app.twobyte.hub.blocks' }
+        if (!client) throw new GradleException('Register app.twobyte.hub.blocks in Firebase')
         buildTypes.preview {
             resValue 'string', 'google_app_id', client.client_info.mobilesdk_app_id
             resValue 'string', 'google_api_key', client.api_key.first().current_key
@@ -104,6 +107,12 @@ def prepareTools = tasks.register('prepareTools', Sync) {
 }
 android.sourceSets.main.assets.srcDir(assetsDir.get().asFile)
 tasks.named('preBuild').configure { dependsOn(prepareTools) }
+tasks.matching { it.name == 'prePreviewBuild' || it.name == 'preReleaseBuild' }.configureEach {
+    doFirst {
+        if (!providers.gradleProperty('blockServer').isPresent())
+            throw new GradleException('Set -PblockServer to your HTTPS server for this branch')
+    }
+}
 
 // Stage the two public files separately from the Android project and private keys.
 tasks.register('stageUpdate') {
@@ -114,7 +123,7 @@ tasks.register('stageUpdate') {
         dir.mkdirs()
         def apkDir = buildRoot.dir("outputs/apk/preview").get().asFile
         def meta = new groovy.json.JsonSlurper().parse(new File(apkDir,'output-metadata.json'))
-        assert meta.applicationId == 'app.twobyte.hub.preview'
+        assert meta.applicationId == 'app.twobyte.hub.blocks'
         def item = meta.elements.first()
         def apk = new File(dir,"2BYTE-${item.versionCode}.apk")
         apk.bytes = new File(apkDir,item.outputFile).bytes
