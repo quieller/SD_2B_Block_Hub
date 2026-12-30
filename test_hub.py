@@ -21,7 +21,7 @@ class HubTests(unittest.TestCase):
         hub._RATE_BUCKETS.clear()
         hub.ARENA_ROOMS.clear()
         with hub.get_db() as conn:
-            for table in ("attempts", "users", "members", "admin_messages", "android_devices"):
+            for table in ("attempts", "users", "members", "admin_messages", "android_devices", "ilearn_blocks", "push_subscriptions"):
                 conn.execute(f"DELETE FROM {table}")
         self.guest = hub.app.test_client()
         self.admin, self.aid = self.register("officer")
@@ -259,7 +259,8 @@ class HubTests(unittest.TestCase):
         self.assertEqual(self.guest.get("/api/class-reminders").status_code,401)
         for link in ["https://meet.google.com.example.org/abc-defg-hij","javascript:alert(1)","https://meet.google.com/"]:
             self.assertEqual(self.admin.post(path,json={"links":{"IT 2206":link}}).status_code,400)
-        block = self.student.post("/api/ilearn/block",json=dict(action="create",owner_id=self.sid)).json
+        block = self.create_block("Meet test")
+        self.assertEqual(self.join(self.student,self.sid,block["code"]).status_code,200)
         posts = []
         def post(key, url):
             posts.append(dict(external_id=key,title="Online class",kind="announcement",
@@ -289,35 +290,47 @@ class HubTests(unittest.TestCase):
         self.admin.post(path,json={"links":{}})
         self.assertEqual(self.admin.get("/join/2206").location,"/")
 
-    def test_optional_blocks(self):
-        from sync_from_scraper import normalize_tasks
+    def create_block(self,name):
+        response = self.admin.post("/api/admin/ilearn/blocks",
+            json=dict(owner_id=self.aid,action="create",name=name))
+        self.assertEqual(response.status_code,200)
+        data = response.json
+        block = next(b for b in data["blocks"] if b["id"]==data["block_id"])
+        self.assertNotIn(data["setup"],str(self.admin.get("/api/admin/ilearn/blocks").json))
+        paired = self.guest.post("/api/ilearn/pair",json=dict(setup=data["setup"]))
+        self.assertEqual(paired.status_code,200)
+        self.assertEqual(self.guest.post("/api/ilearn/pair",json=dict(setup=data["setup"])).status_code,403)
+        return dict(block,upload_key=paired.json["upload_key"])
+
+    def join(self,client,uid,code):
+        return client.post("/api/ilearn/block",json=dict(action="join",owner_id=uid,code=code))
+
+    def test_managed_blocks(self):
         member, mid = self.register("classmate")
-        route = "/api/ilearn/block"
-        def manage(client,uid,action,bid=None,code=None):
-            return client.post(route,json=dict(owner_id=uid,action=action,block_id=bid,code=code))
+        route = "/api/admin/ilearn/blocks"
+        def manage(client,uid,action,bid,**extra):
+            return client.post(route,json=dict(owner_id=uid,action=action,block_id=bid,**extra))
         def feed(client):
             return client.get("/api/sync").json
         def upload(key,items):
-            return self.guest.post("/api/ilearn/ingest",json=dict(tasks=items),
-                                   headers={"X-Ingest-Token":key})
+            return self.guest.post("/api/ilearn/ingest",json=dict(tasks=items),headers={"X-Ingest-Token":key})
+        self.assertEqual(self.admin.get("/api/auth/me").json["user"]["role"],"super_admin")
         self.assertIsNone(feed(member)["ilearn_block"])
         self.assertFalse(feed(member)["tasks"])
-        self.assertEqual(manage(self.guest,self.sid,"create").status_code,401)
-        self.assertEqual(manage(self.student,self.aid,"create").status_code,409)
-        owner = manage(self.student,self.sid,"create").json
-        key = owner["upload_key"]
-        bid = owner["ilearn_block"]["id"]
-        code = owner["ilearn_block"]["code"]
-        self.assertNotIn(key, str(feed(self.student)))
-        self.assertEqual(manage(member,mid,"join",code="wrong").status_code,404)
-        joined = manage(member,mid,"join",code=code.lower()[:5]+"-"+code.lower()[5:]).json
+        self.assertEqual(self.student.post("/api/ilearn/block",json=dict(action="create",owner_id=self.sid)).status_code,403)
+        one, two = self.create_block("SD 2B"), self.create_block("SD 2C")
+        bid, code, key = one["id"],one["code"],one["upload_key"]
+        self.assertEqual(self.guest.post("/api/ilearn/pair",json=dict(setup=code)).status_code,400)
+        self.assertEqual(self.join(member,mid,"wrong").status_code,404)
+        joined = self.join(member,mid,code.lower()[:5]+"-"+code.lower()[5:]).json
         self.assertIsNone(joined["ilearn_block"]["updated_at"])
         self.assertNotIn("code",joined["ilearn_block"])
-        self.assertEqual(manage(member,mid,"rekey",bid).status_code,403)
-        self.assertEqual(manage(member,mid,"delete",bid).status_code,403)
-        items = normalize_tasks([dict(id="a",type="announcement",task_name="Group one",
-             subject="IT 2206",description="Join https://meet.google.com/abc-defg-hij"),
-             dict(id="b",type="task",task_name="Lesson",subject="IT 2206",deadline="2027-01-12")])
+        self.assertNotIn(key,str(feed(member)))
+        self.assertEqual(self.join(self.student,self.sid,code).status_code,200)
+        self.assertEqual(self.join(self.admin,self.aid,two["code"]).status_code,200)
+        items = [dict(external_id="a",kind="announcement",title="Group one",
+                 course_code="IT 2206",body="Join https://meet.google.com/abc-defg-hij"),
+                 dict(external_id="b",kind="task",title="Lesson",course_code="IT 2206",due_at="2027-01-12")]
         self.assertEqual(upload(code,items).status_code,401)
         with patch.object(hub,"send_push_to_all") as push:
             self.assertTrue(upload(key,items).json["changed"])
@@ -329,25 +342,142 @@ class HubTests(unittest.TestCase):
         self.assertEqual(len(snapshot["tasks"]),2)
         self.assertIn("IT 2206",snapshot["class_reminders"]["links"])
         self.assertEqual(self.admin.get("/join/2206").location,"/")
-        other = manage(self.admin,self.aid,"create").json
-        upload(other["upload_key"],[dict(items[1],title="Other block")])
+        upload(two["upload_key"],[dict(items[1],title="Other block")])
         self.assertNotIn("Other block",str(feed(member)))
         self.assertNotIn("Group one",str(feed(self.admin)))
         self.assertNotEqual(feed(self.admin)["tasks"][0]["external_id"],snapshot["tasks"][1]["external_id"])
-        self.assertEqual(manage(member,mid,"leave",bid).status_code,200)
+
+        self.assertEqual(manage(self.admin,self.aid,"promote",two["id"],user_id=self.sid).status_code,404)
+        self.assertEqual(manage(self.admin,self.aid,"promote",bid,user_id=self.sid).status_code,200)
+        self.assertEqual(self.student.get("/api/auth/me").json["user"]["role"],"block_admin")
+        self.assertEqual(feed(self.student)["role"],"block_admin")
+        permitted = self.student.get(route).json["blocks"]
+        self.assertEqual([b["id"] for b in permitted],[bid])
+        self.assertEqual(len(permitted[0]["members"]),2)
+        self.assertNotIn("admin-message-form",self.student.get("/api/admin/panel").text)
+        for path in ("/api/admin/stats","/api/presence"):
+            self.assertEqual(self.student.get(path).status_code,403)
+        for path in ("/api/admin/users/"+self.aid+"/ban","/api/admin/users/"+mid+"/reset",
+                     "/api/admin/quizzes/import","/api/admin/class-reminders","/api/admin/messages","/api/admin/push/test"):
+            self.assertEqual(self.student.post(path,json={}).status_code,403,path)
+        for action in ("promote","demote","create","pause","resume","delete"):
+            self.assertEqual(manage(self.student,self.sid,action,bid,user_id=mid).status_code,403)
+        for action in ("rotate","rekey","disconnect","remove"):
+            self.assertEqual(manage(self.student,self.sid,action,two["id"],user_id=self.aid).status_code,403)
+        self.assertEqual(manage(self.student,self.sid,"remove",bid,user_id=self.aid).status_code,404)
+        self.assertEqual(manage(self.student,self.sid,"remove",bid,user_id=self.sid).status_code,403)
+        self.assertEqual(manage(self.admin,self.aid,"pause",bid).status_code,200)
         self.assertFalse(feed(member)["tasks"])
-        self.assertNotIn("IT 2206",member.get("/api/class-reminders").json["links"])
-        new = manage(self.student,self.sid,"rotate",bid).json["ilearn_block"]["code"]
-        self.assertEqual(manage(member,mid,"join",code=code).status_code,404)
-        self.assertEqual(manage(member,mid,"join",code=new).status_code,200)
-        key2 = manage(self.student,self.sid,"rekey",bid).json["upload_key"]
+        self.assertEqual(upload(key,items).status_code,409)
+        self.assertEqual(manage(self.student,self.sid,"rekey",bid).status_code,403)
+        self.assertEqual(manage(self.admin,self.aid,"resume",bid).status_code,200)
+
+        msg="/api/admin/ilearn/message"
+        with hub.get_db() as db:
+            for uid in (mid,self.aid):
+                db.execute("INSERT INTO android_devices VALUES(?,?,?,?)",(uid,uid,2 if uid==self.aid else 1,hub.time.time()))
+                db.execute("INSERT INTO push_subscriptions(endpoint,subscription_json,member_name,user_id,created_at) VALUES(?,?,?,?,?)",
+                    (uid,'{"endpoint":"'+uid+'"}',"Same Name",uid,hub.now_iso()))
+        with patch.dict(os.environ,FCM_SERVICE_ACCOUNT_JSON=""), patch.object(hub,"webpush") as pushed:
+            data=dict(owner_id=self.sid,body="Block news",block_id=two["id"])
+            self.assertEqual(self.student.post(msg,json=data).status_code,403)
+            result=self.student.post(msg,json=dict(data,block_id=bid))
+            self.assertEqual(result.status_code,200)
+            self.assertEqual(result.json["android"]["devices"],1)
+            self.assertEqual(pushed.call_count,1)
+            self.assertEqual(pushed.call_args.kwargs["subscription_info"]["endpoint"],mid)
+        self.assertTrue(member.get("/api/messages").json["messages"])
+        self.assertFalse(self.admin.get("/api/messages").json["messages"])
+        self.assertTrue(member.get("/api/android/reminders").json["alerts"])
+        self.assertFalse(self.admin.get("/api/android/reminders").json["alerts"])
+        self.assertEqual(manage(self.student,self.sid,"remove",bid,user_id=mid).status_code,200)
+        self.assertFalse(member.get("/api/messages").json["messages"])
+        self.assertFalse(member.get("/api/android/reminders").json["alerts"])
+        self.assertFalse(feed(member)["tasks"])
+        self.assertEqual(self.join(member,mid,code).status_code,404)
+        new=manage(self.student,self.sid,"rotate",bid).json["blocks"][0]["code"]
+        self.assertEqual(self.join(member,mid,new).status_code,200)
+        setup=manage(self.student,self.sid,"rekey",bid).json["setup"]
         self.assertEqual(upload(key,items).status_code,401)
+        key2=self.guest.post("/api/ilearn/pair",json=dict(setup=setup)).json["upload_key"]
         self.assertEqual(upload(key2,items[:1]).status_code,200)
-        self.assertEqual(len(feed(member)["tasks"]),1)
-        self.assertEqual(manage(self.student,self.sid,"delete",bid).status_code,200)
+        self.assertEqual(manage(self.admin,self.aid,"demote",bid,user_id=self.sid).status_code,200)
+        self.assertEqual(self.student.get(route).status_code,403)
         self.assertEqual(upload(key2,items).status_code,401)
+        self.assertEqual(manage(self.admin,self.aid,"promote",bid,user_id=self.sid).status_code,200)
+        self.assertEqual(self.student.post("/api/ilearn/block",
+            json=dict(action="leave",owner_id=self.sid,block_id=bid)).status_code,200)
+        self.assertEqual(self.student.get(route).status_code,403)
+        self.assertEqual(self.join(self.student,self.sid,new).status_code,200)
+        self.assertEqual(self.student.get(route).status_code,403)
+        self.assertEqual(manage(self.admin,self.aid,"delete",bid).status_code,200)
         self.assertIsNone(feed(member)["ilearn_block"])
         self.assertTrue(feed(self.admin)["tasks"])
+        with hub.get_db() as db:
+            db.execute("DELETE FROM push_subscriptions")
+
+    def test_block_admin_recovery_and_suspension(self):
+        block = self.create_block("SD 2D")
+        self.assertEqual(self.join(self.student,self.sid,block["code"]).status_code,200)
+        base = "/api/admin/users/"+self.sid
+        recovery = self.admin.post(base+"/reset").json["code"]
+        route = "/api/admin/ilearn/blocks"
+        grant = dict(owner_id=self.aid,user_id=self.sid,block_id=block["id"],action="promote")
+        self.assertEqual(self.admin.post(route,json=grant).status_code,200)
+        users = {u["id"]:u for u in self.admin.get("/api/admin/stats").json["users"]}
+        self.assertEqual(users[self.sid]["role"],"block_admin")
+        self.assertEqual(users[self.sid]["block_name"],"SD 2D")
+        self.assertEqual(users[self.aid]["role"],"super_admin")
+        self.assertEqual(self.guest.post("/api/auth/reset", json=dict(
+            username="student",password="new-password",code=recovery)).status_code,400)
+        self.assertEqual(self.admin.post(base+"/ban",json={}).status_code,200)
+        self.assertEqual(self.student.get(route).status_code,401)
+        self.assertEqual(self.admin.post(route,json=grant).status_code,409)
+        self.assertEqual(self.admin.post(base+"/unban",json={}).status_code,200)
+        self.student.post("/api/auth/login",json=dict(username="student",password="test-password"))
+        self.assertEqual(self.student.get(route).status_code,403)
+        self.assertEqual(self.guest.post("/api/ilearn/ingest",json={"check":True},
+            headers={"X-Ingest-Token":block["upload_key"]}).status_code,401)
+        self.assertEqual(self.admin.post(route,json=grant).status_code,200)
+        setup = self.student.post(route,json=dict(action="rekey",owner_id=self.sid,
+            block_id=block["id"])).json["setup"]
+        reset = hub.app.test_cli_runner().invoke(args=["set-role","student","student"])
+        self.assertEqual(reset.exit_code,0)
+        self.assertEqual(self.guest.post("/api/ilearn/pair",json={"setup":setup}).status_code,403)
+
+    def test_scraper_package(self):
+        import io, zipfile, json
+        with patch.dict(os.environ, PUBLIC_URL="https://blocks.example"):
+            response=self.guest.get("/downloads/2BYTE-scraper.zip",headers={"Host":"untrusted.example"})
+        self.assertEqual(response.status_code,200)
+        with zipfile.ZipFile(io.BytesIO(response.data)) as archive:
+            self.assertEqual(set(archive.namelist()),{"Start.cmd","client.py","reader.py","server.json"})
+            self.assertEqual(json.loads(archive.read("server.json")),{"origin":"https://blocks.example"})
+            for name in ("client.py","reader.py"):
+                compile(archive.read(name),name,"exec")
+        setup=self.admin.post("/api/admin/ilearn/blocks",json=dict(owner_id=self.aid,action="create",name="Expiry")).json["setup"]
+        with hub.get_db() as db:
+            db.execute("UPDATE ilearn_blocks SET pair_until=0")
+        self.assertEqual(self.guest.post("/api/ilearn/pair",json={"setup":setup}).status_code,403)
+
+    def test_migrate_block_ownership(self):
+        with patch.object(hub,"DB_PATH",hub.DB_PATH.with_name("old-blocks.db")):
+            with hub.get_db() as db:
+                db.executescript("""
+                  CREATE TABLE ilearn_blocks(id TEXT PRIMARY KEY,owner TEXT UNIQUE,code TEXT,upload_hash TEXT,updated_at TEXT,posts TEXT);
+                  CREATE TABLE ilearn_members(user_id TEXT PRIMARY KEY,block_id TEXT REFERENCES ilearn_blocks(id) ON DELETE CASCADE);
+                  INSERT INTO ilearn_blocks VALUES ('bid','old','joincode','secret','now','[]');
+                  INSERT INTO ilearn_members VALUES ('old','bid');
+                  CREATE TABLE users(id TEXT PRIMARY KEY,is_banned INTEGER DEFAULT 0);
+                  INSERT INTO users(id) VALUES ('old');
+                  CREATE TABLE admin_messages(id TEXT PRIMARY KEY);
+                """)
+                hub.blocks.initialize(db)
+            with hub.get_db() as db:
+                hub.blocks.initialize(db)
+                self.assertFalse(hub.blocks.is_manager(db,"old","bid"))
+                self.assertEqual(hub.ilearn_feed(db,"old")[0]["id"],"bid")
+                self.assertIsNone(db.execute("SELECT upload_hash FROM ilearn_blocks").fetchone()[0])
 
     def test_admin_push_only_on_requested_device(self):
         import json

@@ -663,26 +663,7 @@
                 <label for="ilearn-code">Block code</label>
                 <input id="ilearn-code" placeholder="XXXXX-XXXXX" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
                 <button type="submit">Join block</button>
-                <button type="button" class="secondary" data-block-action="create">Set up a block</button>
               </form>
-              <div id="ilearn-owner" hidden>
-                <label for="ilearn-share">Share this code with classmates</label>
-                <input id="ilearn-share" readonly>
-                <button class="secondary" id="ilearn-copy" type="button">Copy block code</button>
-                <div id="ilearn-setup" hidden>
-                  <label for="ilearn-key">Private scraper key · shown once</label>
-                  <input type="password" id="ilearn-key" readonly autocomplete="off">
-                  <button type="button" class="secondary" id="ilearn-reveal">Show key</button>
-                  <p class="meta">On your PC, run <code>py sync_from_scraper.py --watch</code> in the app folder. Enter <strong id="ilearn-origin"></strong> and the private key. Only share the block code.</p>
-                  <button type="button" id="ilearn-done">Done</button>
-                </div>
-                <details>
-                  <summary>Manage block</summary>
-                  <button type="button" class="secondary" data-block-action="rotate">Change block code</button>
-                  <button type="button" class="secondary" data-block-action="rekey">Replace scraper key</button>
-                  <button type="button" class="secondary" data-block-action="delete">Delete block</button>
-                </details>
-              </div>
               <button type="button" class="secondary" id="ilearn-leave" data-block-action="leave" hidden>Leave block</button>
               <p id="ilearn-feedback" class="meta" role="status"></p>
             </section>

@@ -92,6 +92,8 @@ function renderAdminUI() {
             const banned = Boolean(u.is_banned);
             const isOnline = Boolean(u.is_online) && !banned;
             const joined = formatShortTime(u.created_at);
+            const adminRole = u.role==="super_admin" ? "Super admin" : u.role==="block_admin" ? "Block admin" : "";
+            const affiliation = [adminRole,u.block_name].filter(Boolean).join(" · ");
             return `<div class="admin-member-row ${banned ? "is-banned" : ""}">
               <div class="admin-member-info">
                 <div class="admin-member-top">
@@ -104,11 +106,12 @@ function renderAdminUI() {
                       : `<span class="pill pill-task">Offline</span>`
                   }
                 </div>
+                ${affiliation ? '<div class="caption-gap meta">'+escapeHtml(affiliation)+'</div>' : ""}
                 <div class="caption-gap meta">@${escapeHtml(u.username)}${isOnline && u.activity ? ` · <strong>${escapeHtml(u.activity)}</strong>` : ""}${!isOnline && joined ? ` · Joined ${escapeHtml(joined)}` : ""}${banned && u.ban_reason ? ` · ${escapeHtml(u.ban_reason)}` : ""}</div>
               </div>
               <div class="admin-member-actions">
                 <button type="button" class="secondary admin-mini-btn" data-user-action="msg" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Message</button>
-                ${u.role === "student" ? `<button type="button" class="secondary admin-mini-btn" data-user-action="reset" data-user-id="${escapeHtml(u.id)}" data-user-name="@${escapeHtml(u.username)}">Reset password</button>` : ""}
+                ${u.role !== "super_admin" ? `<button type="button" class="secondary admin-mini-btn" data-user-action="reset" data-user-id="${escapeHtml(u.id)}" data-user-name="@${escapeHtml(u.username)}">Reset password</button>` : ""}
                 <button type="button" class="secondary admin-mini-btn" data-user-action="kick" data-user-id="${escapeHtml(u.id)}" data-user-name="${escapeHtml(u.display_name)}">Kick</button>
                 ${
                   banned
@@ -148,7 +151,7 @@ function renderAdminUI() {
               ? target
                 ? `To: ${target.display_name}`
                 : "To: Member"
-              : "Broadcast (All)";
+              : m.block_id ? "Block announcement" : "Broadcast (All)";
             const when = formatShortTime(m.created_at);
             return `<div class="admin-sent-row">
               <div class="admin-sent-info">
@@ -527,7 +530,176 @@ function bindReminderSettings() {
   update();
 }
 
+function bindBlocks() {
+  const panel=document.getElementById("blocks-admin");
+  const el=id=>panel.querySelector("#"+id);
+  const feedback=el("block-feedback"), list=el("block-list"), setup=el("block-setup");
+  const instructions=el("block-instructions");
+  const escape=escapeHtml;
+  let busy=false;
+  function clearSetup() {
+    instructions.value="";
+    setup.hidden=true;
+    delete setup.dataset.block;
+  }
+  function render(blocks) {
+    const opened=new Set(Array.from(list.querySelectorAll("details[open]"),d=>d.id));
+    const action=(value,label,warning=false)=>`<button type="button" class="secondary${warning?" warning":""}" data-block-do="${value}">${label}</button>`;
+    function member(m,paused) {
+      const label=({super_admin:"Super admin",block_admin:"Block admin",student:"Student"})[m.role];
+      const allow=isAdmin || (!paused && m.role==="student");
+      return `<div class="block-actions block-member" data-user="${escape(m.id)}">
+        <span>${escape(m.name)} (@${escape(m.username)})<small class="meta">${label}</small></span>
+        ${isAdmin && m.role!=="super_admin" ? (m.role==="block_admin" ?
+          action("demote","Revoke admin",true):action("promote","Make block admin")):""}
+        ${allow && m.role!=="super_admin" ? action("remove","Remove",true):""}</div>`;
+    }
+    const drafts=new Map(Array.from(list.querySelectorAll(".block-notice textarea"),
+      t=>[t.closest("[data-block-id]").dataset.blockId,t.value]));
+    list.innerHTML=blocks.map(b=>{
+      const id=escape(b.id), code=escape(b.code.slice(0,5)+"-"+b.code.slice(5));
+      const state=b.paused ? "Paused" : b.paired ? "Paired" : b.waiting_until ? "Awaiting setup" : "Disconnected";
+      const checked=b.last_check ? "Last check "+new Date(b.last_check).toLocaleString() : "No successful check yet";
+      return `<article class="block-controls" data-block-id="${id}">
+        <h4>${escape(b.name)}</h4>
+        <p class="meta">${state} · ${b.count} ${b.count===1?"post":"posts"}<br>${escape(checked)}</p>
+        <div class="block-actions"><div><small>Classmate code</small><strong class="join-code">${code}</strong></div>
+          ${action("copy","Copy code")}</div>
+        <details id="members-${id}"><summary>Members (${b.members.length})</summary>
+          ${b.members.map(m=>member(m,b.paused)).join("") || '<p class="meta">No one has joined yet.</p>'}
+        </details>
+        ${!b.paused ? `<details id="notice-${id}"><summary>Send a block announcement</summary>
+          <form class="block-notice">
+            <label>Message for ${escape(b.name)}<textarea maxlength="1000" rows="3" required></textarea></label>
+            <button type="submit">Send to this block</button>
+            <p class="meta" role="status"></p>
+          </form>
+        </details>` : ""}
+        ${isAdmin || !b.paused ? `<details id="manage-${id}"><summary>Manage block</summary>
+          <div class="block-actions">
+            ${isAdmin?action(b.paused?"resume":"pause",b.paused?"Resume feed":"Pause feed"):""}
+            ${action("rotate","Change join code")}
+            ${!b.paused?action("rekey",b.paired?"Replace scraper":"New setup code"):""}
+            ${b.paired||b.waiting_until?action("disconnect","Disconnect scraper"):""}
+            ${isAdmin?action("delete","Delete block",true):""}
+          </div>
+        </details>` : ""}
+      </article>`;
+    }).join("") || '<p class="meta">Create a block to get its join code and private scraper setup.</p>';
+    for (const t of list.querySelectorAll(".block-notice textarea"))
+      t.value=drafts.get(t.closest("[data-block-id]").dataset.blockId)||"";
+    for (const details of list.querySelectorAll("details")) details.open=opened.has(details.id);
+    if (!blocks.some(b=>b.id===setup.dataset.block && b.waiting_until)) clearSetup();
+  }
+  async function update(action, extra={}) {
+    if (busy || !canManage() || getCachedUser()?.id!==ownerId) return;
+    busy=true;
+    if (el("block-create")) el("block-create").querySelector("button").disabled=true;
+    feedback.textContent="Loading…";
+    try {
+      const {res,data}=await fetchJson("/api/admin/ilearn/blocks",action ? {
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action,owner_id:ownerId,...extra})
+      } : {});
+      if (!panel.isConnected || !canManage() || getCachedUser()?.id!==ownerId) return;
+      if (res.status===403) checkNameGate();
+      if (!res.ok || !Array.isArray(data?.blocks)) {
+        feedback.textContent=data?.error || "Unable to load blocks.";
+        return;
+      }
+      render(data.blocks);
+      if (action==="create") el("block-create").reset();
+      if (data.setup) {
+        const name=data.blocks.find(b=>b.id===data.block_id).name;
+        const code=data.setup.match(/.{4}/g).join("-");
+        el("block-setup-title").textContent=name+" · Private setup";
+        instructions.value=[
+          "2BYTE · "+name+" · Keep this private",
+          "1. On Windows with Python 3.11+, download "+location.origin+"/downloads/2BYTE-scraper.zip",
+          "2. Extract the ZIP and open Start.cmd.",
+          "3. Enter "+code+" and sign in on iLearnU. Choose the classes to share."
+        ].join("\n");
+        setup.dataset.block=data.block_id;
+        setup.hidden=false;
+        setup.scrollIntoView({block:"nearest"});
+      }
+      feedback.textContent=action==="remove"?"Member removed and join code changed.":action?"Saved.":"";
+      if (action && isAdmin) fetchAdminStats().then(renderAdminUI);
+      if (action && data.block_id===cache.ilearn_block?.id) syncNow();
+    } catch {
+      feedback.textContent="Could not confirm the result. Refresh before trying again.";
+    } finally {
+      busy=false;
+      if (el("block-create")) el("block-create").querySelector("button").disabled=false;
+    }
+  }
+  async function copy(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("Copied.");
+    } catch {
+      if (!setup.hidden && text===instructions.value) instructions.select();
+      toast("Select the text and copy it manually.",true);
+    }
+  }
+  const prompts={
+    pause:"Hide updates and stop imports and new joins until you resume?",
+    remove:"Remove this member and change the join code? Removing an admin also disconnects the scraper.",
+    promote:"Grant access to manage this block’s scraper, roster, join code and announcements?",
+    demote:"Revoke block admin access and disconnect the scraper? Issue a new setup code to reconnect.",
+    rotate:"Change the join code? Current members will keep access.",
+    rekey:"Disconnect the old scraper and issue a new one-time setup code?",
+    disconnect:"Revoke this scraper and any unused setup code? Existing posts will stay visible.",
+    delete:"Delete the block and its feed for everyone? This cannot be undone."
+  };
+  if (el("block-create")) el("block-create").onsubmit=e=>{
+    e.preventDefault();
+    update("create",{name:el("block-name").value.trim()});
+  };
+  el("copy-setup").onclick=()=>copy(instructions.value);
+  el("dismiss-setup").onclick=clearSetup;
+  el("blocks-refresh").onclick=()=>update();
+  list.onsubmit=async e=>{
+    e.preventDefault();
+    const form=e.target, row=form.closest("[data-block-id]");
+    const text=form.querySelector("textarea"), status=form.querySelector("p"), button=form.querySelector("button");
+    const body=text.value.trim();
+    if (busy || !body || !confirm("Send this announcement to "+row.querySelector("h4").textContent+" only?")) return;
+    busy=true;
+    button.disabled=true;
+    status.textContent="Sending…";
+    try {
+      const {res,data}=await fetchJson("/api/admin/ilearn/message",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({block_id:row.dataset.blockId,owner_id:ownerId,body})
+      });
+      if (!res.ok) { status.textContent=data?.error || "Could not send."; return; }
+      if (text.value.trim()===body) form.reset();
+      status.textContent="Sent to this block’s inbox.";
+      fetchUserMessages();
+    } catch {
+      status.textContent="Could not confirm delivery. Check before sending again.";
+    } finally { busy=false; button.disabled=false; }
+  };
+  list.onclick=e=>{
+    const button=e.target.closest("[data-block-do]");
+    if (!button || busy) return;
+    const row=button.closest("[data-block-id]");
+    const action=button.dataset.blockDo;
+    if (action==="copy") return copy(row.querySelector(".join-code").textContent);
+    const member=button.closest("[data-user]")?.querySelector("span")?.firstChild.textContent;
+    const label=[row.querySelector("h4").textContent,member].filter(Boolean).join(" · ");
+    if (prompts[action] && !confirm(label+"\n"+prompts[action])) return;
+    update(action,{block_id:row.dataset.blockId,user_id:button.closest("[data-user]")?.dataset.user});
+  };
+  panel.addEventListener("refresh-blocks",()=>update());
+  window.addEventListener("pagehide",clearSetup,{once:true});
+  update();
+}
+
 function bindManagement() {
+  bindBlocks();
+  if (!isAdmin) return;
   bindReminderSettings();
   document.getElementById("admin-message-form").addEventListener("submit", handleAdminSendMessage);
 

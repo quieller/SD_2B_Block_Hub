@@ -563,12 +563,30 @@ dialog[open],.quiz-picker-sheet,details[open]>:not(summary) { animation:bring-in
 :is([data-large],[data-web-large]) #quiz-runner .flashcard-controls { grid-template-columns:repeat(2,minmax(0,1fr)) }
 :is([data-large],[data-web-large]) #fc-toggle-btn { grid-area:1 / 1 / 2 / 3 }
 
-#ilearn-panel { min-width:0; overflow-wrap:anywhere }
-#ilearn-panel :is(form, #ilearn-owner, #ilearn-setup) { display:grid; gap:10px; margin-top:12px }
-#ilearn-panel :is(input, button) { width:100%; min-width:0; min-height:44px }
-#ilearn-panel :is(#ilearn-share, #ilearn-code) { text-transform:uppercase; font-weight:600; letter-spacing:.08em }
-#ilearn-panel #ilearn-share { color:var(--accent); background:var(--tint) }
-#ilearn-panel details button, #ilearn-leave { margin-top:8px }
-#ilearn-panel summary { cursor:pointer; padding:10px 0 }
-#ilearn-feedback:empty { display:none }
-#ilearn-feedback { margin:10px 0 0 }
+#ilearn-panel,#blocks-admin { min-width:0; overflow-wrap:anywhere }
+#ilearn-join,#block-create,#block-list,.block-controls,#block-setup { display:grid; gap:10px; margin-top:12px }
+#ilearn-panel :is(input, button),#block-create :is(input,button) { width:100%; min-width:0; min-height:44px }
+#ilearn-code { text-transform:uppercase; font-weight:600; letter-spacing:.08em }
+#ilearn-leave { margin-top:8px }
+#ilearn-feedback:empty,#block-feedback:empty { display:none }
+#ilearn-feedback,#block-feedback { margin:10px 0 0 }
+#blocks-admin .section-header-row { flex-wrap:wrap; gap:8px }
+#blocks-admin :is(h3,h4,p) { margin:0 }
+#blocks-admin :is(.meta,summary) { line-height:1.45 }
+#blocks-admin > p { padding-top:8px }
+#block-setup,.block-controls { padding:14px; background:var(--lift); border-radius:var(--small); min-width:0 }
+#block-setup { background:var(--tint) }
+#block-instructions { font:inherit; width:100%; min-width:0; line-height:1.45 }
+.block-controls .join-code { display:block; letter-spacing:.08em; color:var(--accent); font-size:1.05rem }
+.block-controls summary { padding:10px 0; cursor:pointer }
+#blocks-admin .block-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between }
+#blocks-admin button { min-height:42px; white-space:normal; max-width:100% }
+#blocks-admin .block-actions button { flex:1 1 auto }
+#blocks-admin .block-member { padding:6px 0 }
+#blocks-admin .block-member button { flex:0 0 auto }
+#blocks-admin .warning { color:var(--warning) }
+
+.block-member .meta { display:block }
+.block-notice textarea { display:block; width:100%; margin:8px 0 }
+#blocks-admin .block-notice p { margin-top:6px }
+#profile-modes button { white-space:normal }

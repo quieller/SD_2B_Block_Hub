@@ -3,6 +3,7 @@ from contextlib import contextmanager
 import hashlib
 import hmac
 import json
+import ilearn_blocks as blocks
 import logging
 import os
 import re
@@ -20,7 +21,7 @@ from itsdangerous import BadData, URLSafeTimedSerializer
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from dotenv import load_dotenv
-from flask import Flask, g, jsonify, redirect, render_template, request, send_from_directory, session
+from flask import Flask, g, jsonify, redirect, render_template, request, send_file, send_from_directory, session
 from py_vapid import Vapid
 from pywebpush import WebPushException, webpush
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -460,22 +461,35 @@ def check_access():
     if not request.path.startswith(("/api/", "/modules/")):
         return
     if request.endpoint in {"health", "auth_register", "auth_login", "auth_logout",
-                            "auth_me", "complete_reset", "ingest_from_scraper"}:
+                            "auth_me", "complete_reset", "pair_ilearn_scraper", "ingest_from_scraper"}:
         return
     g.user = _get_session_user()
     if not g.user:
         return jsonify(error="Sign in to continue."), 401
     if request.path.startswith("/api/admin/") or request.endpoint == "get_presence":
-        if g.user["role"] != "admin":
-            return jsonify(error="Admin access required."), 403
+        if g.user["role"] == "super_admin":
+            return
+        # Block administrators have an explicit allowlist, never general admin access.
+        if g.user["role"] == "block_admin" and request.endpoint in {
+            "admin_panel", "admin_script", "admin_ilearn_blocks", "admin_block_message"
+        }:
+            return
+        return jsonify(error="Admin access required."), 403
 
 
 @app.cli.command("set-role")
 @click.argument("username")
-@click.argument("role", type=click.Choice(["student", "admin"]))
+@click.argument("role", type=click.Choice(["student", "super_admin", "admin"]))
 def set_role(username, role):
-    """Change the role of an existing, verified account."""
+    """Change the hub role. The original database stores super admins as 'admin'."""
+    role = "admin" if role == "super_admin" else role
     with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        previous = conn.execute("""SELECT block_id FROM ilearn_members m JOIN users u ON m.user_id=u.id
+                                   WHERE u.username=? AND m.is_admin=1""", (username,)).fetchone()
+        if previous:
+            blocks.revoke(conn, previous["block_id"])
+            conn.execute("UPDATE ilearn_members SET is_admin=0 WHERE user_id=(SELECT id FROM users WHERE username=?)", (username,))
         result = conn.execute(
             "UPDATE users SET role=?, session_version=session_version+1, "
             "reset_token_hash=NULL, reset_expires_at=NULL WHERE username=?",
@@ -483,7 +497,8 @@ def set_role(username, role):
         )
         if not result.rowcount:
             raise click.ClickException("No such account.")
-    click.echo(f"Updated @{username} to {role}. Sign in again.")
+    label = "super_admin" if role == "admin" else "student"
+    click.echo(f"Updated @{username} to {label}. Sign in again.")
 
 
 def _file_sha256(path: Path) -> str:
@@ -528,18 +543,6 @@ def init_db():
                 created_at TEXT NOT NULL
             );
 
-            CREATE TABLE IF NOT EXISTS ilearn_blocks (
-                id TEXT PRIMARY KEY,
-                owner TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
-                code TEXT NOT NULL UNIQUE,
-                upload_hash TEXT NOT NULL UNIQUE,
-                updated_at TEXT,
-                posts TEXT NOT NULL DEFAULT '[]'
-            );
-            CREATE TABLE IF NOT EXISTS ilearn_members (
-                user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-                block_id TEXT NOT NULL REFERENCES ilearn_blocks(id) ON DELETE CASCADE
-            );
             CREATE TABLE IF NOT EXISTS admin_messages (
                 id TEXT PRIMARY KEY,
                 target_user_id TEXT DEFAULT '',
@@ -647,6 +650,7 @@ def init_db():
             );
             """)
 
+        blocks.initialize(conn)
         _sync_hardcoded_schedule(conn)
 
         # Existing check marks mean done, never evidence of an official submission.
@@ -933,7 +937,7 @@ def _get_vapid_instance():
     return Vapid.from_string(raw_priv)
 
 
-def send_push_to_all_detailed(title, body, url="/", target_user_id="", *, tag="", expires_at=None, device_endpoint=None, exact_account=False):
+def send_push_to_all_detailed(title, body, url="/", target_user_id="", *, tag="", expires_at=None, device_endpoint=None, exact_account=False, block_id=None):
     try:
         vapid_obj = _get_vapid_instance()
     except Exception as exc:
@@ -943,7 +947,11 @@ def send_push_to_all_detailed(title, body, url="/", target_user_id="", *, tag=""
         return {"sent": 0, "total": 0, "errors": ["VAPID private key is missing."]}
 
     with get_db() as conn:
-        if device_endpoint is not None:
+        if block_id is not None:
+            rows = conn.execute("""SELECT p.endpoint,p.subscription_json FROM push_subscriptions p
+                JOIN ilearn_members m ON m.user_id=p.user_id JOIN users u ON u.id=m.user_id
+                WHERE m.block_id=? AND u.is_banned=0""", (block_id,)).fetchall()
+        elif device_endpoint is not None:
             # A test must never fall back to a display name or a broadcast.
             rows = conn.execute(
                 "SELECT endpoint, subscription_json FROM push_subscriptions WHERE user_id = ? AND endpoint = ?",
@@ -1579,7 +1587,7 @@ def arena_leave(code):
 
 @app.get("/api/admin/panel")
 def admin_panel():
-    return render_template("admin.html", lessons=HARDCODED_SCHEDULE)
+    return render_template("admin.html", lessons=HARDCODED_SCHEDULE, super_admin=g.user["role"]=="super_admin")
 
 
 @app.get("/api/admin/panel.js")
@@ -1651,7 +1659,12 @@ def admin_stats():
         online_by_id = {p["id"]: p for p in online_list}
         users = []
         for r in conn.execute(
-            "SELECT id, username, display_name, role, is_banned, ban_reason, created_at FROM users ORDER BY created_at DESC LIMIT 200"
+            """SELECT u.id,u.username,u.display_name,u.is_banned,u.ban_reason,u.created_at,
+                      CASE WHEN u.role='admin' THEN 'super_admin'
+                           WHEN m.is_admin=1 THEN 'block_admin' ELSE 'student' END AS role,
+                      b.name AS block_name
+               FROM users u LEFT JOIN ilearn_members m ON u.id=m.user_id
+               LEFT JOIN ilearn_blocks b ON b.id=m.block_id ORDER BY u.created_at DESC LIMIT 200"""
         ).fetchall():
             u = dict(r)
             pres = online_by_id.get(u["id"])
@@ -1663,7 +1676,7 @@ def admin_stats():
         messages = [
             dict(r)
             for r in conn.execute(
-                "SELECT id, target_user_id, title, body, created_at FROM admin_messages ORDER BY created_at DESC LIMIT 30"
+                "SELECT id, target_user_id, title, body, created_at,block_id FROM admin_messages ORDER BY created_at DESC LIMIT 30"
             ).fetchall()
         ]
     return jsonify({"counts": counts, "members": members, "users": users, "messages": messages, "online": online_list})
@@ -1714,6 +1727,10 @@ def admin_ban_user(user_id):
             "UPDATE users SET is_banned = 1, ban_reason = ?, session_version = session_version + 1 WHERE id = ?",
             (reason, user_id),
         )
+        admin = conn.execute("SELECT block_id FROM ilearn_members WHERE user_id=? AND is_admin=1", (user_id,)).fetchone()
+        if admin:
+            blocks.revoke(conn,admin["block_id"])
+            conn.execute("UPDATE ilearn_members SET is_admin=0 WHERE user_id=?", (user_id,))
     if cur.rowcount == 0:
         return jsonify({"error": "User not found."}), 404
     _clear_user_presence(user_id)
@@ -1928,13 +1945,14 @@ def get_user_messages():
     with get_db() as conn:
         rows = conn.execute(
             """
-            SELECT id, target_user_id, title, body, created_at
+            SELECT id, target_user_id, title, body, created_at, block_id
             FROM admin_messages
-            WHERE target_user_id = '' OR target_user_id = ?
+            WHERE (target_user_id = '' OR target_user_id = ?)
+            AND (block_id IS NULL OR block_id IN (SELECT block_id FROM ilearn_members WHERE user_id=?))
             ORDER BY created_at DESC
             LIMIT 20
             """,
-            (user_id,),
+            (user_id,user_id),
         ).fetchall()
     return jsonify({"owner_id": user_id, "messages": [dict(r) for r in rows]})
 
@@ -2070,7 +2088,9 @@ def _get_session_user():
     sess_ver = session.get("session_version")
     with get_db() as conn:
         row = conn.execute(
-            "SELECT id, username, display_name, role, is_banned, ban_reason, session_version, created_at FROM users WHERE id = ?",
+            """SELECT id,username,display_name,role,is_banned,ban_reason,session_version,created_at,
+                      (SELECT block_id FROM ilearn_members WHERE user_id=users.id AND is_admin=1) AS admin_block
+               FROM users WHERE id=?""",
             (user_id,),
         ).fetchone()
     if not row:
@@ -2089,7 +2109,8 @@ def _get_session_user():
         "id": row["id"],
         "username": row["username"],
         "display_name": row["display_name"],
-        "role": row["role"],
+        "role": "super_admin" if row["role"]=="admin" else "block_admin" if row["admin_block"] else "student",
+        "admin_block": row["admin_block"],
         "created_at": row["created_at"],
     }
 
@@ -2415,6 +2436,7 @@ def sync_pull():
         {
             "synced_at": now_iso(),
             "owner_id": g.user["id"],
+            "role": g.user["role"],
             "task_states": task_states,
             "progress": progress,
             "ilearn_block": block,
@@ -2571,20 +2593,126 @@ def sync_push():
 
 
 def ilearn_feed(conn, uid):
-    row = conn.execute("""SELECT b.* FROM ilearn_blocks b
-        JOIN ilearn_members m ON m.block_id=b.id JOIN users u ON b.owner=u.id
-        WHERE m.user_id=? AND u.is_banned=0""", (uid,)).fetchone()
+    row = conn.execute("""SELECT b.id,b.name,b.updated_at,b.paused,b.posts,m.is_admin FROM ilearn_blocks b
+        JOIN ilearn_members m ON m.block_id=b.id WHERE m.user_id=?""", (uid,)).fetchone()
     if not row:
         return None, []
-    owner = row["owner"] == uid
-    info = dict(id=row["id"], owner=owner, updated_at=row["updated_at"])
-    if owner:
-        info["code"] = row["code"]
+    info = dict(id=row["id"], name=row["name"], admin=bool(row["is_admin"]), paused=bool(row["paused"]), updated_at=row["updated_at"])
+    if row["paused"]:
+        return info, []
     return info, [p for p in json.loads(row["posts"]) if not is_hidden_course(p["course_code"])]
 
 
-def block_code():
-    return "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(10))
+@app.get("/downloads/2BYTE-scraper.zip")
+def scraper_download():
+    try:
+        archive = blocks.package(request.host_url.rstrip("/"))
+    except ValueError as error:
+        return str(error), 503
+    return send_file(archive, mimetype="application/zip", as_attachment=True,
+                     download_name="2BYTE-scraper.zip", max_age=0)
+
+
+@app.route("/api/admin/ilearn/blocks", methods=["GET","POST"])
+def admin_ilearn_blocks():
+    # Authorization for /api/admin/ is checked on every request in check_access.
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE" if request.method == "POST" else "BEGIN")
+        scope = None if g.user["role"]=="super_admin" else g.user["admin_block"]
+        if g.user["role"]!="super_admin" and (not scope or not blocks.is_manager(conn,g.user["id"],scope)):
+            return jsonify(error="Block access changed."), 403
+        if request.method == "GET":
+            return jsonify(blocks=blocks.overview(conn,scope))
+        data = get_json_body()
+        if data.get("owner_id") != g.user["id"]:
+            return jsonify(error="Account changed. Reload first."), 409
+        action = data.get("action")
+        bid = data.get("block_id")
+        setup = None
+        if scope:
+            if bid != scope or action not in ("rotate","remove","rekey","disconnect"):
+                return jsonify(error="This action requires the super admin."), 403
+            if conn.execute("SELECT paused FROM ilearn_blocks WHERE id=?", (scope,)).fetchone()[0]:
+                return jsonify(error="The super admin has paused this block."), 403
+        if action == "create":
+            name = data.get("name")
+            if not isinstance(name, str) or not 1 <= len(name.strip()) <= 48:
+                return jsonify(error="Enter a block name up to 48 characters."), 400
+            name = " ".join(name.split())
+            if conn.execute("SELECT 1 FROM ilearn_blocks WHERE name=?", (name,)).fetchone():
+                return jsonify(error="That block name is already in use."), 409
+            bid = uuid.uuid4().hex
+            conn.execute("INSERT INTO ilearn_blocks(id,name,code) VALUES(?,?,?)", (bid,name,blocks.code()))
+            setup = blocks.issue_setup(conn, bid)
+        elif not isinstance(bid, str) or not conn.execute(
+                "SELECT 1 FROM ilearn_blocks WHERE id=?", (bid,)).fetchone():
+            return jsonify(error="Block no longer exists. Refresh and try again."), 404
+        elif action == "rekey":
+            setup = blocks.issue_setup(conn, bid)
+        elif action == "disconnect":
+            blocks.revoke(conn,bid)
+        elif action in ("pause","resume"):
+            conn.execute("UPDATE ilearn_blocks SET paused=? WHERE id=?", (int(action=="pause"),bid))
+        elif action == "rotate":
+            conn.execute("UPDATE ilearn_blocks SET code=? WHERE id=?", (blocks.code(),bid))
+        elif action in ("remove","promote","demote"):
+            member = data.get("user_id")
+            target = conn.execute("""SELECT m.is_admin,u.role,u.is_banned FROM ilearn_members m
+                JOIN users u ON m.user_id=u.id WHERE user_id=? AND block_id=?""",
+                (member,bid)).fetchone() if isinstance(member,str) else None
+            if not target:
+                return jsonify(error="Member is no longer in this block."), 404
+            if target["role"]=="admin" or (scope and target["is_admin"]):
+                return jsonify(error="You cannot modify this administrator."), 403
+            if action == "promote" and target["is_banned"]:
+                return jsonify(error="This account is suspended."), 409
+            if action == "promote":
+                # An outstanding student recovery code must not grant an elevated role.
+                conn.execute("UPDATE users SET reset_token_hash=NULL,reset_expires_at=NULL WHERE id=?", (member,))
+            if action == "remove":
+                conn.execute("DELETE FROM ilearn_members WHERE user_id=? AND block_id=?", (member,bid))
+                conn.execute("UPDATE ilearn_blocks SET code=? WHERE id=?", (blocks.code(),bid))
+            else:
+                conn.execute("UPDATE ilearn_members SET is_admin=? WHERE user_id=? AND block_id=?",
+                             (int(action=="promote"),member,bid))
+            if target["is_admin"] and action != "promote":
+                blocks.revoke(conn,bid)
+        elif action == "delete":
+            conn.execute("DELETE FROM admin_messages WHERE block_id=?", (bid,))
+            conn.execute("DELETE FROM ilearn_blocks WHERE id=?", (bid,))
+        else:
+            return jsonify(error="Unknown action."), 400
+        return jsonify(blocks=blocks.overview(conn,scope), block_id=bid, setup=setup)
+
+
+@app.post("/api/admin/ilearn/message")
+def admin_block_message():
+    data = get_json_body()
+    uid = g.user["id"]
+    if data.get("owner_id") != uid:
+        return jsonify(error="Account changed. Reload first."), 409
+    bid = data.get("block_id")
+    body = data.get("body")
+    if not isinstance(bid,str) or not isinstance(body,str) or not 1 <= len(body.strip()) <= 1000:
+        return jsonify(error="Choose a block and enter a message up to 1,000 characters."), 400
+    if "target_user_id" in data:
+        return jsonify(error="Only block announcements are supported."), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if g.user["role"]!="super_admin" and not blocks.is_manager(conn,uid,bid):
+            return jsonify(error="This is not your block."), 403
+        row = conn.execute("SELECT name FROM ilearn_blocks WHERE id=? AND paused=0",(bid,)).fetchone()
+        if not row:
+            return jsonify(error="Block unavailable or paused."), 409
+        limited = _check_rate_limit("block-msg-"+uid, 10, 300)
+        if limited:
+            return limited
+        title = row["name"] + " · @" + g.user["username"]
+        conn.execute("INSERT INTO admin_messages(id,block_id,title,body,created_at) VALUES(?,?,?,?,?)",
+                     (uuid.uuid4().hex,bid,title,body.strip(),now_iso()))
+    android = wake_android("",block_id=bid)
+    result = send_push_to_all_detailed(title,body.strip()[:180],block_id=bid)
+    return jsonify(status="sent",android=android,push_sent=result["sent"],push_total=result["total"])
 
 
 @app.post("/api/ilearn/block")
@@ -2593,71 +2721,77 @@ def manage_ilearn_block():
     data = get_json_body()
     if data.get("owner_id") != uid:
         return jsonify(error="Account changed. Reload first."), 409
-    action = data.get("action")
     limited = _check_rate_limit("ilearn-"+uid, 20, 300)
     if limited:
         return limited
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        current = conn.execute("""SELECT b.id,b.owner FROM ilearn_blocks b
-            JOIN ilearn_members m ON m.block_id=b.id WHERE m.user_id=?""", (uid,)).fetchone()
-        if (current["id"] if current else None) != data.get("block_id"):
+        current = conn.execute("SELECT block_id,is_admin FROM ilearn_members WHERE user_id=?", (uid,)).fetchone()
+        if (current["block_id"] if current else None) != data.get("block_id"):
             return jsonify(error="Your block changed. Sync and try again."), 409
-        result = {"owner_id":uid}
-        if action in ("create", "join"):
+        if data.get("action") == "join":
             if current:
                 return jsonify(error="Leave your current block first."), 409
-            if action == "create":
-                bid = uuid.uuid4().hex
-                key = secrets.token_urlsafe(32)
-                conn.execute("INSERT INTO ilearn_blocks(id,owner,code,upload_hash) VALUES(?,?,?,?)",
-                             (bid, uid, block_code(), hashlib.sha256(key.encode()).hexdigest()))
-                result["upload_key"] = key
-            else:
-                code = re.sub(r"[\s-]", "", str(data.get("code",""))).upper()
-                row = conn.execute("""SELECT b.id FROM ilearn_blocks b JOIN users u ON u.id=b.owner
-                    WHERE b.code=? AND u.is_banned=0""", (code,)).fetchone()
-                if not row:
-                    return jsonify(error="Check the block code with your classmate."), 404
-                bid = row["id"]
-            conn.execute("INSERT INTO ilearn_members VALUES(?,?)", (uid,bid))
-        elif current and action == "leave" and current["owner"] != uid:
+            row = conn.execute("SELECT id FROM ilearn_blocks WHERE code=? AND paused=0",
+                               (blocks.normalize(data.get("code","")),)).fetchone()
+            if not row:
+                return jsonify(error="Check the code with your block administrator."), 404
+            conn.execute("INSERT INTO ilearn_members(user_id,block_id) VALUES(?,?)", (uid,row["id"]))
+        elif current and data.get("action") == "leave":
+            if current["is_admin"]:
+                blocks.revoke(conn,current["block_id"])
             conn.execute("DELETE FROM ilearn_members WHERE user_id=?", (uid,))
-        elif current and current["owner"] == uid and action in ("delete","rotate","rekey"):
-            if action == "delete":
-                conn.execute("DELETE FROM ilearn_blocks WHERE owner=?", (uid,))
-            elif action == "rotate":
-                conn.execute("UPDATE ilearn_blocks SET code=? WHERE owner=?", (block_code(), uid))
-            else:
-                key = secrets.token_urlsafe(32)
-                conn.execute("UPDATE ilearn_blocks SET upload_hash=? WHERE owner=?",
-                             (hashlib.sha256(key.encode()).hexdigest(), uid))
-                result["upload_key"] = key
         else:
-            return jsonify(error="This action is unavailable."), 403
-        result["ilearn_block"], result["tasks"] = ilearn_feed(conn, uid)
-        result["class_reminders"] = class_settings(conn, posts=result["tasks"])
-        return jsonify(result)
+            return jsonify(error="Only the hub administrator can manage blocks."), 403
+        info, posts = ilearn_feed(conn, uid)
+        return jsonify(owner_id=uid, ilearn_block=info, tasks=posts,
+                       class_reminders=class_settings(conn, posts=posts))
+
+
+@app.post("/api/ilearn/pair")
+def pair_ilearn_scraper():
+    limited = _check_rate_limit("ilearn-pair", 12, 300)
+    if limited:
+        return limited
+    code = blocks.normalize(get_json_body().get("setup",""))
+    if not re.fullmatch("[A-Z2-9]{16}", code):
+        return jsonify(error="Enter the private 16-character setup code."), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("""SELECT id,name,code FROM ilearn_blocks
+            WHERE pair_hash=? AND pair_until>? AND paused=0""", (blocks.digest(code), time.time())).fetchone()
+        if not row:
+            return jsonify(error="Setup code expired, used or invalid, or the feed is paused."), 403
+        key = secrets.token_urlsafe(32)
+        conn.execute("""UPDATE ilearn_blocks SET pair_hash=NULL,pair_until=NULL,upload_hash=?
+                        WHERE id=?""", (blocks.digest(key),row["id"]))
+        return jsonify(upload_key=key, name=row["name"], code=row["code"])
 
 
 @app.post("/api/ilearn/ingest")
 def ingest_from_scraper():
-    # A join code can never upload. The key selects the block, never the request body.
+    # Only the paired device can upload. No membership or admin rights come with the key.
     key = request.headers.get("X-Ingest-Token", "")
     if not re.fullmatch(r"[A-Za-z0-9_-]{43}", key):
         return jsonify(error="Invalid scraper key."), 401
-    digest = hashlib.sha256(key.encode()).hexdigest()
     if not request.content_length or request.content_length > 1024*1024:
         return jsonify(error="Expected a snapshot up to 1 MB."), 413
-    items = get_json_body().get("tasks")
-    if not isinstance(items,list) or not 1 <= len(items) <= 500:
-        return jsonify(error="Expected 1 to 500 posts."), 400
+    data = get_json_body()
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        block = conn.execute("""SELECT b.* FROM ilearn_blocks b JOIN users u ON u.id=b.owner
-            WHERE b.upload_hash=? AND u.is_banned=0""", (digest,)).fetchone()
+        block = conn.execute("SELECT * FROM ilearn_blocks WHERE upload_hash=?", (blocks.digest(key),)).fetchone()
         if not block:
             return jsonify(error="Invalid scraper key."), 401
+        if data.get("check") is True:
+            return jsonify(paused=bool(block["paused"]), code=block["code"], name=block["name"])
+        if block["paused"]:
+            return jsonify(error="Block is paused."), 409
+        if data.get("unchanged") is True and block["updated_at"]:
+            conn.execute("UPDATE ilearn_blocks SET last_check=? WHERE id=?", (now_iso(),block["id"]))
+            return jsonify(changed=False)
+        items = data.get("tasks")
+        if not isinstance(items,list) or not 1 <= len(items) <= 500:
+            return jsonify(error="Expected 1 to 500 posts."), 400
         posts = {}
         for item in items:
             if not isinstance(item,dict):
@@ -2673,9 +2807,12 @@ def ingest_from_scraper():
             posts[pid] = post
         snapshot = json.dumps(list(posts.values()), ensure_ascii=False)
         changed = block["posts"] != snapshot
+        checked = now_iso()
         if changed:
-            conn.execute("UPDATE ilearn_blocks SET posts=?,updated_at=? WHERE id=?",
-                         (snapshot,now_iso(),block["id"]))
+            conn.execute("UPDATE ilearn_blocks SET posts=?,updated_at=?,last_check=? WHERE id=?",
+                         (snapshot,checked,checked,block["id"]))
+        else:
+            conn.execute("UPDATE ilearn_blocks SET last_check=? WHERE id=?", (checked,block["id"]))
     return jsonify(tasks_ingested=len(posts), changed=changed, code=block["code"])
 
 
@@ -2773,12 +2910,13 @@ def android_device():
     return jsonify(ok=True)
 
 
-def wake_android(target):
+def wake_android(target, *, block_id=None):
     # Never include message contents, recipients or Meet URLs in the wake-up.
     with get_db() as conn:
         rows = conn.execute("""SELECT token FROM android_devices d JOIN users u ON u.id=d.user_id
             WHERE u.is_banned=0 AND u.session_version=d.version AND (?='' OR d.user_id=?)
-            AND d.updated>?""", (target, target, time.time()-30*86400)).fetchall()
+            AND (? IS NULL OR d.user_id IN (SELECT user_id FROM ilearn_members WHERE block_id=?))
+            AND d.updated>?""", (target, target, block_id, block_id, time.time()-30*86400)).fetchall()
     result = dict(devices=len(rows), accepted=0)
     if not rows or not os.environ.get("FCM_SERVICE_ACCOUNT_JSON"):
         return result
@@ -2824,9 +2962,10 @@ def android_reminders():
         ).fetchone()
         messages = conn.execute("""SELECT * FROM admin_messages
             WHERE (target_user_id='' OR target_user_id=?) AND created_at>=? AND created_at>=?
+            AND (block_id IS NULL OR block_id IN (SELECT block_id FROM ilearn_members WHERE user_id=?))
             ORDER BY created_at DESC LIMIT 50""",
             (user_id, datetime.fromtimestamp(time.time()-3600,timezone.utc).isoformat(),
-             g.user["created_at"])).fetchall()
+             g.user["created_at"],user_id)).fetchall()
     alerts = [json.loads(row["payload"])] if row else []
     for msg in messages:
         match = MEET_URL.search(msg["body"]) or MEET_URL.search(msg["title"])

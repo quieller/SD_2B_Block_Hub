@@ -4,7 +4,7 @@ Open this directory in Android Studio. The repository root still runs the Flask 
 
 ## Install a preview
 
-The blocks preview requires a separate HTTPS server running this branch. Use a separate database and updater directory. Read the [block setup guide](../README.md#connect-one-ilearnu-scraper-per-block). It uses the package app.twobyte.hub.blocks and installs alongside the PWA. Sign in on that server once online. Opening a quiz or its cards saves that version for offline practice. Open Notes online to populate class files.
+The blocks preview connects all blocks to one HTTPS server running this branch. Only the super admin hosts the server. Use a database and updater directory separate from the original SD-2B service. Read the [block setup guide](../README.md#connect-one-ilearnu-scraper-per-block). It uses the package app.twobyte.hub.blocks and installs alongside the PWA. Sign in on that server once online. Opening a quiz or its cards saves that version for offline practice. Open Notes online to populate class files.
 
 Private notes, offline decks and queued changes live in app storage, separate from Chrome and other installations. Use Share QR and Scan QR to copy a personal note. Sync pending changes before clearing storage or uninstalling. Installing an update requires the same application ID and signing key.
 

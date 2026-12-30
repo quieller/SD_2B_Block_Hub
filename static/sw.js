@@ -1,4 +1,4 @@
-const CACHE_NAME = "sd2b-shell-block-v1";
+const CACHE_NAME = "sd2b-shell-block-v3";
 const OCR_CACHE = "sd2b-ocr-v1";
 const SHELL_ASSETS = [
   "/",

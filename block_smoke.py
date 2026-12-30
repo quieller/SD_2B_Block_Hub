@@ -1,14 +1,16 @@
 """Temporary users, local HTTP, synthetic scraper data. Run python block_smoke.py."""
-import json
+import asyncio
+import re
+import uuid
 import logging
 import os
-from pathlib import Path
 import tempfile
 import threading
 from unittest.mock import patch
 from playwright.sync_api import sync_playwright
 from werkzeug.serving import make_server
-from sync_from_scraper import endpoint, snapshot, upload
+from windows_scraper.client import send, choose
+from windows_scraper import reader
 
 
 def settled(page):
@@ -25,42 +27,78 @@ def profile(page):
     settled(page)
 
 
-def connect_fixture(page, url):
+SAMPLE = [
+    dict(external_id="one",kind="announcement",course_code="IT 2206",title="Block gathering"),
+    dict(external_id="two",kind="task",course_code="IT 2206",title="Database worksheet",due_at="2027-01-05")
+]
+
+
+def connect_fixture(page,url):
+    """Provide the shared feed for the general browser suite's temporary account."""
+    import app
     assert page.is_hidden("#updates-heading")
     assert page.is_hidden("#today-strip")
+    bid = uuid.uuid4().hex
+    code = app.blocks.code()
+    with app.get_db() as db:
+        db.execute("INSERT INTO ilearn_blocks(id,name,code) VALUES(?,?,?)",(bid,bid,code))
+        setup = app.blocks.issue_setup(db,bid)
+    key = send(url.rstrip("/"),{"setup":setup})["upload_key"]
+    send(url.rstrip("/"),{"tasks":SAMPLE},key)
     profile(page)
-    page.once("dialog", lambda dialog: dialog.accept())
-    page.click('[data-block-action="create"]')
-    page.wait_for_selector("#ilearn-setup")
-    key = page.input_value("#ilearn-key")
-    code = page.input_value("#ilearn-share")
-    assert key and code and not page.evaluate("k=>JSON.stringify(localStorage).includes(k)",key)
-    page.click("#ilearn-done")
+    page.fill("#ilearn-code",code)
+    page.click("#ilearn-join button[type=submit]")
+    page.wait_for_selector("#ilearn-leave")
     page.click("#nav-home")
-    assert page.is_hidden("#tasks-list")
-    with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder)/"latest_tasks.json"
-        path.write_text(json.dumps([
-            dict(id="one",type="announcement",subject="IT 2206",task_name="Block gathering"),
-            dict(id="two",type="task",subject="IT 2206",task_name="Database worksheet",deadline="2027-01-05")
-        ]))
-        result = upload(endpoint(url),key,snapshot(path))
-        assert result["code"] == code.replace("-","")
-    page.evaluate("syncNow()")
     page.wait_for_selector("#updates-heading")
     assert page.locator("#tasks-list article").count()==2
     return code
 
 
-def check(browser,url,server):
+async def sample_reader():
+    from playwright.async_api import async_playwright
+    subject = reader.HOME+"/class/123"
+    pages = {
+        reader.HOME: '<a href="/student/class/123">IT 2206</a><a href="/student/class/456">Private</a>',
+        subject: """<div class="col-md-9">
+          <div class="card"><strong>Database worksheet</strong><p>Due January 5, 2027</p></div>
+          <a href="/student/class/123/post/42"><div class="card"><strong>Block gathering</strong>
+          <p>More details</p></div></a></div>""",
+        subject+"/post/42": '<div class="sp-content-text">Room 212 at noon <a href="https://meet.google.com/abc-defg-hij">Join</a></div>',
+    }
+    visited = []
+    async def respond(route):
+        url = route.request.url
+        visited.append(url)
+        await route.fulfill(status=200 if url in pages else 404, body=pages.get(url,""),content_type="text/html")
+    async with async_playwright() as pw:
+        browser=await pw.chromium.launch()
+        context=await browser.new_context()
+        page=await context.new_page()
+        await page.context.route("**/*",respond)
+        with patch("builtins.input",return_value="1"):
+            selected=choose(await reader.classes(page))
+        items=await reader.scrape(page,selected)
+        await browser.close()
+    assert visited==list(pages),visited
+    assert len(items)==2 and items[0]["due_at"]=="January 5, 2027" and items[0]["kind"]=="task",items
+    assert items[1]["kind"]=="announcement" and "meet.google.com" in items[1]["body"]
+    return items
+
+
+def check(browser,url,server,items):
     errors=[]
-    def student(name,width):
+    def student(name,width,super_admin=False):
         with server.test_client() as client:
             response=client.post("/api/auth/register",json=dict(username=name, display_name=name,
                 password="test-password",invite_code="test-invite"))
             assert response.status_code==201
+        if super_admin:
+            result=server.test_cli_runner().invoke(args=["set-role",name,"super_admin"])
+            assert result.exit_code==0,result.exception
         page=browser.new_page(viewport={"width":width,"height":820},reduced_motion="reduce")
-        page.set_default_timeout(18000)
+        page.set_default_timeout(15000)
+        page.add_locator_handler(page.locator("#close-class-alert"),lambda button:button.click())
         page.on("pageerror",lambda e:errors.append(e))
         page.route("https://**",lambda r:r.abort())
         page.goto(url)
@@ -70,8 +108,28 @@ def check(browser,url,server):
         page.wait_for_selector("#daily-start:has-text('Start challenge')")
         settled(page)
         return page
-    owner=student("uploader",360)
-    code=connect_fixture(owner,url)
+    owner=student("superuser",360,True)
+    profile(owner)
+    owner.click("#show-management")
+    assert owner.inner_text("#show-management")=="Super admin"
+    owner.fill("#block-name","SD 2B")
+    owner.click("#block-create button")
+    owner.wait_for_selector("#block-setup")
+    instructions=owner.input_value("#block-instructions")
+    setup=re.search(r"[A-Z2-9]{4}(?:-[A-Z2-9]{4}){3}",instructions)[0]
+    code=owner.inner_text(".join-code")
+    assert not owner.evaluate("k=>JSON.stringify(localStorage).includes(k)",setup)
+    assert owner.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    origin=url.rstrip("/")
+    key=send(origin,{"setup":setup})["upload_key"]
+    assert send(origin,{"tasks":items},key)["changed"]
+    assert not send(origin,{"unchanged":True},key)["changed"]
+    owner.click("#dismiss-setup")
+    owner.fill("#block-name","SD 2C")
+    owner.click("#block-create button")
+    owner.wait_for_selector("#block-setup")
+    owner.click("#dismiss-setup")
+    assert owner.locator(".block-controls").count()==2
     member=student("member",320)
     assert member.is_hidden("#tasks-list")
     member.click("#nav-schedule")
@@ -83,7 +141,7 @@ def check(browser,url,server):
     member.fill("#ilearn-code",code)
     member.click("#ilearn-join button[type=submit]")
     member.wait_for_selector("#ilearn-leave")
-    assert member.is_hidden("#ilearn-owner")
+    assert member.is_hidden("#show-management")
     assert member.evaluate("document.documentElement.scrollWidth<=innerWidth")
     member.click("#nav-home")
     assert "Block gathering" in member.inner_text("#tasks-list")
@@ -96,6 +154,27 @@ def check(browser,url,server):
     member.wait_for_selector("#updates-heading")
     member.context.set_offline(False)
     profile(member)
+    owner.click("#blocks-refresh")
+    owner.wait_for_selector("[data-block-do=promote]",state="attached")
+    owner.click(".block-controls:has([data-block-do=promote]) summary:has-text('Members')")
+    owner.once("dialog",lambda dialog:dialog.accept())
+    owner.click("[data-block-do=promote]")
+    owner.wait_for_selector("[data-block-do=demote]")
+    member.evaluate("syncNow()")
+    member.click("#show-management")
+    member.wait_for_selector(".block-controls")
+    assert member.inner_text("#show-management")=="Block admin"
+    assert member.locator(".block-controls").count()==1 and member.inner_text(".block-controls h4")=="SD 2B"
+    assert not member.locator("#block-create,#admin-stats-grid,#admin-message-form,[data-block-do=promote],[data-block-do=delete]").count()
+    member.click("summary:has-text('Manage block')")
+    assert member.is_visible("[data-block-do=rotate]")
+    assert member.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    owner.once("dialog",lambda dialog:dialog.accept())
+    owner.click("[data-block-do=demote]")
+    owner.wait_for_selector("[data-block-do=promote]")
+    member.evaluate("syncNow()")
+    member.wait_for_selector("#show-management",state="hidden")
+    assert not member.locator("#blocks-admin").count()
     member.once("dialog",lambda dialog:dialog.accept())
     member.click("#ilearn-leave")
     member.wait_for_selector("#ilearn-join")
@@ -106,7 +185,7 @@ def check(browser,url,server):
     member.fill("#hub-search","Block gathering")
     assert member.locator("#hub-results button").count()==0
     assert not errors,errors
-    print("Owner setup, first upload, join, calendar, offline reload, leave and search passed")
+    print("Super admin, local scraper, join, calendar, offline reload, block admin, revocation, leave and search passed")
 
 
 if __name__ == "__main__":
@@ -119,9 +198,10 @@ if __name__ == "__main__":
         server=make_server("127.0.0.1",0,app.app,threaded=True)
         threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
+            items=asyncio.run(sample_reader())
             with sync_playwright() as pw:
                 browser=pw.chromium.launch()
-                check(browser,f"http://127.0.0.1:{server.server_port}/",app.app)
+                check(browser,f"http://127.0.0.1:{server.server_port}/",app.app,items)
                 browser.close()
         finally:
             server.shutdown()

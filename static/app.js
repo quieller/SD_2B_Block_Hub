@@ -57,9 +57,11 @@ let cache = readJson(accountKey(STATE_KEY), {
   attempts: [],
 });
 function hasIlearnFeed(data=cache) {
-  return !!(ownerId && data.owner_id===ownerId && data.ilearn_block?.updated_at);
+  return !!(ownerId && data.owner_id===ownerId && data.ilearn_block?.name && !data.ilearn_block.paused && data.ilearn_block.updated_at);
 }
 function guardIlearn(data) {
+  // Drop pre-migration owner details and shared codes from old offline snapshots.
+  if (data.ilearn_block && !data.ilearn_block.name) data.ilearn_block=null;
   if (!hasIlearnFeed(data)) {
     data.tasks=[];
     // Never import the original block's automatically detected links from old snapshots.
@@ -272,20 +274,37 @@ let syncFailed = false;
 let toastTimer = null;
 let toastHideTimer = null;
 const cachedModuleUrls = library.saved;
-let isAdmin = false;
+// isAdmin gates hub-wide actions such as deleting quizzes. Never set it for block admins.
+let isAdmin = false, isBlockAdmin = false, managementVersion=0;
+function canManage() { return isAdmin || isBlockAdmin; }
 function showProfileView(admin) {
-  const manage = admin && isAdmin;
-  document.getElementById("profile-modes").hidden = !isAdmin;
+  const manage = admin && canManage();
+  if (manage) document.getElementById("blocks-admin")?.dispatchEvent(new Event("refresh-blocks"));
+  document.getElementById("profile-modes").hidden = !canManage();
+  document.getElementById("show-management").textContent=isAdmin?"Super admin":"Block admin";
   document.getElementById("personal-settings").hidden = manage;
   document.getElementById("management-slot").hidden = !manage;
   document.getElementById("show-settings").setAttribute("aria-pressed", String(!manage));
   document.getElementById("show-management").setAttribute("aria-pressed", String(manage));
 }
 
-async function loadManagement() {
+let requestedRole="";
+function updateManagement(role) {
+  if (!navigator.onLine || !["super_admin","block_admin"].includes(role)) {
+    if (requestedRole) clearManagement();
+    return;
+  }
+  if (role===requestedRole) return;
+  clearManagement();
+  requestedRole=role;
+  const version=managementVersion;
+  loadManagement(role,version).catch(()=>{ if (version===managementVersion) clearManagement(); });
+}
+
+async function loadManagement(role,version) {
   const slot = document.getElementById("management-slot");
   const panel = await fetch("/api/admin/panel");
-  if (!panel.ok) return;
+  if (!panel.ok) throw new Error("Management unavailable");
   const html = await panel.text();
   if (typeof bindManagement === "undefined") await new Promise((resolve, reject) => {
     const script = document.createElement("script");
@@ -294,17 +313,21 @@ async function loadManagement() {
     script.onerror = reject;
     document.head.append(script);
   });
-  if (!navigator.onLine || getCachedUser()?.id !== ownerId) return;
-  isAdmin = true;
+  if (version!==managementVersion || !navigator.onLine || getCachedUser()?.id !== ownerId) return;
+  isAdmin = role==="super_admin";
+  isBlockAdmin = role==="block_admin";
   slot.innerHTML = html;
   showProfileView(false);
   bindManagement();
-  await fetchAdminStats();
+  if (isAdmin) await fetchAdminStats();
   renderAll();
   fetchPresence();
 }
 
 function clearManagement() {
+  managementVersion++;
+  requestedRole="";
+  isBlockAdmin=false;
   isAdmin = false;
   adminStats = null;
   onlineUsers = [];
@@ -794,6 +817,7 @@ async function syncNow(manual = false) {
       const pendingAttempts = (outbox.attempts || []).filter((a) => !serverAttemptIds.has(a.client_attempt_id));
 
       guardIlearn(serverData);
+      updateManagement(serverData.role);
       cache = {
         ...serverData,
         quizzes: [...pendingQuizzes, ...(serverData.quizzes || [])],
@@ -806,7 +830,7 @@ async function syncNow(manual = false) {
       checkClassAlerts();
       if (manual && cached) {
         const pending = taskChanges.size + outbox.attempts.length + outbox.notes.length + outbox.quizzes.length;
-        toast(pending ? "Updates loaded. " + pending + " changes still waiting to sync." : "Synced with SD - 2B hub.", pending > 0);
+        toast(pending ? "Updates loaded. " + pending + " changes still waiting to sync." : "Synced with 2BYTE.", pending > 0);
       }
     } else if (manual) {
       toast("Sync failed. Server returned an error.", true);
@@ -2440,7 +2464,7 @@ function renderAdminMessagesBar() {
   const bar = document.getElementById("admin-messages-bar");
   if (!bar) return;
   const dismissed = new Set(getDismissedMsgIds());
-  const visible = (inboxMessages || []).filter((m) => !dismissed.has(m.id));
+  const visible = (inboxMessages || []).filter((m) => !dismissed.has(m.id) && (!m.block_id || m.block_id===cache.ilearn_block?.id));
   const inbox = planner.messages(visible);
   if (inbox === null) return;
   if (!inbox) {
@@ -2456,7 +2480,7 @@ function renderAdminMessagesBar() {
       return `<div class="admin-msg-banner">
         <div class="admin-msg-banner-body">
           <div class="admin-msg-banner-top">
-            <span class="pill ${isDirect ? "pill-today" : "pill-ann"}">${isDirect ? "Direct message" : "Admin notice"}</span>
+            <span class="pill ${isDirect ? "pill-today" : "pill-ann"}">${isDirect ? "Direct message" : m.block_id ? "Block notice" : "Admin notice"}</span>
             ${when ? `<span class="meta">${escapeHtml(when)}</span>` : ""}
           </div>
           <div class="admin-msg-banner-title">${copyHtml(m.title || "Message from an admin")}</div>
@@ -3277,8 +3301,7 @@ async function checkNameGate() {
     if (data.authenticated && data.user) {
       setCachedUser(data.user);
       if (ownerId !== data.user.id) return location.reload();
-      if (data.user.role === "admin" && !isAdmin) loadManagement().catch(() => clearManagement());
-      if (data.user.role !== "admin" && isAdmin) clearManagement();
+      updateManagement(data.user.role);
       const gate = document.getElementById("name-gate");
       if (gate) gate.classList.add("hidden");
       setAppLocked(false);

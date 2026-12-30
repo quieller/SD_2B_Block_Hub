@@ -1,8 +1,35 @@
 <div class="card-surface admin-card">
-  <h2>Administration</h2>
+  <h2>{{ "Super admin" if super_admin else "Block admin" }}</h2>
   <div id="admin-panel">
-    <div id="admin-stats-grid" class="admin-stats-grid"></div>
+    {% if super_admin %}<div id="admin-stats-grid" class="admin-stats-grid"></div>{% endif %}
 
+    <section class="admin-section" id="blocks-admin" aria-labelledby="blocks-title">
+      <div class="section-header-row">
+        <h3 id="blocks-title" class="admin-section-title">iLearnU blocks</h3>
+        <button class="secondary" id="blocks-refresh" type="button">Refresh</button>
+      </div>
+      <p class="meta">One scraper per block. Classmates only need the join code.</p>
+      {% if super_admin %}
+      <form id="block-create">
+        <label for="block-name">Block name</label>
+        <input id="block-name" maxlength="48" placeholder="e.g. SD - 2B" required>
+        <button type="submit">Create block</button>
+      </form>
+      {% endif %}
+      <section id="block-setup" hidden>
+        <h4 id="block-setup-title"></h4>
+        <p>Send these instructions privately to one person with a Windows PC. The setup code works once and expires in 24 hours.</p>
+        <textarea id="block-instructions" rows="5" readonly aria-label="Private setup instructions"></textarea>
+        <div class="block-actions">
+          <button type="button" id="copy-setup">Copy instructions</button>
+          <button type="button" id="dismiss-setup" class="secondary">Done</button>
+        </div>
+      </section>
+      <p id="block-feedback" class="meta" role="status"></p>
+      <div id="block-list"></div>
+    </section>
+
+    {% if super_admin %}
     <section class="admin-section" id="reminder-settings">
       <h3 class="admin-section-title">Class reminders</h3>
       <p class="meta">Pauses class alerts for everyone in 2BYTE. Messages stay on.</p>
@@ -78,5 +105,6 @@
       <h3 class="admin-section-title">Sent messages</h3>
       <div id="admin-sent-messages" class="admin-sent-messages"></div>
     </div>
+    {% endif %}
   </div>
 </div>
