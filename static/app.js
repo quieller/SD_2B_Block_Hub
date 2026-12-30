@@ -1045,7 +1045,7 @@ function buildSubjectsData() {
   }
   for (const task of cache.tasks || []) map.get(getSubjectCode(task.course_code))?.tasks.push(task);
   // Quiz and module labels can link to subjects, never create them.
-  for (const q of cache.quizzes || []) map.get(getSubjectCode(q.course_code))?.quizzes.push(q);
+  for (const q of getAvailableQuizzes()) map.get(getSubjectCode(q.course_code))?.quizzes.push(q);
   for (const m of cache.modules || []) map.get(getSubjectCode(m.course_code))?.modules.push(m);
 
   return [...map.values()].sort((a, b) => a.code.localeCompare(b.code));
@@ -1273,7 +1273,7 @@ function rememberRunnerOrigin() {
 async function openFlashcards(quizId) {
   rememberRunnerOrigin();
   const request=++cardRequest;
-  const base = (cache.quizzes || []).find((q) => q.id === quizId);
+  const base = getAvailableQuizzes().find(q=>q.id===quizId);
   if (!base) return;
   let cards = planner.savedCards(base);
   if (!cards.length && navigator.onLine) {
@@ -1369,7 +1369,7 @@ function renderQuizStageCard(q, idx, showCourse = true) {
         ${badgeBest}
         ${planner.hasDeck(q.id)?'<span class="pill pill-task">Saved offline</span>':""}
         <span class="meta count-label">${count} Q${count === 1 ? "" : "s"}</span>
-        ${isAdmin ? `<button type="button" class="admin-delete-btn" data-admin-delete="quiz" data-id="${escapeHtml(q.id)}">Delete</button>` : ""}
+        ${isAdmin && !q.localCopy ? `<button type="button" class="admin-delete-btn" data-admin-delete="quiz" data-id="${escapeHtml(q.id)}">Delete</button>` : ""}
       </div>
     </div>
     <h3>${copyHtml(showCourse ? q.title : shortTitle)}</h3>
@@ -1387,7 +1387,8 @@ function renderQuizStageCard(q, idx, showCourse = true) {
 
 function getAvailableQuizzes() {
   const seen = new Set();
-  return (cache.quizzes || []).filter((q) => {
+  const quizzes=cache.quizzes || [];
+  return (window.nearby?.library(quizzes) || quizzes).filter((q) => {
     if (isHiddenCourse(q.course_code)) return false;
     const key = q.id;
     if (key && seen.has(key)) return false;
@@ -1459,7 +1460,7 @@ function renderArenaQuizPickerModal() {
   const hiddenInput = document.getElementById(pickerMode+"-quiz-select");
   if (!chipsEl || !optionsEl || !hiddenInput) return;
 
-  const quizzes = pickerMode==="solo" ? studio.choices : getAvailableQuizzes();
+  const quizzes = pickerMode==="solo" ? studio.choices : getAvailableQuizzes().filter(q=>pickerMode!=="rank" || !q.localCopy);
   const courses = [...new Set(quizzes.map((q) => getQuizFolderCode(q.course_code)))].sort((a, b) =>
     a.localeCompare(b)
   );
@@ -1565,7 +1566,7 @@ function renderQuizzes() {
     fetchLeaderboard();
   }
   document.getElementById("rank-quiz-select").value=leaderboardQuizFilter;
-  updateArenaQuizPickerTrigger("rank",quizzes);
+  updateArenaQuizPickerTrigger("rank",quizzes.filter(q=>!q.localCopy));
   const arenaModal = document.getElementById("arena-quiz-modal");
   if (arenaModal && !arenaModal.classList.contains("hidden")) renderArenaQuizPickerModal();
 
@@ -1950,11 +1951,13 @@ async function createArenaRoom(quizIdOverride = "") {
     toast("Pick a quiz first.", true);
     return;
   }
+  const quiz=getAvailableQuizzes().find(q=>q.id===quizId);
+  const copy=quiz?.localCopy ? {title:quiz.title,course_code:quiz.course_code,questions:quiz.questions} : undefined;
   try {
     const res = await fetch("/api/arena/create", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quiz_id: quizId }),
+      body: JSON.stringify({ quiz_id: quizId, copy }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -2272,6 +2275,7 @@ async function triggerInstall() {
 }
 
 function renderAll() {
+  window.nearby?.refreshScope();
   ilearn.render();
   renderTasks();
   renderQuizzes();
@@ -2720,7 +2724,7 @@ function updateQuizProgress() {
 }
 
 function startQuiz(quizId) {
-  if (!navigator.onLine) return planner.offlinePractice(quizId);
+  if (studio.privateRun(quizId)) return planner.offlinePractice(quizId);
   if (outbox.quizzes.some(q => q.id === quizId)) return toast("Sync this quiz before playing.", true);
   const source = cache.quizzes.find(q=>q.id===quizId);
   if (!source?.questions?.length) return;

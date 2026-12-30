@@ -1012,7 +1012,7 @@ def index():
 @app.get("/downloads/2BYTE-1.0.0-preview.apk")
 def android_preview():
     return send_from_directory(
-        BASE_DIR / "static" / "android", "2BYTE-16.apk", as_attachment=True,
+        BASE_DIR / "static" / "android", "2BYTE-17.apk", as_attachment=True,
         mimetype="application/vnd.android.package-archive",
     )
 
@@ -1211,7 +1211,7 @@ def _load_quiz_for_arena(quiz_id):
 
 
 def _record_arena_attempts(room):
-    if room.get("attempts_recorded"):
+    if room.get("attempts_recorded") or room.get("local_copy"):
         return
     room["attempts_recorded"] = True
     total_q = len(room["questions"])
@@ -1335,13 +1335,56 @@ def arena_activity():
     return jsonify(classmates=classmates, lobbies=lobbies)
 
 
+def _scanned_room_quiz(copy):
+    """Validate a private room deck without publishing it to the block's library."""
+    if not isinstance(copy, dict) or not g.user["block_id"]:
+        return None
+    title, course, rows = (copy.get(key) for key in ("title","course_code","questions"))
+    if not (isinstance(title,str) and title.strip() and len(title)<=400 and
+            isinstance(course,str) and isinstance(rows,list) and 1<=len(rows)<=250):
+        return None
+    course = courses.normalize(course)
+    with get_db() as conn:
+        if course not in {s["code"] for s in courses.catalogue(conn,g.user["block_id"])}:
+            return None
+    questions = []
+    for row in rows:
+        if not isinstance(row,dict) or row.get("kind") not in ("multiple_choice","identification"):
+            return None
+        short = row["kind"]=="identification"
+        if not short:
+            options = row.get("options")
+            if not (isinstance(options,list) and 2<=len(options)<=6 and
+                    all(isinstance(o,str) and len(o)<=1000 for o in options) and
+                    type(row.get("correct_index")) is int):
+                return None
+        elif not isinstance(row.get("answer"),str):
+            return None
+        parsed = _parse_question(dict(row,kind="identification" if short else "choice"))
+        if not parsed or len(parsed[0])>4000 or len(parsed[4])>4000:
+            return None
+        prompt,kind,options,index,explanation = parsed
+        questions.append(dict(prompt=prompt,kind=kind,options=json.loads(options),
+                              correct_index=index,explanation=explanation))
+    return dict(id="qr-"+uuid.uuid4().hex,title=title,course_code=course,questions=questions)
+
+
 @app.route("/api/arena/create", methods=["POST"])
 def arena_create():
     data = get_json_body()
     quiz_id = str(data.get("quiz_id") or "").strip()
     host_name = g.user["display_name"]
     host_id = g.user["id"]
-    quiz = _load_quiz_for_arena(quiz_id)
+    scanned = "copy" in data
+    if scanned:
+        limited = _check_rate_limit("scan-room-"+host_id, 10, 60)
+        if limited:
+            return limited
+        quiz = _scanned_room_quiz(data["copy"])
+        if not quiz:
+            return jsonify(error="Check the scanned quiz and its subject in your current block."),400
+    else:
+        quiz = _load_quiz_for_arena(quiz_id)
     if not quiz:
         return jsonify({"error": "Quiz not found or has no questions."}), 404
 
@@ -1354,6 +1397,7 @@ def arena_create():
             "status": "lobby",
             "quiz_id": quiz["id"],
             "quiz_title": quiz["title"],
+            "local_copy": scanned,
             "block_id": g.user["block_id"],
             "course_code": quiz["course_code"],
             "questions": quiz["questions"],

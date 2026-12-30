@@ -44,6 +44,52 @@ def pair(host, guest):
     scan(guest, host)
 
 
+def online_scan(browser, url):
+    sender = student(browser, url, "Sender", 390)
+    receiver = student(browser, url, "Receiver", 360)
+    sender.click("#open-create-quiz-btn")
+    sender.fill("#quiz-title","QR only")
+    sender.select_option("#quiz-course","IT 2206")
+    sender.evaluate("""() => {
+        draftQuestions=[{prompt:"First letter?",options:["A","B"],correct_index:0},
+                        {prompt:"A database language?",kind:"identification",answer:"SQL"}];
+        renderQuizzes();
+    }""")
+    sender.click("#share-draft")
+    receiver.click('#tab-quizzes [data-qr-scan]')
+    scan(sender,receiver)
+    receiver.click('#nearby-actions button:has-text("Save and host")')
+    receiver.wait_for_function("() => arenaRoom?.quiz_title==='QR only' && !arenaRoom.local")
+    code=receiver.evaluate("arenaRoom.code")
+    assert sender.request.post(url+"/api/arena/join",data=dict(code=code)).ok
+    receiver.click("#arena-start-btn")
+    receiver.wait_for_selector('[data-arena-choice="0"]')
+    receiver.click(".arena-leave-btn")
+    receiver.wait_for_selector("#arena-stage",state="hidden")
+    receiver.reload()
+    receiver.wait_for_function("() => window.nearby && !isSyncing && studio.choices.some(q=>q.localCopy)")
+    receiver.click('[data-tab="quizzes"]:visible')
+    receiver.click("#solo-quiz-picker-btn")
+    receiver.locator('[data-select-arena-quiz]',has_text="QR only").click()
+    receiver.click("#quick-cards")
+    receiver.wait_for_selector("#fc-toggle-btn")
+    receiver.click("#fc-close-btn")
+    receiver.click("#quick-start")
+    receiver.wait_for_selector("#quiz-runner .arcade-prompt")
+    assert receiver.evaluate("soloState.practice && activeQuiz.questions.length===2")
+    receiver.click("#cancel-quiz-btn")
+    receiver.click("#leave-quiz")
+    receiver.click('[data-mode="live"]')
+    receiver.click("#arena-quiz-picker-btn")
+    receiver.locator('[data-select-arena-quiz]',has_text="QR only").click()
+    receiver.click("#arena-create-btn")
+    receiver.wait_for_function("() => arenaRoom?.quiz_title==='QR only'")
+    receiver.click(".arena-leave-btn")
+    sender.context.close()
+    receiver.context.close()
+    print("QR download, online host/join, reload, flashcards, solo and rehost passed")
+
+
 def check(browser, url, server):
     host = student(browser, url, "Jules", 390)
     guest = student(browser, url, "Kai", 360)
@@ -69,6 +115,12 @@ def check(browser, url, server):
     guest.click('#nearby-actions button:has-text("Save and practice")')
     guest.wait_for_selector("#quiz-runner .arcade-prompt")
     assert guest.evaluate("soloState.practice && !activeQuiz.id")
+    assert guest.evaluate("getAvailableQuizzes().some(q=>q.downloadId && !q.localCopy && planner.hasDeck(q.id))")
+    guest.reload(wait_until="domcontentloaded")
+    guest.wait_for_function("() => window.nearby && studio.choices.some(q=>q.downloadId && planner.hasDeck(q.id))")
+    guest.click('[data-tab="quizzes"]:visible')
+    guest.click("#quick-start")
+    guest.wait_for_selector("#quiz-runner .arcade-prompt")
     guest.click("#cancel-quiz-btn")
     guest.click("#leave-quiz")
     host.click("#nearby-close")
@@ -260,6 +312,7 @@ if __name__ == "__main__":
         try:
             with sync_playwright() as pw:
                 browser=pw.chromium.launch()
+                online_scan(browser,f"http://127.0.0.1:{server.server_port}/")
                 check(browser,f"http://127.0.0.1:{server.server_port}/",server)
                 browser.close()
         finally:

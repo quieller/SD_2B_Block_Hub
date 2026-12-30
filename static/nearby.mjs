@@ -134,30 +134,93 @@ function openItem(item,savedId) {
     beginSoloRun(true);
   }
 }
+// Keep the downloaded answers in IndexedDB, outside the server sync/outbox.
+let downloads=[], shelfVersion=0;
+function library(quizzes) {
+  const result=[...quizzes];
+  for (const copy of downloads) {
+    if (copy.block!==cache.ilearn_block?.id || isHiddenCourse(copy.course_code)) continue;
+    // Reuse the official entry (and server grading) only for the same questions.
+    const index=quizzes.findIndex(q=>!outbox.quizzes.some(p=>p.id===q.id) && q.title===copy.title && q.course_code===copy.course_code &&
+      q.questions.length===copy.questions.length && q.questions.every((question,i)=>{
+        const card=copy.questions[i];
+        return question.prompt===card.prompt && (question.kind==="identification"
+          ? card.kind==="identification" : JSON.stringify(question.options)===JSON.stringify(card.options));
+      }));
+    if(index<0) result.push(copy);
+    else {
+      const q=quizzes[index];
+      result[index]={...q,downloadId:copy.downloadId,downloadCards:copy.questions.map((c,i)=>({...c,id:q.questions[i].id}))};
+    }
+  }
+  return result;
+}
+function selectCopy(id) {
+  const quiz=getAvailableQuizzes().find(q=>q.downloadId===id);
+  requireValid(quiz,"Open this quiz in the block where you saved it.");
+  $("solo-quiz-select").value=$("arena-quiz-select").value=quiz.id;
+  studio.describe();
+  updateArenaQuizPickerTrigger();
+  return quiz.id;
+}
 function preview(item) {
   const {title,kind,course,detail}=describe(item);
-  const id=screen("Save this "+kind+"?", "This copy stays on your device, separate from class posts and rankings.");
+  const id=screen("Save this "+kind+"?",kind==="quiz"
+    ?"Save to Practice and Flashcards. Hosting online shares questions with the room. Private copies don’t earn XP."
+    :"This copy stays on your device, separate from class posts and rankings.");
   const name=document.createElement("strong"), info=document.createElement("p");
   name.textContent=title;
   info.textContent=course+" · "+detail;
   view.append(name,info);
-  const save=action("Save and "+(kind==="note"?"read":"practice"),async()=>{
-    save.disabled=true;
+  let saving=false;
+  async function save(mode) {
+    if(saving) return;
+    saving=true;
     try {
       const savedId=await saveItem(item);
       await shelves();
-      if(current(id)) openItem(item,savedId);
+      if(!current(id)) return;
+      if(kind==="note") return openItem(item,savedId);
+      const quizId=selectCopy(savedId);
+      if(mode==="play") return openItem(item,savedId);
+      dismiss();
+      if(mode==="host") return createArenaRoom(quizId);
+      showTab("quizzes");
+      document.querySelector('[data-mode="solo"]').click();
+      toast("Quiz saved offline.");
     } catch {
-      if(current(id)) {status.textContent="Couldn’t save. Check free storage and try again.";save.disabled=false;}
+      if(current(id)) {status.textContent="Couldn’t save. Check free storage and try again.";saving=false;}
     }
-  },true);
+  }
+  action("Save and "+(kind==="note"?"read":"practice"),()=>save("play"),true);
+  if(kind==="quiz") {
+    action("Save and host",()=>save("host"));
+    action("Save to quizzes",()=>save("library"));
+  }
   action("Cancel",dismiss);
 }
 async function shelves() {
   if(!ownerId || getCachedUser()?.id!==ownerId) return;
+  const version=++shelfVersion,block=cache.ilearn_block?.id;
   const labels=await listItems();
   const shelf=$("nearby-quizzes");
-  const entries=labels.filter(e=>e.kind==="quiz").sort((a,b)=>b.at-a.at);
+  const entries=labels.filter(e=>e.kind==="quiz" && (!e.block || e.block===block) && !isHiddenCourse(e.course)).sort((a,b)=>b.at-a.at);
+  const copies=await Promise.all(entries.map(async label=>{
+    const item=await getItem(label.id);
+    if (!item) return null;
+    const meta=describe(item);
+    const id="qr-"+label.id;
+    const questions=meta.questions.map((q,i)=>({...q,id:id+"-"+i,correct_answer:q.answer}));
+    return {id,block,title:meta.title,course_code:meta.course,created_by:"From classmates",questions,
+      downloadId:label.id,downloadCards:questions,localCopy:true};
+  }));
+  if(version!==shelfVersion || ownerId!==getCachedUser()?.id || block!==cache.ilearn_block?.id) return;
+  const changed=downloads.length || copies.length;
+  downloads=copies.filter(Boolean);
+  if (changed) {
+    renderQuizzes();
+    renderSubjects();
+  }
   shelf.hidden=!entries.length;
   const details=document.createElement("details");
   details.open=shelf.querySelector("details")?.open??true;
@@ -175,6 +238,8 @@ async function shelves() {
     open.append(subtitle);
     const more=button(row,"Options",()=>{
       screen(label.title,label.course+" · "+label.detail,"From classmates");
+      action("Host live",()=>{const id=selectCopy(label.id);dismiss();createArenaRoom(id);});
+      action("Flashcards",()=>{const id=selectCopy(label.id);dismiss();openFlashcards(id);});
       action("Share by QR",()=>use(share),true);
       action("Host offline",()=>use(hostItem));
       action("Remove copy",()=>{
@@ -403,6 +468,8 @@ function lobby(r) {
     (r.is_host && r.player_count<12?'<button id="invite-nearby" type="button">Add player by QR</button>':'')+'</div>';
 }
 function shutdown() {
+  downloads=[];
+  shelfVersion++;
   dismiss();
   battle.leave();
   $("nearby-quizzes").replaceChildren();
@@ -430,7 +497,15 @@ document.querySelector('[data-mode="live"]').addEventListener("click",()=>{
   if(!navigator.onLine || syncFailed) transport(true);
 });
 transport(!navigator.onLine);
-window.nearby={battle,lobby,shareNote,hostQuiz,shutdown,readFile,removeFile};
+window.nearby={battle,lobby,shareNote,hostQuiz,shutdown,readFile,removeFile,library};
+let scope;
+function refreshScope() {
+  const next=JSON.stringify([cache.ilearn_block?.id,cache.subjects?.map(s=>s.code)]);
+  if(next===scope) return;
+  scope=next;
+  shelves().catch(()=>{});
+}
+window.nearby.refreshScope=refreshScope;
 dialog.oncancel=e=>{e.preventDefault();dismiss();};
 $("nearby-close").onclick=dismiss;
 $("share-quiz").onclick=()=>shareQuiz($("solo-quiz-select").value);
@@ -444,4 +519,4 @@ document.addEventListener("click",e=>{
   if(row) shareQuiz(row.dataset.shareQuiz);
 });
 window.addEventListener("pagehide",()=>{ dismiss(); battle.leave(); });
-shelves().catch(()=>{}); // Storage can be disabled by the browser. Sharing still works.
+refreshScope();

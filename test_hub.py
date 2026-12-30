@@ -77,6 +77,31 @@ class HubTests(unittest.TestCase):
         self.assertEqual(paused["posts"], [])
         self.assertTrue(paused["schedule"])
 
+    def test_scanned_room_is_block_scoped_and_unranked(self):
+        from sample_classes import invite
+        with hub.get_db() as db:
+            invite(db,with_classes=True)
+            db.execute("INSERT INTO ilearn_members(user_id,block_id) VALUES (?,'fixture')",(self.sid,))
+        question = dict(kind="identification",prompt="Language?",answer="SQL")
+        deck = dict(title="Scanned draft",course_code="IT 2206",questions=[question])
+        def create(copy):
+            return self.student.post("/api/arena/create",json=dict(quiz_id="fake",copy=copy))
+        self.assertEqual(create(dict(deck,course_code="Unknown")).status_code,400)
+        self.assertEqual(create(dict(deck,questions=[dict(question,answer="")])).status_code,400)
+        self.assertEqual(create(dict(deck,questions=[question]*251)).status_code,400)
+        lobby = create(deck).json["room"]
+        code = lobby["code"]
+        self.assertEqual(self.admin.post("/api/arena/join",json=dict(code=code)).status_code,404)
+        route = "/api/arena/"+code
+        started = self.student.post(route+"/start",json={})
+        self.assertNotIn("SQL",started.get_data(as_text=True))
+        self.student.post(route+"/answer",json=dict(answer="SQL"))
+        result = self.student.post(route+"/next",json={}).json["room"]
+        self.assertEqual(result["players"][0]["correct_count"],1)
+        with hub.get_db() as db:
+            self.assertFalse(db.execute("SELECT 1 FROM attempts WHERE user_id=?",(self.sid,)).fetchone())
+            self.assertFalse(db.execute("SELECT 1 FROM quizzes WHERE title='Scanned draft'").fetchone())
+
     def test_task_queue_ownership(self):
         change = dict(external_id="queued-test", done=True, owner_id=self.aid)
         self.assertEqual(self.student.post("/api/tasks/completed", json=change).status_code, 409)

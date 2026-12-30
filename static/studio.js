@@ -41,7 +41,7 @@ const studio = (() => {
     $("daily-start").innerHTML=(daily?"Start challenge":!cache.subjects?.length?(cache.ilearn_block?"View subjects":"Join a block"):"Browse quizzes")+' <span aria-hidden="true">→</span>';
     $("daily-start").title=daily?uiText(daily.title):"";
   }
-  const privateRun=id=>!navigator.onLine || !!(window.androidTools && syncFailed && saved.has(id));
+  const privateRun=id=>!navigator.onLine || pool.some(q=>q.id===id && q.localCopy) || !!(window.androidTools && syncFailed && saved.has(id));
   function availability() {
     const count=daily?.questions.length;
     $("daily-details").textContent=daily?

@@ -153,9 +153,10 @@ const planner = (() => {
   }
   function savedCards(q, map = _loadJsonMap(FLASHCARD_CACHE_KEY)) {
     const deck=map[q.id];
-    if (!deck || deck.revision!==q.updated_at || !Array.isArray(deck.cards)) return [];
+    const fallback=q.downloadCards || [];
+    if (!deck || deck.revision!==q.updated_at || !Array.isArray(deck.cards)) return fallback;
     const ids=new Set(q.questions.map(item=>item.id));
-    return ids.size===deck.cards.length && deck.cards.every(c=>ids.has(c.id))?deck.cards:[];
+    return ids.size===deck.cards.length && deck.cards.every(c=>ids.has(c.id))?deck.cards:fallback;
   }
 
   function keepDeck(q,cards) {
