@@ -144,15 +144,8 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; font-w
   background:linear-gradient(118deg,#e2f7ee,#c9f0dc);
 }
 [data-theme=dark] .challenge { background:linear-gradient(118deg,#142b25,#154537) }
-.challenge-art { position:absolute; pointer-events:none; width:clamp(96px,36cqi,176px); top:50%; right:1%; transform:translateY(-50%); color:var(--accent) }
-.byte-stack { animation:stack-arrive calc(380ms * var(--motion-scale)) var(--ease) }
-@keyframes stack-arrive { from { opacity:0; transform:translateY(-10px) } 65% { opacity:1; transform:translateY(2px) } to { transform:none } }
 .challenge::after,.challenge::before,.challenge-copy::before,.challenge-copy::after,.challenge-tag::before,.challenge-tag::after { content:none }
-.challenge-copy { max-width:calc(100% - clamp(82px,31cqi,154px)); display:flex; flex-direction:column; align-items:start; overflow-wrap:anywhere }
-@container (max-width:265px) { .challenge-art { width:84px } .challenge-copy { max-width:calc(100% - 66px) } }
-@container (max-width:242px) { .challenge-art { display:none } .challenge-copy { max-width:100% } }
-:is([data-large],[data-web-large]) .challenge-art { display:none }
-:is([data-large],[data-web-large]) .challenge-copy { max-width:none }
+.challenge-copy { max-width:none; display:flex; flex-direction:column; align-items:start; overflow-wrap:anywhere }
 #daily-code { background:none; border:0; padding:0; color:var(--accent); font-size:.75rem; font-weight:550; text-transform:uppercase; letter-spacing:.06em; min-height:0 }
 .challenge h2 { font-size:1.375rem; font-weight:600; letter-spacing:-.035em; margin:8px 0 4px; color:var(--fg) }
 #daily-title { font-size:var(--copy); color:var(--secondary); font-weight:450; line-height:1.45; display:block; white-space:normal; max-width:none }
