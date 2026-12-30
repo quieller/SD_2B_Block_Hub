@@ -14,7 +14,7 @@ android {
         applicationId 'app.twobyte.hub'
         minSdk 26
         targetSdk 36
-        versionCode 15
+        versionCode 16
         versionName '1.1.4'
         buildConfigField 'String', 'ORIGIN', '"https://sd2bblockhub-production.up.railway.app"'
     }
