@@ -105,6 +105,8 @@ def check_offline_lecture(page, context):
     page.click("#back-from-create-btn")
     context.set_offline(False)
     page.click('[data-tab="modules"]:visible')
+    # A local preview can open before the reconnect upload has been acknowledged.
+    page.wait_for_function("() => navigator.onLine && !isSyncing && !outbox.notes.length",timeout=20000)
     page.click('.read-note:has-text("Database notes")')
     page.locator("#note-content", has_text="primary key").wait_for()
     assert page.evaluate("outbox.notes.length") == 0
@@ -207,8 +209,12 @@ def check_planner(page, context):
     page.click("#cancel-quiz-btn")
     page.click("#leave-quiz")
     page.click('[data-tab="home"]:visible')
-    page.select_option("#tasks-list .task-state","prepared")
-    page.select_option("#tasks-list .task-state","done")
+    assert not page.locator(".task-state,.tracker-row").count()
+    page.locator('#tasks-list [data-task-card] h3').click(delay=650)
+    assert page.evaluate("completedTaskIds.has('planner-test')")
+    page.locator('#tasks-list [data-task-card] h3').click(delay=650)
+    assert not page.evaluate("completedTaskIds.has('planner-test')")
+    page.locator('#tasks-list .task-badge').press("Enter")
     assert page.evaluate("taskChanges.size") == 1
     page.reload()
     page.wait_for_function("() => typeof taskChanges !== 'undefined' && taskChanges.size === 1")
@@ -240,6 +246,13 @@ def check_planner(page, context):
     assert page.evaluate("getSubjectCode('JAVA') === 'JAVA' && getSubjectCode('PE 4')==='PE 4' && getSubjectCode('GEM')==='GEM' ")
     print("Inbox, global search, calendar export, offline practice and reconnect passed")
 
+def choose_note(page,key,value):
+    page.click("#"+key+"-btn")
+    page.click(f'#note-picker-options [data-value="{value}"]')
+    page.wait_for_selector("#note-picker", state="hidden")
+    assert page.input_value("#"+key)==value
+
+
 def check_mobile_refresh(page, context):
     page.wait_for_function("() => !isSyncing && cache.quizzes.length > 0")
     page.set_viewport_size(dict(width=360,height=800))
@@ -261,10 +274,11 @@ def check_mobile_refresh(page, context):
             assert icon.inner_html()==art and icon.get_attribute("stroke-width")=="1.75"
     page.click('[data-tab="modules"]:visible')
     for code,art in icons:
-        page.select_option("#module-course",code)
+        choose_note(page,"module-course",code)
         assert page.locator("#note-symbol svg").inner_html()==art
-    page.select_option("#module-course","")
+    choose_note(page,"module-course","")
     page.click("#new-note")
+    page.click("#writer-private")
     page.fill("#writer-body","A private draft for the editor test")
     page.keyboard.press("Escape")
     page.click("#keep-note")
@@ -272,6 +286,7 @@ def check_mobile_refresh(page, context):
     page.reload()
     page.click('[data-tab="modules"]:visible')
     page.click("#new-note:has-text('Resume note')")
+    assert page.get_attribute("#writer-private","aria-pressed")=="true"
     assert page.input_value("#writer-body").startswith("A private draft")
     page.once("dialog",lambda d:d.accept())
     page.click("#writer-delete")
@@ -439,6 +454,25 @@ def check_studio(page):
     page.click("#fc-close-btn")
     page.click('[data-mode="rank"]')
     assert page.is_visible(".leaderboard-card") and page.is_hidden(".quiz-browser-section")
+    assert not page.locator(".scores-panel,#scores-list,#leaderboard-filter").count()
+    page.click("#rank-quiz-picker-btn")
+    assert page.evaluate("""() => {
+      const style=selector=>{
+        const s=getComputedStyle(document.querySelector(selector));
+        return [s.fontFamily,s.fontSize,s.fontWeight,s.letterSpacing,s.lineHeight].join("|");
+      };
+      const rank=style("#arena-quiz-options .quiz-picker-opt-title");
+      return rank.startsWith("Geist") && rank===style("#solo-quiz-picker-title") && rank===style("#rank-quiz-picker-title");
+    }""")
+    page.click('[data-picker-course="IT 2207"]')
+    page.fill("#arena-quiz-search","Java")
+    page.locator("[data-select-arena-quiz]").first.click()
+    assert page.input_value("#rank-quiz-select")
+    assert page.input_value("#solo-quiz-select")==selected and page.input_value("#arena-quiz-select")==live
+    assert page.evaluate("document.activeElement.id")=="rank-quiz-picker-btn"
+    page.click("#rank-quiz-picker-btn")
+    page.click('[data-select-arena-quiz=""]')
+    assert page.input_value("#rank-quiz-select")==""
     page.click('[data-mode="solo"]')
     page.click("#quiz-library-search")
     assert page.evaluate("document.activeElement.id") == "quiz-library-search"
@@ -632,6 +666,8 @@ def check(browser, url, app):
     page.click("#clear-note-filters")
     assert page.locator("#tab-modules [download],#note-reader [download]").count()==0
     page.click("#new-note")
+    assert page.get_attribute("#writer-public","aria-pressed")=="true"
+    page.click("#writer-private")
     page.fill("#writer-title","My first note")
     page.fill("#writer-body","# SQL\\n**SELECT** from ==students==\\n- Example")
     page.click("#writer-preview")
@@ -857,8 +893,9 @@ def check_study_recovery(browser, url):
     page.locator("#hub-results button", has_text="Class").first.tap()
     assert page.inner_text('#weekday-links [aria-pressed=true]')=='Wed'
     page.tap("#nav-modules")
-    page.select_option("#module-course", "IT 2206")
+    choose_note(page,"module-course","IT 2206")
     page.tap("#new-note")
+    page.tap("#writer-private")
     page.fill("#writer-body","My local note")
     page.set_viewport_size({"width":360,"height":349})
     page.locator("#writer-message",has_text="Draft saved").wait_for()
@@ -923,6 +960,24 @@ def check_study_recovery(browser, url):
     page.context.set_offline(False)
     page.wait_for_function("() => navigator.onLine && !isSyncing")
     assert page.evaluate("personalProgress()[0].runs===1 && !outbox.notes.length")
+    page.tap("#cancel-quiz-btn")
+    page.tap("#nav-modules")
+    page.tap("#new-note")
+    assert page.get_attribute("#writer-public","aria-pressed")=="true"
+    choose_note(page,"writer-course","IT 2207")
+    choose_note(page,"writer-term","Finals")
+    page.fill("#writer-title","Class revision")
+    page.fill("#writer-body","A shared study note")
+    page.keyboard.press("Control+s")
+    assert page.evaluate("document.querySelector('#writer').open && !outbox.notes.length")
+    page.context.set_offline(True)
+    page.wait_for_function("() => !navigator.onLine")
+    page.tap("#writer-save")
+    page.wait_for_selector("#writer",state="hidden")
+    assert page.evaluate("outbox.notes.length===1 && outbox.notes[0].block_id===cache.ilearn_block.id")
+    page.context.set_offline(False)
+    page.wait_for_function("() => navigator.onLine && !isSyncing && !outbox.notes.length")
+    assert page.evaluate("cache.modules.filter(m=>m.title==='Class revision' && m.course_code==='IT 2207' && m.term==='Finals').length===1")
     assert not errors, errors
     page.context.close()
     print("Year boundary, tab return, draft, answer retry, deduplication and private results passed")
@@ -965,8 +1020,8 @@ def check_readers(browser, url, app):
     context.set_offline(True)
     page.reload()
     page.click('[data-tab="modules"]:visible')
-    page.select_option("#module-course","IT 2206")
-    page.select_option("#module-term","Midterm")
+    choose_note(page,"module-course","IT 2206")
+    choose_note(page,"module-term","Midterm")
     assert page.locator(".read-note").count() == 4
     page.click('.read-note:has-text("Database keys")')
     page.wait_for_selector("#note-content canvas")

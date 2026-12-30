@@ -119,7 +119,7 @@ const agenda = (() => {
   function row(r) {
     const id = r.task?.external_id;
     const complete = completedTaskIds.has(id);
-    const label = r.task ? (complete ? taskLabel(id) : r.due < Date.now() ? "Overdue" : "Due") : "Class";
+    const label = r.task ? (complete ? "Done" : r.due < Date.now() ? "Overdue" : "Due") : "Class";
     const attr = r.task ? 'data-task-link="'+escapeHtml(id)+'"' :
       'data-open-subject="'+escapeHtml(getSubjectCode(r.subject))+'"';
     return '<button type="button" class="event-row" style="--course:'+studio.color(getSubjectCode(r.subject||r.task?.course_code))+'" '+attr+'><span class="event-time">'+escapeHtml(r.time)+
@@ -144,9 +144,9 @@ const agenda = (() => {
         const code=getSubjectCode(t.course_code);
         const urgent=!completedTaskIds.has(t.external_id) && due-now<campus.DAY;
         const date=campus.format(due,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
-        return `<div class="deadline-line">
+        return `<div class="deadline-line${completedTaskIds.has(t.external_id)?" is-done":""}">
           <button data-task-link="${id}"><b>${copyHtml(t.title)}</b><small class="${urgent?"urgent":""}">${escapeHtml(code)} · ${date}</small></button>
-          <select class="task-state" data-task-state="${id}" aria-label="Personal status for ${escapeHtml(t.title)}">${tracker.options(t.external_id)}</select>
+          ${tracker.badge(t)}
         </div>`;
       }).join("") || '<p class="meta">No '+(past?"past":"upcoming")+' deadlines.</p>';
     }

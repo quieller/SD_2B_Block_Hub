@@ -354,7 +354,7 @@ function clearManagement() {
 }
 let adminStats = null;
 let deferredInstallPrompt = null;
-let leaderboardData = [];
+let leaderboardData = null, leaderboardRequest=0;
 let leaderboardQuizFilter = "";
 let lanJoinUrl = "";
 let arenaCode = null;
@@ -965,10 +965,10 @@ function renderTaskCard(t, idx, compactSubject = false) {
   const cleaned = uiText(cleanTaskBody(t.body));
   const isLong = cleaned.length > 155 || cleaned.split("\n").length > 3;
 
-  return `<article data-post-id="${escapeHtml(t.external_id)}" class="card card-animate task-card ${isDone ? "is-done" : ""}" style="--i:${idx}">
+  return `<article data-post-id="${escapeHtml(t.external_id)}" ${isAnn?"":"data-task-card"} class="card card-animate task-card ${isDone ? "is-done" : ""}" style="--i:${idx}">
     <div class="card-top">
       <div class="card-actions-inline">
-        <span class="pill ${isAnn ? "pill-ann" : "pill-task"}">${isAnn ? "Announcement" : "Task"}</span>
+        ${isAnn ? '<span class="pill pill-ann">Announcement</span>' : tracker.badge(t)}
         ${dueBadge ? `<span class="pill ${dueBadge.cls}">${escapeHtml(dueBadge.label)}</span>` : ""}
         ${!compactSubject ? `<button type="button" class="subject-link-pill" data-open-subject="${escapeHtml(code)}">${escapeHtml(code)}</button>` : ""}
       </div>
@@ -985,12 +985,6 @@ function renderTaskCard(t, idx, compactSubject = false) {
            ${isLong ? `<button type="button" class="read-more-btn" aria-expanded="false">Read more</button>` : ""}`
         : ""
     }
-    ${isAnn ? "" : `<div class="tracker-row">
-      <span>Personal status<small>Doesn’t submit to iLearnU</small></span>
-      <select class="task-state" data-task-state="${escapeHtml(t.external_id)}" aria-label="Personal status for ${escapeHtml(t.title)}">
-        ${tracker.options(t.external_id)}
-      </select>
-    </div>`}
   </article>`;
 }
 
@@ -1411,6 +1405,10 @@ function quizCourseLabel(code) {
   return code;
 }
 
+function pickerCheck(isSelected) {
+  return `<span class="quiz-picker-check" aria-hidden="true">${isSelected ? '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>' : ''}</span>`;
+}
+
 let pickerMode="arena";
 function updateArenaQuizPickerTrigger(mode="arena",quizzes=getAvailableQuizzes()) {
   const hiddenInput = document.getElementById(mode+"-quiz-select");
@@ -1419,6 +1417,13 @@ function updateArenaQuizPickerTrigger(mode="arena",quizzes=getAvailableQuizzes()
   const titleEl = document.getElementById(mode+"-quiz-picker-title");
   const metaEl = document.getElementById(mode+"-quiz-picker-meta");
   if (!hiddenInput || !triggerBtn || !titleEl) return;
+  if (mode==="rank" && !hiddenInput.value) {
+    badgeEl.classList.add("hidden");
+    titleEl.textContent="All quizzes (XP)";
+    metaEl.textContent="Overall standings";
+    triggerBtn.disabled=!quizzes.length;
+    return;
+  }
 
   if (!quizzes.length) {
     hiddenInput.value = "";
@@ -1476,12 +1481,18 @@ function renderArenaQuizPickerModal() {
     return `${course} ${q.title}`.toLowerCase().includes(query);
   });
 
-  if (!filtered.length) {
+  const all = pickerMode==="rank" && arenaPickerCourse==="ALL" && (!query || "all quizzes (xp) overall standings".includes(query));
+  if (!filtered.length && !all) {
     optionsEl.innerHTML = `<div class="compact-gap empty-state">No matching quizzes found.</div>`;
     return;
   }
 
-  optionsEl.innerHTML = filtered
+  const selectedAll=!hiddenInput.value;
+  const overall=all ? `<button type="button" class="quiz-picker-option ${selectedAll?"selected":""}" role="option"
+    aria-selected="${selectedAll}" data-select-arena-quiz="">
+    <span class="quiz-picker-opt-body"><span class="quiz-picker-opt-title">All quizzes (XP)</span></span>
+    ${pickerCheck(selectedAll)}</button>` : "";
+  optionsEl.innerHTML = overall + filtered
     .map((q) => {
       const course = getQuizFolderCode(q.course_code);
       const parsed = parseQuizModule(q.title);
@@ -1496,7 +1507,7 @@ function renderArenaQuizPickerModal() {
           </div>
           <div class="quiz-picker-opt-title">${copyHtml(parsed.shortTitle || q.title)}</div>
         </div>
-        <span class="quiz-picker-check" aria-hidden="true">${isSelected ? '<svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>' : ''}</span>
+        ${pickerCheck(isSelected)}
       </button>`;
     })
     .join("");
@@ -1505,7 +1516,7 @@ function renderArenaQuizPickerModal() {
 function openArenaQuizPicker(mode="arena") {
   pickerMode=mode;
   arenaPickerCourse="ALL";
-  document.querySelector("#arena-quiz-modal .game-tag").textContent=mode==="solo"?"Solo practice":"Live battle";
+  document.querySelector("#arena-quiz-modal .game-tag").textContent=mode==="rank"?"Rankings":mode==="solo"?"Solo practice":"Live battle";
   const modal = document.getElementById("arena-quiz-modal");
   const triggerBtn = document.getElementById(pickerMode+"-quiz-picker-btn");
   const searchInput = document.getElementById("arena-quiz-search");
@@ -1548,23 +1559,15 @@ function renderQuizzes() {
   const breadcrumbEl = document.getElementById("quiz-breadcrumb");
   const listEl = document.getElementById("quizzes-list");
 
-  // Update custom Arena quiz picker trigger & Leaderboard filter
   updateArenaQuizPickerTrigger();
+  if (leaderboardQuizFilter && !quizzes.some(q=>q.id===leaderboardQuizFilter)) {
+    leaderboardQuizFilter="";
+    fetchLeaderboard();
+  }
+  document.getElementById("rank-quiz-select").value=leaderboardQuizFilter;
+  updateArenaQuizPickerTrigger("rank",quizzes);
   const arenaModal = document.getElementById("arena-quiz-modal");
   if (arenaModal && !arenaModal.classList.contains("hidden")) renderArenaQuizPickerModal();
-
-  const lbFilter = document.getElementById("leaderboard-filter");
-  if (lbFilter) {
-    const prev = leaderboardQuizFilter;
-    lbFilter.innerHTML =
-      `<option value="">All quizzes (XP)</option>` +
-      quizzes
-        .map(
-          (q) => `<option value="${escapeHtml(q.id)}">${escapeHtml(q.course_code || "")} · ${copyHtml(q.title)}</option>`
-        )
-        .join("");
-    lbFilter.value = prev && quizzes.some((q) => q.id === prev) ? prev : "";
-  }
 
   // File-browser style folders: Root (Courses) -> Modules -> Quizzes
   const courseMap = new Map();
@@ -1722,29 +1725,6 @@ function renderQuizzes() {
   document.getElementById("practice-draft").classList.toggle("hidden", !draftQuestions.length);
   document.getElementById("share-draft").classList.toggle("hidden", !draftQuestions.length);
 
-  const scoresEl = document.getElementById("scores-list");
-  const attempts = cache.attempts || [];
-  scoresEl.innerHTML = attempts.length
-    ? attempts
-        .slice(0, 15)
-        .map((a) => {
-          const qTitle = a.quiz_title || (cache.quizzes.find((q) => q.id === a.quiz_id) || {}).title || "Quiz";
-          const when = formatShortTime(a.submitted_at);
-          const missedCount = a.user_id === ownerId ? getMissedQuestions(a.quiz_id).length : 0;
-          return `<div class="score-row">
-            <div>
-              <strong>${playerLabel(a)}</strong>
-              <div class="no-margin meta">${copyHtml(qTitle)}${when ? ` · ${escapeHtml(when)}` : ""}</div>
-            </div>
-            <div class="card-actions-inline">
-              ${missedCount > 0 ? `<button type="button" class="secondary retry-missed-btn" data-retry-quiz-id="${escapeHtml(a.quiz_id)}">Retry Missed (${missedCount})</button>` : ""}
-              <span class="score-pill">${escapeHtml(a.score)}/${escapeHtml(a.total)}</span>
-            </div>
-          </div>`;
-        })
-        .join("")
-    : `<div class="no-margin meta">Play a solo quiz or join a live room to see recent scores here.</div>`;
-
   updateArcadeHud();
   renderProfileStats();
   renderLeaderboard();
@@ -1822,30 +1802,26 @@ function computeLocalLeaderboard(quizId = "") {
 }
 
 async function fetchLeaderboard(quizId = leaderboardQuizFilter) {
-  if (!navigator.onLine) {
-    leaderboardData = computeLocalLeaderboard(quizId);
-    renderLeaderboard();
-    return;
-  }
-  try {
-    const qs = quizId ? `?quiz_id=${encodeURIComponent(quizId)}` : "";
-    const res = await fetch(`/api/leaderboard${qs}`);
-    if (res.ok) {
-      const data = await res.json();
-      leaderboardData = data.leaderboard || [];
-      renderLeaderboard();
-      return;
-    }
-  } catch (_) {}
-  leaderboardData = computeLocalLeaderboard(quizId);
+  const request=++leaderboardRequest;
+  // Show only the selected quiz while waiting for live standings.
+  leaderboardData=null;
   renderLeaderboard();
+  if (!navigator.onLine) return;
+  try {
+    const qs = quizId ? "?quiz_id="+encodeURIComponent(quizId) : "";
+    const res = await fetch("/api/leaderboard"+qs);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (request!==leaderboardRequest || quizId!==leaderboardQuizFilter) return;
+    leaderboardData=data.leaderboard || [];
+    renderLeaderboard();
+  } catch { /* Keep the filtered offline standings. */ }
 }
 
 function renderLeaderboard() {
   const listEl = document.getElementById("leaderboard-list");
   if (!listEl) return;
-
-  const board = (leaderboardData.length ? leaderboardData : computeLocalLeaderboard(leaderboardQuizFilter)).slice(0, 5);
+  const board = (leaderboardData ?? computeLocalLeaderboard(leaderboardQuizFilter)).slice(0, 5);
   if (!board.length) {
     listEl.innerHTML = `<div class="empty-ranking meta">Finish a quiz to claim the first spot on this leaderboard.</div>`;
     return;
@@ -2356,7 +2332,7 @@ function getCurrentActivity() {
   }
   const pickerModal = document.getElementById("arena-quiz-modal");
   if (pickerModal && !pickerModal.classList.contains("hidden")) {
-    return "Choosing a battle quiz";
+    return pickerMode==="rank" ? "Viewing rankings" : pickerMode==="solo" ? "Choosing a practice quiz" : "Choosing a battle quiz";
   }
   if (currentTab === "subjects" && selectedSubjectCode) {
     return `Viewing ${selectedSubjectCode}`;
@@ -3648,10 +3624,7 @@ function bindEvents() {
     });
   }
 
-  document.addEventListener("change", (e) => {
-    const cb = e.target.closest("[data-task-state]");
-    if (cb) setTaskState(cb.dataset.taskState, cb.value);
-  });
+  tracker.bindHold();
 
   const filterButton=document.getElementById("filter-quizzes");
   filterButton.onclick=()=>{
@@ -3756,6 +3729,7 @@ function bindEvents() {
   });
   document.getElementById("arena-create-btn").addEventListener("click", () => createArenaRoom());
   document.getElementById("arena-join-btn").addEventListener("click", joinArenaRoom);
+  document.getElementById("rank-quiz-picker-btn").onclick=()=>openArenaQuizPicker("rank");
   document.getElementById("arena-quiz-picker-btn").addEventListener("click", () => openArenaQuizPicker());
   document.getElementById("arena-quiz-modal-close").addEventListener("click", closeArenaQuizPicker);
   document.getElementById("arena-quiz-search").addEventListener("input", (e) => {
@@ -3780,7 +3754,11 @@ function bindEvents() {
       const hiddenInput = document.getElementById(pickerMode+"-quiz-select");
       if (hiddenInput) hiddenInput.value = opt.dataset.selectArenaQuiz;
       if (pickerMode==="solo") studio.describe();
-      else updateArenaQuizPickerTrigger();
+      else if (pickerMode==="rank") {
+        leaderboardQuizFilter=hiddenInput.value;
+        updateArenaQuizPickerTrigger("rank");
+        fetchLeaderboard();
+      } else updateArenaQuizPickerTrigger();
       closeArenaQuizPicker();
     }
   });
@@ -3807,11 +3785,6 @@ function bindEvents() {
     const next = index + (e.key === "ArrowDown" ? 1 : -1);
     (next < 0 ? modal.querySelector("input") : items[next] || items.at(-1))?.focus();
   });
-  document.getElementById("leaderboard-filter").addEventListener("change", (e) => {
-    leaderboardQuizFilter = e.target.value;
-    fetchLeaderboard(leaderboardQuizFilter);
-  });
-
   document.addEventListener("click", (e) => {
     const dismissMsgBtn = e.target.closest("[data-dismiss-msg]");
     if (dismissMsgBtn) {

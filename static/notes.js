@@ -52,6 +52,8 @@ const notesReader = (() => {
     const subjects = [...new Set([...buildSubjectsData().map(s=>s.code),...files.map(course)])].sort();
     picker.replaceChildren(new Option("All subjects",""),...subjects.map(c=>new Option(c,c)));
     if (subjects.includes(selected)) picker.value=selected;
+    describeField(picker);
+    describeField($("module-term"));
     $("note-symbol").innerHTML=studio.courseIcon(picker.value);
     const term = $("module-term").value;
     const query = $("note-search").value.trim().toLowerCase();
@@ -64,7 +66,7 @@ const notesReader = (() => {
     const filtered=!$("clear-note-filters").hidden;
     const empty=`<div class="notes-empty" role="status">${page}
       <h3>${filtered ? "No matching notes" : "Your notebook is empty"}</h3>
-      <p>${filtered ? "Try a different search or clear your filters." : "Create a private note or scan a classmate’s QR code. Shared files will appear here too."}</p>
+      <p>${filtered ? "Try a different search or clear your filters." : "Write a note for your block, keep one private or scan a classmate’s QR code."}</p>
     </div>`;
     $("save-library").hidden=!cache.modules.some(m=>!isHiddenCourse(m.course_code));
     $("personal-notes").hidden=!mine.length;
@@ -228,7 +230,7 @@ const notesReader = (() => {
       notebook.paint(content,m.text);
       return;
     }
-    if (m.pending) { $("zoom-tools").hidden=false; content.textContent=m.text; return; }
+    if (m.pending) { $("zoom-tools").hidden=false; notebook.paint(content,m.text); return; }
     if (!["Note","TXT","MD","CSV","JSON","JAVA","PY","JS","CSS","HTML","SQL","Image","PDF","DOCX","PPTX"].includes(format)) {
       content.textContent="This file type doesn’t support reading in 2BYTE.";
       return;
@@ -258,7 +260,7 @@ const notesReader = (() => {
           ? await officeText(new Uint8Array(await response.arrayBuffer())) : await response.text();
         if (current===revision) {
           $("zoom-tools").hidden=false;
-          if(m.nearby && format==="TXT") notebook.paint(content,text);
+          if(m.note_author || (m.nearby && format==="TXT")) notebook.paint(content,text);
           else content.textContent=text || "This note is empty.";
           content.scrollTop=reading?.scroll||0;
         }
@@ -269,7 +271,76 @@ const notesReader = (() => {
         : "This note isn’t saved on this device. Reconnect to read it.";
     }
   }
+  // The same sheet serves the library filters and the note editor. A native
+  // dialog keeps focus and Android Back above an already open editor.
+  function describeField(field) {
+    const label=field.selectedOptions[0]?.textContent || "";
+    $(field.id+"-label").textContent=label;
+    $(field.id+"-btn").setAttribute("aria-label",field.getAttribute("aria-label")+", "+label);
+  }
+  function bindPickers() {
+    const sheet=$("note-picker"), list=$("note-picker-options"), search=$("note-picker-search");
+    let field;
+    function options() {
+      const query=search.value.toLowerCase().trim();
+      const names=new Map(buildSubjectsData().map(s=>[s.code,s.name]));
+      const subject=field.id.endsWith("-course");
+      list.innerHTML=Array.from(field.options).map(o=>{
+        if (o.disabled) return "";
+        const name=subject && o.value ? names.get(o.value) : "";
+        if (query && !(o.textContent+" "+(name||"")).toLowerCase().includes(query)) return "";
+        const label=escapeHtml(o.textContent);
+        return `<button type="button" class="quiz-picker-option${o.selected?" selected":""}" data-value="${escapeHtml(o.value)}" role="option" aria-selected="${o.selected}">
+          ${subject ? studio.courseIcon(o.value) : ""}
+          <span class="quiz-picker-opt-body"><span class="quiz-picker-opt-title">${label}</span>${name?`<small class="meta">${escapeHtml(name)}</small>`:""}</span>
+          ${pickerCheck(o.selected)}
+        </button>`;
+      }).join("") || '<p class="empty-state">No subjects match your search.</p>';
+      list.scrollTop=0;
+    }
+    for (const button of document.querySelectorAll("[data-note-picker]")) {
+      button.onclick=()=>{
+        field=$(button.dataset.notePicker);
+        const subject=field.id.endsWith("-course");
+        $("note-picker-heading").textContent=subject?"Choose a subject":"Choose a term";
+        search.parentElement.hidden=!subject;
+        search.value="";
+        options();
+        sheet.showModal();
+        (subject && matchMedia("(pointer:fine)").matches ? search : $("note-picker-close")).focus({preventScroll:true});
+      };
+    }
+    search.oninput=options;
+    $("note-picker-close").onclick=()=>sheet.close();
+    sheet.onclick=e=>{
+      if (e.target===sheet) {
+        const r=sheet.getBoundingClientRect();
+        if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) sheet.close();
+        return;
+      }
+      const option=e.target.closest("[data-value]");
+      if (!option) return;
+      const value=option.dataset.value;
+      if (Array.from(field.options).some(o=>o.value===value && !o.disabled)) {
+        field.value=value;
+        describeField(field);
+        field.dispatchEvent(new Event("input",{bubbles:true}));
+        field.dispatchEvent(new Event("change",{bubbles:true}));
+      }
+      sheet.close();
+    };
+    sheet.onclose=()=>$(field.id+"-btn").focus({preventScroll:true});
+    sheet.onkeydown=e=>{
+      if (!["ArrowDown","ArrowUp"].includes(e.key)) return;
+      e.preventDefault();
+      const items=Array.from(list.querySelectorAll("button"));
+      const index=items.indexOf(e.target);
+      const next=index+(e.key==="ArrowDown"?1:-1);
+      (next<0 ? (search.parentElement.hidden?$("note-picker-close"):search) : items[next]||items.at(-1))?.focus();
+    };
+  }
   function init() {
+    bindPickers();
     notebook.init();
     $("note-search").oninput=renderModules;
     $("clear-note-filters").onclick=()=>{
@@ -308,5 +379,5 @@ const notesReader = (() => {
       $("note-save").onclick=null;
     };
   }
-  return {init,render,rows,open};
+  return {init,render,rows,open,describeField};
 })();

@@ -18,11 +18,12 @@ const planner = (() => {
     const changed=mode!==value;
     mode=value;
     el("study-modes").querySelectorAll("button").forEach(b=>select(b,b.dataset.mode===mode));
-    for (const [selector,group] of [[".arena-hub","live"],[".quiz-browser-section","solo"],[".leaderboard-card","rank"],[".scores-panel","rank"]]) {
+    for (const [selector,group] of [[".arena-hub","live"],[".quiz-browser-section","solo"],[".leaderboard-card","rank"]]) {
       const panel=el("tab-quizzes").querySelector(selector);
       panel.hidden=mode!==group;
       if(changed && !panel.hidden) motion.enter(panel);
     }
+    if (changed && mode==="rank") fetchLeaderboard();
     motion.indicator(el("study-modes"));
   }
   function messages(visible) {

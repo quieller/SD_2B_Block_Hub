@@ -105,12 +105,82 @@ function createTracker() {
     flushTasks();
   }
 
-  function options(id) {
-    return Object.entries(TASK_LABELS).map(([key,label])=>
-      '<option value="'+key+'"'+(taskStates.get(id)===key?' selected':'')+'>'+label+'</option>').join("");
+  function badge(task) {
+    const done=completedTaskIds.has(task.external_id);
+    const label=done?"Mark as open":"Mark as done";
+    return `<button type="button" class="pill pill-task task-badge" data-task-toggle="${escapeHtml(task.external_id)}"
+      aria-pressed="${done}" aria-label="${label} · ${escapeHtml(task.title)}" title="Hold to ${label.toLowerCase()}">${done?"✓ Done":"Task"}</button>`;
+  }
+
+  function bindHold() {
+    const selector="[data-task-card],[data-task-link],[data-task-toggle]";
+    let held=null, suppress=null;
+    function target(element) {
+      const row=element.closest(selector);
+      if (!row) return null;
+      // Keep links, subject shortcuts, copy and Read more available.
+      const control=element.closest("a,button,input,select,textarea");
+      if (control && control!==row) return null;
+      return row;
+    }
+    function cancel() {
+      if (!held) return;
+      clearTimeout(held.timer);
+      held.row.classList.remove("holding");
+      held=null;
+    }
+    function toggle(id,button) {
+      const task=cache.tasks.find(t=>t.external_id===id);
+      if (!task || task.kind==="announcement") return;
+      const done=!completedTaskIds.has(id);
+      const scope=button?.closest("#tasks-list,#subject-detail,#deadline-list");
+      setTaskState(id,done?"done":"pending");
+      if (stored) toast(done?"Marked done. Hold again to undo.":"Task reopened.");
+      if (scope) {
+        const next=Array.from(scope.querySelectorAll("[data-task-toggle]")).find(b=>b.dataset.taskToggle===id);
+        (next || document.getElementById("hide-done-btn"))?.focus({preventScroll:true});
+      }
+    }
+    document.addEventListener("pointerdown",e=>{
+      cancel();
+      suppress=null;
+      if (!e.isPrimary || e.button!==0) return;
+      const row=target(e.target);
+      if (!row) return;
+      const id=row.dataset.taskToggle || row.dataset.taskLink || row.dataset.postId;
+      const press=held={row,id,x:e.clientX,y:e.clientY,pointer:e.pointerId};
+      row.classList.add("holding");
+      press.timer=setTimeout(()=>{
+        if (held!==press || !row.isConnected || document.hidden) return cancel();
+        cancel();
+        // Re-rendering may move a different button under the released finger.
+        suppress={pointer:e.pointerId,x:press.x,y:press.y};
+        toggle(id);
+      },520);
+    },{passive:true});
+    document.addEventListener("pointermove",e=>{
+      if (held && (e.pointerId!==held.pointer || Math.hypot(e.clientX-held.x,e.clientY-held.y)>10)) cancel();
+    },{passive:true});
+    for (const event of ["pointerup","pointercancel","scroll","visibilitychange"])
+      document.addEventListener(event,cancel,{capture:true,passive:true});
+    window.addEventListener("blur",cancel);
+    document.addEventListener("contextmenu",e=>{ if (target(e.target) && e.pointerType!=="mouse") e.preventDefault(); });
+    document.addEventListener("click",e=>{
+      if (suppress && e.detail && (e.pointerId===suppress.pointer || Math.hypot(e.clientX-suppress.x,e.clientY-suppress.y)<24)) {
+        suppress=null;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      const button=e.target.closest("[data-task-toggle]");
+      if (!button) return;
+      // Keyboard and assistive technology can activate the badge directly.
+      if (e.detail===0) toggle(button.dataset.taskToggle,button);
+      else toast(button.getAttribute("aria-pressed")==="true"?"Hold to reopen this task.":"Hold a task to mark it done.");
+    },true);
   }
   return {
-    taskChanges, completedTaskIds, taskLabel, options, setTaskState, mergeTaskStates, flushTasks,
+    taskChanges, completedTaskIds, taskLabel, badge, bindHold, setTaskState, mergeTaskStates, flushTasks,
     get sending(){return !!flushingTasks;}, get stored(){return stored;},
     storageKey:taskStateKey, get revision(){return taskRevision;},
     reload(){ taskRevision++; restoreTracker(); }

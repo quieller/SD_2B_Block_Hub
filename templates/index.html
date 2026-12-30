@@ -312,10 +312,12 @@
               <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
               <input type="search" id="note-search" placeholder="Search notes or subjects" aria-label="Search notes or subjects" />
             </label>
-            <label class="course-select"><span id="note-symbol"></span><select id="module-course" aria-label="Filter notes by subject"><option value="">All subjects</option></select></label>
-            <select id="module-term" aria-label="Filter notes by term">
+            <select hidden id="module-course" aria-label="Filter notes by subject"><option value="">All subjects</option></select>
+            <button type="button" data-note-picker="module-course" id="module-course-btn" aria-haspopup="dialog" aria-controls="note-picker" class="note-filter"><span id="note-symbol" aria-hidden="true"></span><span id="module-course-label">All subjects</span><svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+            <select hidden id="module-term" aria-label="Filter notes by term">
               <option value="">All terms</option><option>Prelim</option><option>Midterm</option><option>Finals</option><option>Unassigned</option>
             </select>
+            <button type="button" data-note-picker="module-term" id="module-term-btn" aria-haspopup="dialog" aria-controls="note-picker" class="note-filter"><span id="module-term-label">All terms</span><svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
           </div>
           <div class="note-toolbar">
             <button type="button" id="new-note">+ New note</button>
@@ -396,9 +398,15 @@
                 <span class="game-tag tag-highlight">Top players</span>
                 <h2 class="arena-title">Leaderboard</h2>
               </div>
-              <select id="leaderboard-filter" class="lb-select" aria-label="Filter leaderboard by quiz">
-                <option value="">All quizzes (XP)</option>
-              </select>
+              <input type="hidden" id="rank-quiz-select" value="" />
+              <button type="button" id="rank-quiz-picker-btn" class="quiz-picker-trigger" aria-label="Filter leaderboard by quiz" aria-haspopup="dialog" aria-expanded="false">
+                <div class="quiz-picker-copy">
+                  <span id="rank-quiz-picker-badge" class="pill pill-ann quiz-picker-badge hidden"></span>
+                  <span id="rank-quiz-picker-title" class="quiz-picker-title">All quizzes (XP)</span>
+                  <span id="rank-quiz-picker-meta" class="meta quiz-picker-meta"></span>
+                </div>
+                <span class="quiz-picker-chevron" aria-hidden="true"><span>Change</span><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+              </button>
             </div>
             <div id="leaderboard-list" class="lb-list"></div>
           </div>
@@ -434,12 +442,6 @@
             </section>
           </div>
 
-          <div class="card-surface scores-panel">
-            <div class="space-after section-header-row">
-              <h2 class="section-title">Recent runs</h2>
-            </div>
-            <div id="scores-list"></div>
-          </div>
         </section>
 
         <section id="tab-quiz-create" class="tab-panel hidden">
@@ -763,9 +765,15 @@
       <header><strong id="writer-heading">New note</strong><button type="button" id="writer-close" class="secondary" aria-label="Close editor"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></header>
       <div id="writer-content">
         <input id="writer-title" aria-label="Note title" placeholder="Untitled note" maxlength="140">
+        <div id="writer-audience" class="mode-switch" role="group" aria-label="Who can read this note">
+          <button type="button" id="writer-public" aria-pressed="true">Public · My block</button>
+          <button type="button" id="writer-private" aria-pressed="false">Private</button>
+        </div>
         <div class="writer-fields">
-          <select id="writer-course" aria-label="Subject"></select>
-          <select id="writer-term" aria-label="Term"><option value="">No term</option><option>Prelim</option><option>Midterm</option><option>Finals</option></select>
+          <select hidden id="writer-course" aria-label="Subject"></select>
+            <button type="button" data-note-picker="writer-course" id="writer-course-btn" aria-haspopup="dialog" aria-controls="note-picker" class="note-filter"><span id="writer-course-label">Choose subject</span><svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          <select hidden id="writer-term" aria-label="Term"><option value="">No term</option><option>Prelim</option><option>Midterm</option><option>Finals</option></select>
+            <button type="button" data-note-picker="writer-term" id="writer-term-btn" aria-haspopup="dialog" aria-controls="note-picker" class="note-filter"><span id="writer-term-label">No term</span><svg class="btn-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
         </div>
         <div class="writer-bar">
           <div id="writer-tools">
@@ -780,7 +788,7 @@
         <div id="writer-page" hidden></div>
       </div>
       <div class="writer-info"><small id="writer-count"></small><span id="writer-message" role="status"></span></div>
-      <footer><button id="writer-delete" type="button" hidden>Delete note</button><small>Private · This device</small><button id="writer-save" type="submit">Save</button></footer>
+      <footer><button id="writer-delete" type="button" hidden>Delete note</button><small id="writer-destination"></small><button id="writer-save" type="submit">Save</button></footer>
     </form>
   </dialog>
   <dialog id="quiz-exit" class="sheet" aria-labelledby="exit-title">
@@ -795,6 +803,14 @@
     <button type="button" id="finish-note">Save note</button>
     <button type="button" id="keep-note">Keep draft &amp; close</button>
     <button type="button" data-dismiss>Continue editing</button>
+  </dialog>
+  <dialog id="note-picker" class="quiz-picker-sheet card-surface" aria-labelledby="note-picker-heading">
+    <div class="quiz-picker-sheet-head">
+      <div><span class="game-tag">Notes</span><h2 id="note-picker-heading" class="caption-gap arena-title"></h2></div>
+      <button type="button" id="note-picker-close" class="icon-btn quiz-picker-close" aria-label="Close picker"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+    </div>
+    <div class="quiz-picker-search-wrap"><input id="note-picker-search" type="search" autocomplete="off" placeholder="Search subjects" aria-label="Search subjects"></div>
+    <div id="note-picker-options" class="quiz-picker-options" role="listbox" aria-labelledby="note-picker-heading"></div>
   </dialog>
   <dialog id="note-reader" aria-labelledby="note-heading">
     <header>

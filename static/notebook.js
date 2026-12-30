@@ -1,6 +1,18 @@
 const notebook = (() => {
   const $=id=>document.getElementById(id);
   let attachments=[], entries=[], database, original=null, draft=null;
+  let publicNote=false, targetBlock=null;
+  function audience(shared) {
+    publicNote=shared;
+    $("writer-public").setAttribute("aria-pressed",String(shared));
+    $("writer-private").setAttribute("aria-pressed",String(!shared));
+    $("writer-destination").textContent=shared ? "Visible to "+cache.ilearn_block.name : "Only on this device";
+    $("writer-save").textContent=shared ? "Share note" : "Save";
+    $("finish-note").textContent=shared ? "Share with "+cache.ilearn_block.name : "Save private note";
+    $("writer-course").options[0].textContent=shared ? "Choose subject" : "Personal";
+    $("writer-course").options[0].disabled=shared;
+    notesReader.describeField($("writer-course"));
+  }
   const canUse=()=>ownerId && getCachedUser()?.id===ownerId;
   function transact(action) {
     return new Promise((resolve,reject)=>{
@@ -52,13 +64,30 @@ const notebook = (() => {
     };
     $("writer").oncancel=e=>{e.preventDefault();close();};
     $("writer-form").onsubmit=save;
+    $("writer-public").onclick=()=>{
+      if (targetBlock!==cache.ilearn_block?.id) return;
+      audience(true);
+      update();
+    };
+    $("writer-private").onclick=()=>{audience(false);update();};
     $("writer-delete").onclick=remove;
     $("writer-preview").onclick=()=>preview(!$("writer-body").hidden);
     $("writer-body").onkeydown=e=>{
       if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="b") {e.preventDefault();format("**");}
     };
     $("writer-form").onkeydown=e=>{
-      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();$("writer-form").requestSubmit();}
+      if (e.key==="Enter" && e.target===$("writer-title")) {
+        e.preventDefault();
+        $("writer-body").focus();
+      }
+      if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="s") {
+        e.preventDefault();
+        // A keyboard save must never publish a draft by accident.
+        if (publicNote) {
+          clearTimeout(timer);
+          keepDraft();
+        } else $("writer-form").requestSubmit();
+      }
     };
     for(const btn of document.querySelectorAll("[data-format-note]")) {
       btn.onclick=()=>format(btn.dataset.formatNote);
@@ -87,7 +116,8 @@ const notebook = (() => {
   }
   function fields() {
     return {title:$("writer-title").value,course_code:$("writer-course").value,
-      term:$("writer-term").value,text:$("writer-body").value};
+      term:$("writer-term").value,text:$("writer-body").value,
+      shareBlock:publicNote?targetBlock:null};
   }
   let initial="",timer,revision=0;
   function update() {
@@ -110,7 +140,7 @@ const notebook = (() => {
       await transact(store=>store.put(next,[ownerId,"draft"]));
       draft=next;
       $("new-note").textContent="Resume note";
-      if (revision===version) $("writer-message").textContent="Draft saved on device";
+      if (revision===version && $("writer-message").textContent==="Saving draft…") $("writer-message").textContent="Draft saved on device";
       return true;
     } catch {
       if (revision===version) $("writer-message").textContent="Draft couldn’t be kept. Check free space.";
@@ -128,9 +158,19 @@ const notebook = (() => {
     $("note-reader").close();
     original=note||entries.find(n=>n.id===draft?.editing);
     const data=draft||original;
-    $("writer-course").replaceChildren(new Option("Personal",""),...buildSubjectsData().map(s=>new Option(s.code,s.code)));
-    $("writer-course").value=data?.course_code??$("module-course").value;
-    $("writer-term").value=data?.term??$("module-term").value;
+    const subjects=buildSubjectsData();
+    targetBlock=cache.ilearn_block?.id;
+    const canShare=!!targetBlock && subjects.length>0;
+    const selected=data?.course_code??$("module-course").value;
+    const course=$("writer-course"), term=$("writer-term");
+    course.replaceChildren(new Option("Personal",""),...subjects.map(s=>new Option(s.code,s.code)));
+    course.value=subjects.some(s=>s.code===selected)?selected:!data && subjects.length===1?subjects[0].code:"";
+    term.value=data?.term??$("module-term").value;
+    if (term.selectedIndex<0) term.value="";
+    // Existing notes, QR imports and drafts from older versions stay private.
+    $("writer-audience").hidden=!!original || !canShare;
+    audience(!original && canShare && (!data || data.shareBlock===targetBlock));
+    notesReader.describeField(term);
     $("writer-title").value=data?.title||"";
     $("writer-body").value=data?.text||"";
     $("writer-heading").textContent=original?"Edit note":"New note";
@@ -193,6 +233,52 @@ const notebook = (() => {
     }
     target.replaceChildren(paper);
   }
+  async function share(note) {
+    const fail=message=>{$("writer-message").textContent=message;};
+    if (!canUse() || !targetBlock || targetBlock!==cache.ilearn_block?.id)
+      return fail("Your block changed. Keep this as a private draft.");
+    const course=note.course_code;
+    if (!course || !cache.subjects.some(s=>s.code===course)) {
+      $("writer-course-btn").focus();
+      return fail("Choose a subject before sharing.");
+    }
+    const text=note.text.trim(), title=note.title, term=note.term;
+    if (text.length>50000 || text.includes("\0")) return fail("Share up to 50,000 characters or save privately.");
+    const prior=outbox.notes.find(n=>n.block_id===targetBlock && n.course===course &&
+      n.term===term && n.title===title && n.text===text);
+    if (!prior && outbox.notes.length>=20) return fail("Sync your queued notes before sharing another.");
+    const item=prior || {id:makeId(),title,course,term,text,block_id:targetBlock};
+    if (!prior) {
+      outbox.notes.push(item);
+      // Persist the upload before retiring the private draft, including offline.
+      if (!saveLocal() && !queueStored) {
+        outbox.notes.pop();
+        return fail("Couldn’t queue this note. Check storage or save privately.");
+      }
+    }
+    clearTimeout(timer);
+    revision++;
+    $("writer-save").disabled=true;
+    $("writer-form").inert=true;
+    try {
+      await transact(store=>store.delete([ownerId,"draft"]));
+      draft=null;
+      $("new-note").textContent="+ New note";
+    } catch { toast("Note queued. Its local draft could not be cleared.",true); }
+    finally {
+      $("writer-form").inert=false;
+      $("writer-save").disabled=false;
+    }
+    $("writer").close();
+    $("module-course").value=course;
+    $("module-term").value=term;
+    $("note-search").value="";
+    renderModules();
+    updateStatus();
+    await syncNow();
+    if (canUse() && item.block_id===cache.ilearn_block?.id)
+      toast(outbox.notes.some(n=>n.id===item.id)?"Queued for your block. Will share on sync.":"Shared with your block.");
+  }
   async function commit(note) {
     if ($("writer-save").disabled) return;
     clearTimeout(timer);
@@ -219,9 +305,11 @@ const notebook = (() => {
   }
   function save(e) {
     e.preventDefault();
+    if ($("writer-save").disabled) return;
     const note=fields();
     if(!note.text.trim()) {preview(false);$("writer-message").textContent="Type or paste your notes first.";return;}
     note.title=note.title.trim()||note.text.trim().split("\n")[0].replace(/^#+ /,"").slice(0,90)||"Untitled";
+    if (publicNote) return share(note);
     commit(note);
   }
   function remove() {

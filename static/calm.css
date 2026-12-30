@@ -209,10 +209,11 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; font-w
 .toolbar .mode-switch { margin:0; row-gap:5px }
 .toolbar .chip-toggle { background:var(--lift); color:var(--secondary) }
 .toolbar { margin:0 0 8px }
-#tasks-list { gap:0; margin-top:0 }
+#tasks-list { margin-top:0 }
+#tasks-list,#subject-detail .grid-updates { row-gap:0; column-gap:clamp(24px,3.5vw,52px) }
 #subject-detail .chip,.toolbar .chip { font-size:var(--caption); padding:7px; min-height:36px; border-radius:var(--small); flex:0 0 auto }
 :is(#subject-detail,.toolbar) .chip.active { background:var(--tint) }
-:is(#tasks-list,#subject-detail,#quizzes-list,.scores-panel,.leaderboard-card) .card,.review-item,.score-row,.lb-row { margin:0; padding:16px 0; border:none; border-bottom:var(--card-line); border-radius:0; background:none }
+:is(#tasks-list,#subject-detail,#quizzes-list,.leaderboard-card) .card,.review-item,.score-row,.lb-row { margin:0; padding:16px 0; border:none; border-bottom:var(--card-line); border-radius:0; background:none }
 :is(#tasks-list,#subject-detail) :is(h3,.card-title) { font-weight:550; font-size:var(--copy) }
 .body-text { font-size:.875rem; color:var(--secondary); font-weight:400 }
 @media(max-width:720px) {
@@ -256,19 +257,15 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; font-w
 .deadline-line { display:flex; align-items:center; justify-content:space-between; gap:8px; border-bottom:var(--card-line) }
 .deadline-line button { display:grid; gap:4px; padding:12px 0; text-align:left }
 .urgent,.open-work { color:var(--warning) }
-.task-state { border:none; background:var(--lift); font-size:var(--caption); padding:7px; color:var(--secondary); max-width:130px; flex:none; min-height:38px }
 #deadline-list summary { font-weight:550 }
 #deadline-tools { scroll-margin-top:76px }
 #month-grid { border:0; background:var(--surface); border-radius:var(--radius) }
 #month-grid button { border:0; font-weight:500; background:none; color:var(--fg) }
 /* Library */
-.file-filters { display:grid; grid-template-columns:1.25fr 1fr; gap:10px }
+.file-filters { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:10px }
 .note-search { grid-column:1/-1; border:var(--card-line); background:var(--surface); border-radius:var(--small); display:flex; align-items:center; gap:8px; padding:0 12px }
 #note-search { padding:8px 0; background:none; border:none }
-.course-select { display:flex; align-items:center; background:var(--lift); border-radius:var(--small); gap:4px; padding-left:8px; min-width:0 }
 #note-symbol svg,.module-group .course-art { width:28px; height:28px; padding:4px; border-radius:8px }
-.file-filters select { width:100%; min-width:0; border:none; background:var(--lift); font-size:.875rem; padding:6px; min-height:42px; font-weight:500 }
-#module-term { padding-left:12px }
 .note-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:var(--pad) 0; border:0; padding:0; background:none }
 .note-toolbar button { font-size:.875rem; padding:8px; min-height:42px }
 #clear-note-filters { order:4; color:var(--accent) }
@@ -294,9 +291,14 @@ input::placeholder,textarea::placeholder { color:var(--muted); opacity:1; font-w
 #arcade-hud summary .battery-bar { flex:1; min-width:26px; background:var(--lift); height:4px }
 #hud-streak-pill svg { color:var(--accent) }
 .quick-practice { display:grid; background:var(--surface); border:none; border-radius:var(--radius); padding:var(--pad); grid-template-columns:auto 1fr auto; gap:8px 4px; align-items:center; margin:0 0 20px }
-#solo-quiz-picker-btn { grid-column:1/-1; grid-row:auto; display:flex; justify-content:space-between; text-align:left; height:auto; padding:0 0 6px; gap:6px; width:100%; align-items:center }
-.quiz-picker-title { font-size:1.0625rem; line-height:1.4; font-weight:550; letter-spacing:-.02em; white-space:normal; color:var(--fg); overflow:visible; display:block }
-.quiz-picker-meta { font-size:var(--caption); font-weight:400; white-space:normal }
+:is(#solo-quiz-picker-btn,#rank-quiz-picker-btn) { grid-column:1/-1; grid-row:auto; display:flex; justify-content:space-between; text-align:left; height:auto; padding:0 0 6px; gap:6px; width:100%; align-items:center }
+/* One type scale for the selected item and every option in the chooser. */
+.quiz-picker-title,.quiz-picker-opt-title {
+  display:block; font-family:Geist,system-ui,sans-serif; font-size:1rem; line-height:1.4;
+  font-weight:550; letter-spacing:-.012em; color:var(--fg); white-space:normal;
+  overflow-wrap:anywhere; overflow:visible;
+}
+.quiz-picker-meta,.quiz-picker-option .meta { font-family:Geist,system-ui,sans-serif; font-size:var(--caption); font-weight:450; line-height:1.5; letter-spacing:-.012em; white-space:normal }
 .quiz-picker-chevron { color:var(--accent); font-weight:500; background:none; padding:0; border:0 }
 .quiz-picker-chevron span { display:none }
 .quick-practice button:not(.quiz-picker-trigger) { grid-column:auto; grid-row:auto; margin:0; font-size:var(--caption); padding:8px 6px; min-height:42px; font-weight:550; white-space:normal; color:var(--secondary); gap:5px }
@@ -500,7 +502,6 @@ dialog[open],.quiz-picker-sheet,details[open]>:not(summary) { animation:bring-in
 #tab-quizzes .quiz-quick-filters { gap:6px }
 #tab-quizzes .quick-practice { gap:8px }
 #quick-cards,#share-quiz { padding-inline:2px }
-#tab-quizzes .quiz-picker-meta { font-weight:450 }
 #arcade-hud summary .battery-bar { padding:0; overflow:hidden }
 #name-gate input { min-height:44px }
 #login-username:focus-visible,#login-password:focus-visible { outline-offset:-2px }
@@ -602,3 +603,58 @@ dialog[open],.quiz-picker-sheet,details[open]>:not(summary) { animation:bring-in
 #subjects-grid .empty-state { grid-column:1/-1 }
 #block-create .scraper-opt-in { display:flex; gap:10px; align-items:center; min-height:42px; cursor:pointer }
 #block-create #block-scraper { width:20px; height:20px; min-height:0; accent-color:var(--accent) }
+
+/* The task pill doubles as the keyboard action. The whole row accepts a hold. */
+[data-task-card],[data-task-link],.task-badge {
+  -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+  touch-action:manipulation;
+}
+[data-task-card] :is(a,.body-text a) { -webkit-touch-callout:default; user-select:text }
+[data-task-card],[data-task-link] { transition:background-color calc(135ms * var(--motion-scale)) var(--ease) }
+:is([data-task-card],[data-task-link]).holding,#tasks-list [data-task-card].holding { background-color:var(--tint) }
+.task-card .task-badge,.deadline-line .task-badge {
+  background:var(--tint); color:var(--accent); min-height:30px; width:auto; padding:5px 10px;
+  border:0; border-radius:10px; font-size:var(--caption); font-weight:600; white-space:nowrap; flex:none;
+}
+.task-badge[aria-pressed=true] { color:var(--on-accent); background:var(--accent) }
+.deadline-line [data-task-link] { flex:1; min-width:0; overflow-wrap:anywhere }
+.deadline-line.is-done b { text-decoration:line-through; color:var(--muted) }
+#rank-quiz-picker-btn { padding:14px; border-radius:var(--small); background:var(--lift); min-width:0 }
+#rank-quiz-picker-btn .quiz-picker-copy { min-width:0; overflow-wrap:anywhere }
+#rank-quiz-picker-btn .quiz-picker-title { white-space:normal; overflow-wrap:anywhere }
+#rank-quiz-picker-btn .quiz-picker-meta { color:var(--secondary) }
+
+/* Note filters and field selectors use the same option rows as Practice. */
+.file-filters .note-filter,#writer .note-filter {
+  display:flex; width:100%; min-width:0; align-items:center; gap:7px; padding:8px 10px;
+  min-height:46px; border:none; background:var(--lift); color:var(--fg); border-radius:var(--small);
+  text-align:left; font-size:.875rem; font-weight:500; white-space:normal; overflow-wrap:anywhere;
+}
+.note-filter > .btn-icon { margin-left:auto; color:var(--accent); width:16px; height:16px; flex:none }
+#note-symbol { display:flex; flex:none }
+#note-picker { width:min(calc(100vw - 20px),560px); margin:auto auto max(10px,env(safe-area-inset-bottom)); gap:12px; max-height:min(88dvh,660px) }
+#note-picker[open] { display:flex; flex-direction:column }
+#note-picker-options .quiz-picker-option { border:0; border-radius:12px; box-shadow:none; background:none; min-height:48px; padding:10px 12px; color:var(--fg) }
+#note-picker-options .quiz-picker-option:is(.selected,:focus-visible) { background:var(--tint) }
+#arena-quiz-chips { flex-wrap:nowrap; overflow-x:auto }
+#arena-quiz-chips .chip { flex:none; white-space:nowrap }
+#arena-quiz-options .quiz-picker-option.selected { background:var(--tint) }
+#note-picker-options .quiz-picker-opt-body { flex:1; white-space:normal; overflow-wrap:anywhere; min-width:0 }
+#note-picker-options .course-art { width:34px; height:34px; flex:none }
+#note-picker-options .meta { display:block; margin-top:3px }
+#note-picker-options .quiz-picker-check { flex:none }
+#writer-audience { margin:0; border:0; background:var(--lift); border-radius:var(--small); padding:3px; gap:4px }
+#writer-audience button { color:var(--secondary); background:transparent; padding:5px; border-radius:calc(var(--small) - 2px); min-height:38px }
+#writer-audience button[aria-pressed=true] { color:var(--accent); background:var(--surface); font-weight:600 }
+#writer footer { flex:none; flex-wrap:wrap }
+#writer #writer-destination { flex:1 1 90px; min-width:0; overflow-wrap:anywhere; color:var(--secondary); font-weight:450 }
+#writer #writer-save { margin-left:auto; white-space:normal }
+@media(min-width:640px) { #note-picker { margin:auto } }
+@media(max-width:359px) {
+  .file-filters .note-filter,#writer .note-filter { gap:4px; padding-inline:7px }
+  #note-symbol svg { width:23px; height:23px }
+}
+@media(max-height:440px) {
+  #note-picker,.quiz-picker-sheet { padding:10px 14px; gap:6px; max-height:94dvh }
+  #note-picker .game-tag,.quiz-picker-sheet .game-tag { display:none }
+}

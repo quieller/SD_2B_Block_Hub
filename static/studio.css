@@ -34,7 +34,7 @@ button:focus-visible,summary:focus-visible { outline-offset:2px }
 .card,.card-surface,.day-group,.folder-card { background:var(--surface-subtle); border-radius: 16px; padding:20px }
 .day-group { padding:0 }
 .day-header { text-transform:none; letter-spacing:0; font-weight: 600; font-size:16px; border-width:1px }
-.card .pill-task,.card .subject-link-pill,.card button.secondary,.card-surface button.secondary,.study-report select,.task-card .task-state { background:var(--surface) }
+.card .pill-task,.card .subject-link-pill,.card button.secondary,.card-surface button.secondary,.study-report select { background:var(--surface) }
 .card h3,.section-title,.subject-hero-title,.panel-heading h2,.arena-title,.subject-name,.subject-code,.folder-card strong { font-weight: 800; letter-spacing:-.035em }
 .card h3 { font-size:18px }
 .meta,.body-text,.pill,.subject-link-pill,.field-label { font-weight: 600; letter-spacing:-.012em }
@@ -501,7 +501,6 @@ body { background:var(--wash) }
 #tasks-list .task-card { background:var(--tile) }
 #tasks-list .task-card .card-top { gap:6px }
 #tasks-list .task-card h3 { margin-top:14px }
-#tasks-list .task-card .tracker-row { border-color:var(--border-strong) }
 #subjects-grid .subject-card { border:var(--card-line); box-shadow:var(--raised); background:var(--tile) }
 #subjects-grid .subject-code { color:color-mix(in srgb,var(--course) 63%,var(--fg)) }
 #tab-quizzes .folder-card { padding:16px; border-radius: 16px; background:var(--tile); border:var(--card-line); box-shadow:var(--raised) }
