@@ -403,7 +403,8 @@ def check_access():
     if not request.path.startswith(("/api/", "/modules/")):
         return
     if request.endpoint in {"health", "auth_register", "auth_login", "auth_logout",
-                            "auth_me", "complete_reset", "pair_ilearn_scraper", "legacy_ingest", "ingest_from_scraper"}:
+                            "auth_me", "complete_reset", "pair_ilearn_scraper", "legacy_ingest", "ingest_from_scraper",
+                            "start_ilearn_block"}:
         return
     g.user = _get_session_user()
     if not g.user:
@@ -2620,12 +2621,12 @@ def ilearn_feed(conn, uid):
 
 @app.get("/downloads/2BYTE-scraper.zip")
 def scraper_download():
-    try:
-        archive = blocks.package(request.host_url.rstrip("/"))
-    except ValueError as error:
-        return str(error), 503
-    return send_file(archive, mimetype="application/zip", as_attachment=True,
-                     download_name="2BYTE-scraper.zip", max_age=0)
+    return redirect("/downloads/2BYTE-Sync.exe")
+
+
+@app.get("/downloads/2BYTE-Sync.exe")
+def windows_sync():
+    return redirect("https://github.com/quieller/IlearnU-Scraper/releases/latest/download/2BYTE-Sync.exe")
 
 
 @app.route("/api/admin/ilearn/blocks", methods=["GET","POST"])
@@ -2798,6 +2799,34 @@ def pair_ilearn_scraper():
         return jsonify(upload_key=key,name=row["name"],code=row["code"],operator_code=claim)
 
 
+@app.post("/api/ilearn/start")
+def start_ilearn_block():
+    # A new installation can provision only a fresh, isolated block.
+    limited = _check_rate_limit("ilearn-start", 5, 3600)
+    if limited:
+        return limited
+    if not request.is_json or not request.content_length or request.content_length > 1024*1024:
+        return jsonify(error="Expected a JSON snapshot up to 1 MB."),413
+    data = get_json_body()
+    if (not isinstance(data,dict) or set(data)!={"courses","tasks"} or
+            not data["courses"] or not isinstance(data["tasks"],list)):
+        return jsonify(error="A complete class scan is required."),400
+    key = secrets.token_urlsafe(32)
+    claim = blocks.code(16)
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        bid = uuid.uuid4().hex
+        name = "Block " + blocks.code(6)
+        conn.execute("""INSERT INTO ilearn_blocks(id,name,code,upload_hash,claim_hash,claim_until)
+            VALUES(?,?,?,?,?,?)""",(bid,name,blocks.code(),blocks.digest(key),blocks.digest(claim),int(time.time())+86400))
+        block = conn.execute("SELECT * FROM ilearn_blocks WHERE id=?",(bid,)).fetchone()
+        result = _store_ilearn_snapshot(conn,block,data)
+        if isinstance(result,tuple):
+            conn.rollback()
+            return result
+        return jsonify(name=name,code=block["code"],upload_key=key,operator_code=claim),201
+
+
 @app.post("/api/ilearn/ingest")
 def ingest_from_scraper():
     # Only the paired device can upload. No membership or admin rights come with the key.
@@ -2813,47 +2842,52 @@ def ingest_from_scraper():
         if not block:
             return jsonify(error="Invalid scraper key."), 401
         if data.get("check") is True:
-            return jsonify(paused=bool(block["paused"]), code=block["code"], name=block["name"])
+            return jsonify(paused=bool(block["paused"]), code=block["code"], name=block["name"],
+                           awaiting_operator=bool(block["claim_hash"] and block["claim_until"]>time.time()))
         if block["paused"]:
             return jsonify(error="Block is paused."), 409
         if data.get("unchanged") is True and block["updated_at"]:
             conn.execute("UPDATE ilearn_blocks SET last_check=? WHERE id=?", (now_iso(),block["id"]))
             return jsonify(changed=False)
-        items = data.get("tasks")
-        labels = data.get("courses",[])
-        if (not isinstance(labels,list) or len(labels)>150 or
-                not all(isinstance(v,str) and courses.normalize(v) and len(v)<=300 for v in labels)):
-            return jsonify(error="Invalid class list."),400
-        if not isinstance(items,list) or len(items)>500 or (not items and not labels):
-            return jsonify(error="Expected selected classes or up to 500 posts."),400
-        posts = {}
-        for item in items:
-            if not isinstance(item,dict):
-                return jsonify(error="Invalid post."), 400
-            post = {k:item.get(k,"") for k in ("external_id","kind","course_code","title",
-                                                "body","source_url","due_at","posted_at")}
-            if not all(isinstance(v,str) for v in post.values()) or not all(
-                    post[k].strip() for k in ("external_id","title","course_code","kind")):
-                return jsonify(error="Invalid post fields."), 400
-            # Scope personal status to the block even if another class has the same assignment.
-            pid = block["id"] + ":" + hashlib.sha256(post["external_id"].encode()).hexdigest()
-            post["external_id"] = pid
-            posts[pid] = post
-        # New scrapers report every selected class, even those with no posts.
-        # Preserve prior work on an empty scan, but never keep an unselected class.
-        if not items:
-            selected = {courses.normalize(label) for label in labels}
-            posts = {p["external_id"]:p for p in json.loads(block["posts"])
-                     if courses.normalize(p["course_code"]) in selected}
-        imported = json.dumps(list(dict.fromkeys(labels)),ensure_ascii=False)
-        snapshot = json.dumps(list(posts.values()), ensure_ascii=False)
-        changed = block["posts"] != snapshot or block["imported_subjects"] != imported
-        checked = now_iso()
-        if changed:
-            conn.execute("UPDATE ilearn_blocks SET posts=?,imported_subjects=?,updated_at=?,last_check=? WHERE id=?",
-                         (snapshot,imported,checked,checked,block["id"]))
-        else:
-            conn.execute("UPDATE ilearn_blocks SET last_check=? WHERE id=?", (checked,block["id"]))
+        return _store_ilearn_snapshot(conn,block,data)
+
+
+def _store_ilearn_snapshot(conn,block,data):
+    items = data.get("tasks")
+    labels = data.get("courses",[])
+    if (not isinstance(labels,list) or len(labels)>150 or
+            not all(isinstance(v,str) and courses.normalize(v) and len(v)<=300 for v in labels)):
+        return jsonify(error="Invalid class list."),400
+    if not isinstance(items,list) or len(items)>500 or (not items and not labels):
+        return jsonify(error="Expected selected classes or up to 500 posts."),400
+    posts = {}
+    for item in items:
+        if not isinstance(item,dict):
+            return jsonify(error="Invalid post."), 400
+        post = {k:item.get(k,"") for k in ("external_id","kind","course_code","title",
+                                            "body","source_url","due_at","posted_at")}
+        if not all(isinstance(v,str) for v in post.values()) or not all(
+                post[k].strip() for k in ("external_id","title","course_code","kind")):
+            return jsonify(error="Invalid post fields."), 400
+        # Scope personal status to the block even if another class has the same assignment.
+        pid = block["id"] + ":" + hashlib.sha256(post["external_id"].encode()).hexdigest()
+        post["external_id"] = pid
+        posts[pid] = post
+    # New scrapers report every selected class, even those with no posts.
+    # Preserve prior work on an empty scan, but never keep an unselected class.
+    if not items:
+        selected = {courses.normalize(label) for label in labels}
+        posts = {p["external_id"]:p for p in json.loads(block["posts"])
+                 if courses.normalize(p["course_code"]) in selected}
+    imported = json.dumps(list(dict.fromkeys(labels)),ensure_ascii=False)
+    snapshot = json.dumps(list(posts.values()), ensure_ascii=False)
+    changed = block["posts"] != snapshot or block["imported_subjects"] != imported
+    checked = now_iso()
+    if changed:
+        conn.execute("UPDATE ilearn_blocks SET posts=?,imported_subjects=?,updated_at=?,last_check=? WHERE id=?",
+                     (snapshot,imported,checked,checked,block["id"]))
+    else:
+        conn.execute("UPDATE ilearn_blocks SET last_check=? WHERE id=?", (checked,block["id"]))
     return jsonify(tasks_ingested=len(posts), changed=changed, code=block["code"])
 
 

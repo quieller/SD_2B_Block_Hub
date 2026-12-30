@@ -785,19 +785,39 @@ class HubTests(unittest.TestCase):
         self.assertEqual(self.guest.post("/api/ilearn/pair",json={"setup":setup}).status_code,403)
 
     def test_scraper_package(self):
-        import io, zipfile, json
-        with patch.dict(os.environ, PUBLIC_URL="https://blocks.example"):
-            response=self.guest.get("/downloads/2BYTE-scraper.zip",headers={"Host":"untrusted.example"})
-        self.assertEqual(response.status_code,200)
-        with zipfile.ZipFile(io.BytesIO(response.data)) as archive:
-            self.assertEqual(set(archive.namelist()),{"Start.cmd","client.py","reader.py","server.json"})
-            self.assertEqual(json.loads(archive.read("server.json")),{"origin":"https://blocks.example"})
-            for name in ("client.py","reader.py"):
-                compile(archive.read(name),name,"exec")
+        response=self.guest.get("/downloads/2BYTE-scraper.zip")
+        self.assertEqual(response.location,"/downloads/2BYTE-Sync.exe")
+        response=self.guest.get(response.location,headers={"Host":"untrusted.example"})
+        self.assertEqual(response.status_code,302)
+        self.assertEqual(response.location,"https://github.com/quieller/IlearnU-Scraper/releases/latest/download/2BYTE-Sync.exe")
         setup=self.admin.post("/api/admin/ilearn/blocks",json=dict(owner_id=self.aid,action="create",name="Expiry",setup_scraper=True)).json["setup"]
         with hub.get_db() as db:
             db.execute("UPDATE ilearn_blocks SET pair_until=0")
         self.assertEqual(self.guest.post("/api/ilearn/pair",json={"setup":setup}).status_code,403)
+
+    def test_public_scraper_start(self):
+        route="/api/ilearn/start"
+        scan=dict(courses=["NET 12"],tasks=[dict(external_id="one",kind="task",title="Report",course_code="NET 12")])
+        for invalid in (dict(scan,tasks=[{}]),dict(scan,block_id="sd2b-original"),dict(scan,courses=[])):
+            self.assertEqual(self.guest.post(route,json=invalid).status_code,400)
+        with hub.get_db() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ilearn_blocks").fetchone()[0],0)
+        first,second=[self.guest.post(route,json=scan).json for _ in range(2)]
+        self.assertNotEqual(first["code"],second["code"])
+        self.assertEqual(self.guest.post(route,json=scan).status_code,429)
+        with hub.get_db() as db:
+            bid,operator=hub.blocks.invitation(db,first["code"])
+            self.assertFalse(operator)
+            self.assertEqual(hub.blocks.invitation(db,first["operator_code"]),(bid,True))
+            hub.blocks.enroll(db,self.sid,(bid,True))
+            self.assertIsNone(hub.blocks.invitation(db,first["operator_code"]))
+            self.assertTrue(hub.blocks.is_manager(db,self.sid,bid))
+        result=self.student.get("/api/sync").json
+        self.assertEqual(result["tasks"][0]["title"],"Report")
+        self.assertEqual(result["subjects"][0]["code"],"NET 12")
+        check=self.guest.post("/api/ilearn/ingest",json=dict(check=True),headers={"X-Ingest-Token":first["upload_key"]})
+        self.assertFalse(check.json["awaiting_operator"])
+        self.assertEqual(check.json["code"],first["code"])
 
     def test_migrate_block_ownership(self):
         with patch.object(hub,"DB_PATH",hub.DB_PATH.with_name("old-blocks.db")):

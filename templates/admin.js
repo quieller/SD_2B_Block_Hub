@@ -716,11 +716,11 @@ function bindBlocks() {
         el("block-setup-title").textContent=name+" · Private setup";
         instructions.value=[
           "2BYTE · "+name+" · Keep this private",
-          "1. On Windows with Python 3.11+, download "+location.origin+"/downloads/2BYTE-scraper.zip",
-          "2. Extract the ZIP and open Start.cmd.",
-          "3. Enter "+code+" to pair this PC.",
+          "1. On Windows, download "+location.origin+"/downloads/2BYTE-Sync.exe",
+          "2. Open 2BYTE Sync and expand Connecting an existing block?",
+          "3. Enter "+code+" and sign in to iLearnU to sync all classes to this block.",
           ...(isAdmin ? ["4. Use the private operator code shown on the PC in 2BYTE registration or Profile → My block within 24 hours to become block admin."] : []),
-          "Sign in to iLearnU on this PC and choose the classes to share. Give classmates only the 10-character block invite."
+          "Keep the window open. Give classmates only the 10-character block invite."
         ].join("\n");
         setup.dataset.block=data.block_id;
         setup.hidden=false;

@@ -2,15 +2,10 @@
 from collections import defaultdict
 import hashlib
 import block_subjects as courses
-import io
 import json
-import os
-from pathlib import Path
 import re
 import secrets
 import time
-from urllib.parse import urlsplit
-from zipfile import ZipFile, ZIP_DEFLATED
 
 
 def initialize(db):
@@ -80,7 +75,7 @@ def revoke(db, bid):
 
 
 def invitation(db, value):
-    """Only a successful super-admin-authorized pairing can mint an operator invite."""
+    """Operator claims apply only to the newly created or explicitly paired block."""
     token = normalize(value)
     if len(token)==10:
         row = db.execute("SELECT id FROM ilearn_blocks WHERE code=? AND paused=0",(token,)).fetchone()
@@ -138,25 +133,3 @@ def overview(db, scope=None):
             item["removed_subjects"] = [dict(code=k,name=v) for k,v in courses.removed(db,bid).items()]
         result.append(item)
     return result
-
-
-def package(local_origin):
-    # Never take the public pairing destination from an arbitrary HTTP Host header.
-    origin = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
-    if not origin and os.environ.get("RAILWAY_PUBLIC_DOMAIN"):
-        origin = "https://" + os.environ["RAILWAY_PUBLIC_DOMAIN"]
-    if not origin and re.fullmatch(r"http://(127\.0\.0\.1|localhost)(:\d+)?", local_origin):
-        origin = local_origin
-    parsed = urlsplit(origin)
-    if (not re.fullmatch(r"https?://[A-Za-z0-9.-]+(:\d+)?", origin) or
-            (parsed.scheme != "https" and parsed.hostname not in ("127.0.0.1", "localhost"))):
-        raise ValueError("Set PUBLIC_URL to the hub's HTTPS origin.")
-    folder = Path(__file__).parent / "windows_scraper"
-    buf = io.BytesIO()
-    with ZipFile(buf, "w", ZIP_DEFLATED) as archive:
-        archive.writestr("Start.cmd", (folder / "Start.cmd").read_text(encoding="utf-8").replace("\n", "\r\n"))
-        for name in ("client.py", "reader.py"):
-            archive.write(folder / name, name)
-        archive.writestr("server.json", json.dumps({"origin": origin}))
-    buf.seek(0)
-    return buf

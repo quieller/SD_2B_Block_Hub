@@ -1,4 +1,4 @@
-"""Read only the class feeds chosen in this session. Based on IlearnU_Web_Scraper."""
+"""Read iLearnU class feeds in a local browser session."""
 import re
 from urllib.parse import urljoin, urlsplit
 
@@ -18,11 +18,34 @@ def class_url(href):
     return None
 
 
+class SignInRequired(Exception):
+    pass
+
+
+async def login(page, username, password):
+    from playwright.async_api import TimeoutError as BrowserTimeout
+    await page.goto(BASE+"/login", wait_until="domcontentloaded", timeout=45000)
+    if page.url.split("?")[0].rstrip("/") == HOME:
+        return
+    if page.url.split("?")[0].rstrip("/") != BASE+"/login":
+        raise SignInRequired
+    identity = page.locator("#StudentNo, input[name='StudentNo'], input[name='student_no']").first
+    await identity.wait_for(timeout=15000)
+    if await page.locator("#browser_id").count():
+        await page.wait_for_function("() => !!document.querySelector('#browser_id')?.value.trim()",timeout=12000)
+    await identity.fill(username)
+    await page.locator('input[type="password"]').first.fill(password)
+    await page.locator('#login_form button[type="submit"], #login_form button:has-text("LOGIN"), button[type="submit"], input[type="submit"]').first.click()
+    try:
+        await page.wait_for_url(HOME+"**", wait_until="domcontentloaded", timeout=15000)
+    except BrowserTimeout:
+        raise SignInRequired from None
+
+
 async def classes(page):
     await page.goto(HOME, wait_until="domcontentloaded", timeout=45000)
     if not page.url.startswith(HOME):
-        print("Sign in directly on iLearnU in the browser window. Leave it open while syncing.")
-        await page.wait_for_url(HOME+"**", timeout=600000, wait_until="domcontentloaded")
+        raise SignInRequired
     await page.locator('a[href*="/student/class/"]').first.wait_for(state="attached", timeout=30000)
     rows = await page.locator('a[href*="/student/class/"]').evaluate_all(
         """links => links.map(a=>[a.href, a.innerText || a.textContent, a.parentElement?.title])""")
@@ -90,6 +113,8 @@ async def scrape(page, selected):
         if class_url(url) != url:
             raise ValueError("Invalid class address")
         response = await page.goto(url, wait_until="domcontentloaded", timeout=45000)
+        if page.url.startswith(BASE+"/login"):
+            raise SignInRequired
         if not response or not response.ok or class_url(page.url) != url:
             raise ValueError("Check iLearnU sign-in")
         main = page.locator("div.col-md-9").first

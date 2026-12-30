@@ -9,7 +9,7 @@ import threading
 from unittest.mock import patch
 from playwright.sync_api import sync_playwright
 from werkzeug.serving import make_server
-from windows_scraper.client import send, choose
+from windows_scraper.client import send
 from windows_scraper import reader
 
 
@@ -85,8 +85,7 @@ async def sample_reader():
         context=await browser.new_context()
         page=await context.new_page()
         await page.context.route("**/*",respond)
-        with patch("builtins.input",return_value="1"):
-            selected=choose(await reader.classes(page))
+        selected={subject:(await reader.classes(page))[subject]}
         items=await reader.scrape(page,selected)
         await browser.close()
     assert visited==list(pages),visited

@@ -105,14 +105,11 @@ The tests use temporary databases. Push delivery is mocked in the messaging test
 
 ## Connect one iLearnU scraper per block
 
-**Host once for all blocks**
+**Start a new block**
 
-Use one HTTPS hub and one persistent database. The [Android app](android/README.md) and Windows download both point to that service. The scraper runs on the operator’s PC.
+One operator downloads [2BYTE Sync for Windows](https://sd2bblockhub-production.up.railway.app/downloads/2BYTE-Sync.exe) from the live hub and signs in to iLearnU. The first successful scan creates a separate block. The Windows app keeps the upload key under the local Windows user. The server accepts new block snapshots without a 2BYTE login, rate-limits creation and never uses a public request to select an existing block. A successful upload does not prove school affiliation.
 
-1. Open **Profile → Super admin → Blocks**. Create a block. You can manage it without joining. Each block starts empty and immediately gets a 10-character invite. Copy this invite for classmates. You can rotate it in **Manage block**.
-2. For a scraper, select **Set up iLearnU now**. Give the private setup instructions only to the intended operator. The setup code pairs one PC and expires after 24 hours.
-3. After pairing, that PC displays a separate one-time private operator code. The operator enters it at registration or under **Profile → My block** within 24 hours. A student already in the block expands **Did you set up the scraper?**. This grants block admin access only in that block. A replacement operator takes over from the previous paired operator when they activate. A replacement setup issued by a block admin only reconnects the PC.
-4. For a manual block, have the designated admin join with the class invite. In **Members**, verify their username and select **Make block admin**. A scraper can be added later.
+Give classmates only the 10-character invite. The operator uses the separate private code in 2BYTE registration or Profile → My block within 24 hours for block admin access. Super admins manage all blocks from Profile → Super admin. For an existing managed block or a replacement PC, issue a private setup code instead of creating another block.
 
 **Manage subjects without iLearnU**
 
@@ -123,14 +120,14 @@ Use one HTTPS hub and one persistent database. The [Android app](android/README.
 
 To remove a manual or imported subject, open **Profile → Super admin → Blocks → Subjects** for the correct block and choose **Remove subject**. This hides the subject, updates, timetable, Meet links and study materials at the next sync. It preserves study history and prevents subsequent scraper uploads from re-adding the subject. To undo, open **Removed subjects → Restore**. If the source class is gone, Restore adds a manual entry. Other blocks are unaffected.
 
-The current scraper includes selected classes even when they have no posts. Redownload the ZIP to update older scrapers. Matching course codes merge into one subject. A manual name takes priority and survives imports. Removing a manual entry leaves an imported subject visible. If the course is no longer present, its class times are removed and its study content stays stored but hidden until the code is added again.
+The current scraper includes selected classes even when they have no posts. Redownload the Windows app to update older scrapers. Matching course codes merge into one subject. A manual name takes priority and survives imports. Removing a manual entry leaves an imported subject visible. If the course is no longer present, its class times are removed and its study content stays stored but hidden until the code is added again.
 
 **Run the scraper on one Windows PC per block**
 
-1. Install Python 3.11 or later and Microsoft Edge. Download `/downloads/2BYTE-scraper.zip` from the trusted hub using the link in the setup instructions. Extract it into a dedicated folder.
-2. Open `Start.cmd`. It sets up a local Python environment on first run. Check the displayed server address, enter the private setup code, then sign in directly on iLearnU in Edge.
-3. Select only classes you’re authorized to share. Class post text, dates, source links and detected Meet links are visible to the block. Leave the scraper running. It checks every 15 minutes. Closing the browser or pressing Ctrl+C stops it.
-4. Reopen `Start.cmd` in the same folder after a restart. Sign in and select classes again. Windows protects the upload key for the current Windows user. The hub never receives the iLearnU password or browser session. The scraper requires no Discord bot, server, database or separate uploader.
+1. On Windows with Microsoft Edge, open the executable from the trusted hub. The [source and build steps](https://github.com/quieller/IlearnU-Scraper) are separate from the server.
+2. Only for an existing managed block, expand **Connecting an existing block?** and enter the private setup code before signing in.
+3. Sign in with the school account authorized to share all its classes. The app sends classes, dates, post text and links to the block. Sign-in runs locally. The hub never receives the school password or browser session.
+4. Keep the window open or minimized for 15-minute checks. Sign out or close it to stop. Use the same Windows profile and username to resume.
 
 **Join as a classmate**
 
