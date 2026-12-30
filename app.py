@@ -4,6 +4,8 @@ import hashlib
 import hmac
 import json
 import ilearn_blocks as blocks
+import block_subjects as courses
+from urllib.parse import quote
 import logging
 import os
 import re
@@ -102,30 +104,6 @@ def _get_online_snapshot():
 
 PH_TZ = timezone(timedelta(hours=8))
 
-# Hardcoded class schedule (from class-schedule.json) — scraper schedule updates are ignored.
-IT_SUBJECTS = {
-    "IT 2206": "Database Management System",
-    "IT 2207": "Object Oriented Programming (Java)",
-    "IT 2208": "Quantitative Method (incl. Modeling and Simulation)",
-    "IT 2209": "Social and Professional Issues",
-    "IT 2210": "Human Computer Interaction 2",
-    "IT 2211": "Integrative Programming and Technologies 2",
-}
-HARDCODED_SCHEDULE = [
-    {"day_of_week": "MON", "start_time": "8:00 AM", "end_time": "9:00 AM", "course_code": "IT 2209", "room": "OL", "professor_name": "B. Belarmino", "course_name": ""},
-    {"day_of_week": "MON", "start_time": "10:00 AM", "end_time": "12:00 PM", "course_code": "IT 2206", "room": "OL", "professor_name": "J. Opeña", "course_name": ""},
-    {"day_of_week": "MON", "start_time": "4:00 PM", "end_time": "6:00 PM", "course_code": "IT 2211", "room": "OL", "professor_name": "J. Relova", "course_name": ""},
-    {"day_of_week": "TUE", "start_time": "11:00 AM", "end_time": "1:00 PM", "course_code": "IT 2209", "room": "AV 406a", "professor_name": "B. Belarmino", "course_name": ""},
-    {"day_of_week": "TUE", "start_time": "4:00 PM", "end_time": "7:00 PM", "course_code": "IT 2207", "room": "CL Oreta A", "professor_name": "E. Salvador", "course_name": ""},
-    {"day_of_week": "WED", "start_time": "10:00 AM", "end_time": "12:00 PM", "course_code": "IT 2208", "room": "AV 402a", "professor_name": "K. Torrefiel", "course_name": ""},
-    {"day_of_week": "WED", "start_time": "1:00 PM", "end_time": "4:00 PM", "course_code": "IT 2211", "room": "CL 1a", "professor_name": "J. Relova", "course_name": ""},
-    {"day_of_week": "FRI", "start_time": "10:00 AM", "end_time": "1:00 PM", "course_code": "IT 2210", "room": "CL 1a", "professor_name": "J. Fabricio", "course_name": ""},
-    {"day_of_week": "FRI", "start_time": "4:00 PM", "end_time": "7:00 PM", "course_code": "IT 2206", "room": "CL 2a", "professor_name": "J. Opeña", "course_name": ""},
-    {"day_of_week": "SAT", "start_time": "7:00 AM", "end_time": "9:00 AM", "course_code": "IT 2210", "room": "OL", "professor_name": "J. Fabricio", "course_name": ""},
-    {"day_of_week": "SAT", "start_time": "10:00 AM", "end_time": "11:00 AM", "course_code": "IT 2208", "room": "OL", "professor_name": "K. Torrefiel", "course_name": ""},
-    {"day_of_week": "SAT", "start_time": "11:00 AM", "end_time": "1:00 PM", "course_code": "IT 2207", "room": "OL", "professor_name": "E. Salvador", "course_name": ""},
-]
-
 CLASS_REMINDER_LEAD_MINUTES = 15
 _reminder_thread_started = False
 
@@ -194,26 +172,6 @@ def _dedupe_tasks_and_quizzes(conn):
         conn.execute("UPDATE attempts SET quiz_id = ? WHERE quiz_id = ?", (keep_qid, old_qid))
         conn.execute("DELETE FROM questions WHERE quiz_id = ?", (old_qid,))
         conn.execute("DELETE FROM quizzes WHERE id = ?", (old_qid,))
-
-
-def _sync_hardcoded_schedule(conn):
-    conn.execute("DELETE FROM schedule")
-    for s in HARDCODED_SCHEDULE:
-        conn.execute(
-            """
-            INSERT INTO schedule (course_code, course_name, day_of_week, start_time, end_time, room, professor_name)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                s["course_code"],
-                s["course_name"],
-                s["day_of_week"],
-                s["start_time"],
-                s["end_time"],
-                s["room"],
-                s["professor_name"],
-            ),
-        )
 
 
 DAY_ORDER = {
@@ -304,23 +262,6 @@ def parse_task_metadata(ext_id, kind, title, course_code, source_url="", posted_
     if not title:
         title = "Untitled Task"
     return kind, title, course_code, source_url, posted_at
-
-
-def extract_course_names(task_rows):
-    """Build a mapping like {'IT 2206': 'Database Management System'} from scraped course labels."""
-    names = {}
-    pattern = re.compile(
-        r"(?:#\d+\s*-\s*)?([A-Za-z]{2,}\s*\d*[A-Za-z0-9]*)\s*\((.+)\)\s*$"
-    )
-    for row in task_rows:
-        label = (row["course_code"] or "").strip()
-        m = pattern.match(label)
-        if m:
-            code = re.sub(r"\s+", " ", m.group(1)).strip().upper()
-            cname = re.sub(r"\s+", " ", m.group(2)).strip()
-            if code and cname and code not in names:
-                names[code] = cname
-    return names
 
 
 def load_or_create_vapid():
@@ -651,7 +592,7 @@ def init_db():
             """)
 
         blocks.initialize(conn)
-        _sync_hardcoded_schedule(conn)
+        courses.initialize(conn)
 
         # Existing check marks mean done, never evidence of an official submission.
         if "state" not in {r["name"] for r in conn.execute("PRAGMA table_info(task_completions)")}:
@@ -1064,11 +1005,12 @@ def service_worker():
 
 @app.route("/modules/<path:file_name>")
 def download_module(file_name):
-    if file_name.startswith("lecture-"):
-        with get_db() as conn:
-            note = conn.execute("SELECT note_text FROM modules WHERE file_name=? AND note_text IS NOT NULL",
-                                (file_name,)).fetchone()
-        if note:
+    with get_db() as conn:
+        note = conn.execute("SELECT note_text,block_id,course_code FROM modules WHERE file_name=?",
+                            (file_name,)).fetchone()
+        if not course_visible(conn,note):
+            return "File unavailable",404
+        if note["note_text"] is not None:
             return app.response_class(note["note_text"], mimetype="text/plain", headers={
                 "Content-Disposition": f'attachment; filename="{file_name}"'
             })
@@ -1213,9 +1155,9 @@ def _insert_questions(conn, qid, questions):
 def _load_quiz_for_arena(quiz_id):
     with get_db() as conn:
         q = conn.execute(
-            "SELECT id, title, course_code FROM quizzes WHERE id = ?", (quiz_id,)
+            "SELECT id, title, course_code, block_id FROM quizzes WHERE id = ?", (quiz_id,)
         ).fetchone()
-        if not q:
+        if not course_visible(conn,q):
             return None
         qs = conn.execute(
             "SELECT id, prompt, kind, options_json, correct_index, explanation FROM questions WHERE quiz_id = ?",
@@ -1360,7 +1302,7 @@ def arena_activity():
             {"code": r["code"], "title": r["quiz_title"], "count": len(r["players"]),
              "host": r["players"][r["host_id"]]["username"]}
             for r in ARENA_ROOMS.values()
-            if r["status"] == "lobby" and len(r["players"]) < 40
+            if r["block_id"] == g.user["block_id"] and r["status"] == "lobby" and len(r["players"]) < 40
             and time.time() - r["updated_at"] < 90
         ]
     return jsonify(classmates=classmates, lobbies=lobbies)
@@ -1385,6 +1327,7 @@ def arena_create():
             "status": "lobby",
             "quiz_id": quiz["id"],
             "quiz_title": quiz["title"],
+            "block_id": g.user["block_id"],
             "course_code": quiz["course_code"],
             "questions": quiz["questions"],
             "host_id": host_id,
@@ -1421,6 +1364,8 @@ def arena_join():
     with ARENA_LOCK:
         _cleanup_stale_rooms(now_ts)
         room = ARENA_ROOMS.get(code)
+        if room and room["block_id"] != g.user["block_id"]:
+            room = None
         if not room:
             return jsonify({"error": "Room not found. Check the 4-letter code."}), 404
         if player_id not in room["players"]:
@@ -1451,6 +1396,8 @@ def arena_state(code):
     viewer_id = g.user["id"]
     with ARENA_LOCK:
         room = ARENA_ROOMS.get(code)
+        if room and room["block_id"] != g.user["block_id"]:
+            room = None
         if not room:
             return jsonify({"error": "Room expired or not found."}), 404
         if viewer_id not in room["players"]:
@@ -1467,6 +1414,8 @@ def arena_start(code):
     now_ts = time.time()
     with ARENA_LOCK:
         room = ARENA_ROOMS.get(code)
+        if room and room["block_id"] != g.user["block_id"]:
+            room = None
         if not room:
             return jsonify({"error": "Room not found."}), 404
         if room["host_id"] != player_id:
@@ -1497,6 +1446,8 @@ def arena_answer(code):
     now_ts = time.time()
     with ARENA_LOCK:
         room = ARENA_ROOMS.get(code)
+        if room and room["block_id"] != g.user["block_id"]:
+            room = None
         if not room:
             return jsonify({"error": "Room not found."}), 404
         player = room["players"].get(player_id)
@@ -1551,6 +1502,8 @@ def arena_next(code):
     now_ts = time.time()
     with ARENA_LOCK:
         room = ARENA_ROOMS.get(code)
+        if room and room["block_id"] != g.user["block_id"]:
+            room = None
         if not room:
             return jsonify({"error": "Room not found."}), 404
         if room["host_id"] != player_id:
@@ -1576,6 +1529,8 @@ def arena_leave(code):
     player_id = g.user["id"]
     with ARENA_LOCK:
         room = ARENA_ROOMS.get(code)
+        if room and room["block_id"] != g.user["block_id"]:
+            room = None
         if room:
             room["players"].pop(player_id, None)
             if not room["players"]:
@@ -1587,7 +1542,7 @@ def arena_leave(code):
 
 @app.get("/api/admin/panel")
 def admin_panel():
-    return render_template("admin.html", lessons=HARDCODED_SCHEDULE, super_admin=g.user["role"]=="super_admin")
+    return render_template("admin.html", super_admin=g.user["role"]=="super_admin")
 
 
 @app.get("/api/admin/panel.js")
@@ -1801,7 +1756,7 @@ def admin_import_quizzes():
         quizzes_to_import = data
     elif isinstance(data, dict) and isinstance(data.get("modules"), list):
         course_info = data.get("course") if isinstance(data.get("course"), dict) else {}
-        course_code = str(course_info.get("code") or data.get("course_code") or "SD-2B").strip()
+        course_code = str(course_info.get("code") or data.get("course_code") or "General").strip()
         for mod in data.get("modules", []):
             if not isinstance(mod, dict):
                 continue
@@ -1835,7 +1790,7 @@ def admin_import_quizzes():
             if not isinstance(q, dict):
                 continue
             title = str(q.get("title") or "").strip()[:140]
-            course_code = str(q.get("course_code") or q.get("course") or "SD-2B").strip()[:40]
+            course_code = str(q.get("course_code") or q.get("course") or "General").strip()[:40]
             questions = q.get("questions") or []
             if not title or not isinstance(questions, list) or not questions:
                 continue
@@ -1892,14 +1847,16 @@ def admin_test_push():
                 return jsonify(error="This account is unavailable."), 404
     elif not direct and (not isinstance(endpoint, str) or not endpoint.strip()):
         return jsonify(error="Enable push alerts on this device first."), 400
-    lesson = next((s for s in HARDCODED_SCHEDULE if s["course_code"] == data.get("course")
-                   and s["day_of_week"] == data.get("day")), None)
+    with get_db() as conn:
+        bid = block_for(conn,target)
+        if not bid or bid!=block_for(conn,g.user["id"]):
+            return jsonify(error="Choose someone in your current block."),400
+        settings = class_settings(conn,bid=bid)
+    lesson = next((s for s in settings["lessons"] if s["course_code"] == data.get("course")
+                   and s["day_of_week"] == data.get("day") and s["id"]==data.get("lesson_id",s["id"])), None)
     phase = data.get("phase")
     if not lesson or phase not in ("early", "live") or (phase == "live" and lesson["room"] != "OL"):
         return jsonify(error="Choose a valid class and reminder time."), 400
-    with get_db() as conn:
-        # Never disclose an account's private link in an admin response.
-        settings = class_settings(conn, posts=ilearn_feed(conn, target)[1] if target==g.user["id"] else ())
     diff = 0 if phase == "live" else CLASS_REMINDER_LEAD_MINUTES
     title, body, url = class_notification(lesson, diff, settings)
     expires = time.time() + (300 if direct else 3600)
@@ -1983,25 +1940,8 @@ def admin_delete_module(module_id):
     return jsonify({"status": "deleted"})
 
 
-def is_hidden_course(course_code):
-    s = re.sub(r"^#\d+\s*-\s*", "", str(course_code or "").strip(), flags=re.IGNORECASE)
-    return bool(re.match(r"^(GEM|PE|PATHFIT)\b", s, flags=re.IGNORECASE))
-
-
 def normalize_course_code(course_code):
-    raw = re.sub(r"^#\d+\s*-\s*", "", str(course_code or "").strip(), flags=re.IGNORECASE)
-    if not raw:
-        return "SD-2B"
-    base = re.sub(r"\s*\(.+\)\s*$", "", raw).strip()
-    m = re.match(r"^([A-Za-z]{2,})[-\s]*(\d+[A-Za-z0-9]*)", base)
-    code = f"{m.group(1).upper()} {m.group(2).upper()}" if m else base.upper()
-    if code in ("JAVA", "OOP"):
-        return "IT 2207"
-    if re.match(r"^(HCI|PC 2211|IT 2210)\b", code):
-        return "IT 2210"
-    if re.match(r"^(INTEG|IT 2211)\b", code) or "INTEG" in raw.upper():
-        return "IT 2211"
-    return code
+    return courses.normalize(course_code) or "General"
 
 
 @app.route("/api/admin/quizzes/<quiz_id>", methods=["DELETE"])
@@ -2023,7 +1963,8 @@ def admin_delete_quiz_folder():
         return jsonify({"error": "Course folder is required."}), 400
     with get_db() as conn:
         target_code = normalize_course_code(course_code)
-        rows = conn.execute("SELECT id, title, course_code FROM quizzes").fetchall()
+        rows = conn.execute("SELECT id, title, course_code FROM quizzes WHERE block_id IS NULL OR block_id=?",
+                            (block_for(conn,g.user["id"]),)).fetchall()
         rows = [r for r in rows if normalize_course_code(r["course_code"]) == target_code]
         if module_prefix:
             pattern = re.compile(rf"^{re.escape(module_prefix)}\s*[·\-:]", re.IGNORECASE)
@@ -2089,6 +2030,7 @@ def _get_session_user():
     with get_db() as conn:
         row = conn.execute(
             """SELECT id,username,display_name,role,is_banned,ban_reason,session_version,created_at,
+                      (SELECT block_id FROM ilearn_members WHERE user_id=users.id) AS block_id,
                       (SELECT block_id FROM ilearn_members WHERE user_id=users.id AND is_admin=1) AS admin_block
                FROM users WHERE id=?""",
             (user_id,),
@@ -2111,6 +2053,7 @@ def _get_session_user():
         "display_name": row["display_name"],
         "role": "super_admin" if row["role"]=="admin" else "block_admin" if row["admin_block"] else "student",
         "admin_block": row["admin_block"],
+        "block_id": row["block_id"],
         "created_at": row["created_at"],
     }
 
@@ -2272,10 +2215,10 @@ def register_member():
 def get_quiz_flashcards(quiz_id):
     with get_db() as conn:
         quiz = conn.execute(
-            "SELECT id, title, course_code FROM quizzes WHERE id = ?",
+            "SELECT id, title, course_code, block_id FROM quizzes WHERE id = ?",
             (quiz_id,),
         ).fetchone()
-        if not quiz:
+        if not course_visible(conn,quiz):
             return jsonify({"error": "Quiz not found."}), 404
         rows = conn.execute(
             "SELECT id, prompt, kind, options_json, correct_index, explanation FROM questions WHERE quiz_id = ?",
@@ -2319,11 +2262,12 @@ def check_solo_answer(quiz_id):
 
     with get_db() as conn:
         row = conn.execute(
-            "SELECT correct_index, explanation, kind, options_json FROM questions WHERE quiz_id = ? AND id = ?",
+            """SELECT correct_index, explanation, kind, options_json, q.course_code, q.block_id
+               FROM questions x JOIN quizzes q ON q.id=x.quiz_id WHERE quiz_id=? AND x.id=?""",
             (quiz_id, question_id),
         ).fetchone()
-    if not row:
-        return jsonify({"error": "Question not found."}), 404
+        if not course_visible(conn,row):
+            return jsonify({"error": "Question not found."}), 404
 
     if row["kind"] == "identification":
         answer = json.loads(row["options_json"])[0]
@@ -2343,23 +2287,12 @@ def check_solo_answer(quiz_id):
 def sync_pull():
     with get_db() as conn:
         block, tasks = ilearn_feed(conn, g.user["id"])
-        course_names = extract_course_names(tasks)
-        reminders = class_settings(conn, posts=tasks)
+        bid = block["id"] if block else None
+        classroom = courses.classroom(conn,bid,tasks)
+        codes = {s["code"] for s in classroom["subjects"]}
+        reminders = class_settings(conn, bid=bid, posts=tasks)
 
-        schedule_rows = conn.execute(
-            "SELECT * FROM schedule ORDER BY id ASC"
-        ).fetchall()
-        schedule = []
-        for r in schedule_rows:
-            if is_hidden_course(r["course_code"]):
-                continue
-            item = dict(r)
-            if not item.get("course_name"):
-                norm_code = (
-                    re.sub(r"\s+", " ", (item.get("course_code") or "")).strip().upper()
-                )
-                item["course_name"] = course_names.get(norm_code) or IT_SUBJECTS.get(norm_code, "")
-            schedule.append(item)
+        schedule = classroom["schedule"]
         schedule.sort(
             key=lambda s: (
                 DAY_ORDER.get((s.get("day_of_week") or "").strip().upper(), 99),
@@ -2371,9 +2304,10 @@ def sync_pull():
         modules = []
         for r in conn.execute(
             "SELECT id, course_code, title, file_name, version, updated_at, term, note_author,"
-            " length(CAST(note_text AS BLOB)) AS size_bytes FROM modules ORDER BY updated_at DESC"
+            " length(CAST(note_text AS BLOB)) AS size_bytes FROM modules "
+            " WHERE block_id=? OR block_id IS NULL ORDER BY updated_at DESC", (bid,)
         ).fetchall():
-            if is_hidden_course(r["course_code"]):
+            if normalize_course_code(r["course_code"]) not in codes:
                 continue
             m = dict(r)
             file_path = MODULES_DIR / m["file_name"]
@@ -2383,12 +2317,12 @@ def sync_pull():
 
         quizzes_raw = []
         for r in conn.execute("""
-                SELECT * FROM quizzes
+                SELECT * FROM quizzes WHERE block_id=? OR block_id IS NULL
                 ORDER BY CASE WHEN source = 'bot' THEN 1 ELSE 0 END ASC,
                          course_code ASC,
                          id ASC
-                """).fetchall():
-            if is_hidden_course(r["course_code"]):
+                """,(bid,)).fetchall():
+            if normalize_course_code(r["course_code"]) not in codes:
                 continue
             q = dict(r)
             q["course_code"] = normalize_course_code(q.get("course_code"))
@@ -2428,9 +2362,10 @@ def sync_pull():
                 FROM attempts a
                 LEFT JOIN quizzes q ON q.id = a.quiz_id
                 LEFT JOIN users u ON u.id=a.user_id
+                WHERE q.block_id IS NULL OR q.block_id=?
                 ORDER BY a.submitted_at DESC
                 LIMIT 100
-                """).fetchall()]
+                """,(bid,)).fetchall()]
 
     return jsonify(
         {
@@ -2441,6 +2376,7 @@ def sync_pull():
             "progress": progress,
             "ilearn_block": block,
             "tasks": tasks,
+            "subjects": classroom["subjects"],
             "schedule": schedule,
             "class_reminders": reminders,
             "modules": modules,
@@ -2451,20 +2387,20 @@ def sync_pull():
     )
 
 
-def subject_codes(conn):
-    # Match buildSubjectsData. Student content cannot extend this list.
-    subjects = set()
-    for row in conn.execute("""
-        SELECT course_code FROM schedule
-    """):
-        raw = (row["course_code"] or "").strip()
-        code = normalize_course_code(raw)
-        if raw and not is_hidden_course(raw) and not is_hidden_course(code):
-            subjects.add(code)
-    return subjects
+def block_for(conn,uid):
+    member = conn.execute("SELECT block_id FROM ilearn_members WHERE user_id=?", (uid,)).fetchone()
+    return member["block_id"] if member else None
 
 
-def save_lecture_notes(conn, notes, subjects):
+def course_visible(conn, row):
+    if not row:
+        return False
+    bid = block_for(conn,g.user["id"])
+    return bool(bid and row["block_id"] in (None,bid) and normalize_course_code(row["course_code"]) in
+                {s["code"] for s in courses.catalogue(conn,bid)})
+
+
+def save_lecture_notes(conn, notes, subjects, bid):
     accepted = []
     if not isinstance(notes, list) or not notes:
         return accepted
@@ -2476,18 +2412,18 @@ def save_lecture_notes(conn, notes, subjects):
             continue
         client_id, title, course, term, text = (value.strip() for value in fields)
         if (not 0 < len(client_id) <= 100 or not 0 < len(title) <= 140 or len(course) > 40
-                or term not in ("", "Prelim", "Midterm", "Finals") or is_hidden_course(course)
+                or term not in ("", "Prelim", "Midterm", "Finals") or note.get("block_id",bid)!=bid
                 or not 0 < len(text) <= 50000 or "\x00" in text):
             continue
         if course not in subjects:
             continue
         # Retries, including a lost acknowledgement, must not create duplicate files.
-        key = json.dumps([g.user["id"], title, course, term, text]).encode()
+        key = json.dumps([bid,g.user["id"], title, course, term, text]).encode()
         mid = "lecture-" + hashlib.sha256(key).hexdigest()[:32]
         conn.execute(
-            "INSERT OR IGNORE INTO modules (id, course_code, title, file_name, updated_at, term, note_text, note_author)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (mid, course, title, mid + ".txt", now_iso(), term, text, g.user["username"]),
+            "INSERT OR IGNORE INTO modules (id, course_code, title, file_name, updated_at, term, note_text, note_author, block_id)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (mid, course, title, mid + ".txt", now_iso(), term, text, g.user["username"],bid),
         )
         accepted.append(client_id)
     return accepted
@@ -2511,9 +2447,10 @@ def sync_push():
     accepted_quiz_ids = []
 
     with get_db() as conn:
-        subjects = subject_codes(conn)
-        subjects.update(normalize_course_code(t["course_code"]) for t in ilearn_feed(conn, g.user["id"])[1])
-        accepted_note_ids = save_lecture_notes(conn, payload.get("notes"), subjects)
+        conn.execute("BEGIN IMMEDIATE")
+        bid = block_for(conn,g.user["id"])
+        subjects = {s["code"] for s in courses.catalogue(conn,bid)}
+        accepted_note_ids = save_lecture_notes(conn, payload.get("notes"), subjects, bid)
         for att in incoming_attempts:
             if not isinstance(att, dict):
                 continue
@@ -2559,22 +2496,24 @@ def sync_push():
                 continue
 
             qid = str(q.get("id") or uuid.uuid4()).strip()
-            if conn.execute("SELECT 1 FROM quizzes WHERE id = ?", (qid,)).fetchone():
-                accepted_quiz_ids.append(qid)
-                continue
             course = str(q.get("course_code") or "").strip()
-            if course not in subjects:
+            if course not in subjects or q.get("block_id",bid)!=bid:
+                continue
+            existing = conn.execute("SELECT block_id FROM quizzes WHERE id=?", (qid,)).fetchone()
+            if existing:
+                if existing["block_id"]==bid:
+                    accepted_quiz_ids.append(qid)
                 continue
 
             conn.execute(
-                "INSERT INTO quizzes (id, title, course_code, source, created_by, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO quizzes (id, title, course_code, source, created_by, updated_at, block_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (
                     qid,
                     title[:140],
                     course,
                     "student",
                     g.user["display_name"],
-                    now_iso(),
+                    now_iso(),bid,
                 ),
             )
             _insert_questions(conn, qid, valid_questions)
@@ -2600,7 +2539,7 @@ def ilearn_feed(conn, uid):
     info = dict(id=row["id"], name=row["name"], admin=bool(row["is_admin"]), paused=bool(row["paused"]), updated_at=row["updated_at"])
     if row["paused"]:
         return info, []
-    return info, [p for p in json.loads(row["posts"]) if not is_hidden_course(p["course_code"])]
+    return info, json.loads(row["posts"])
 
 
 @app.get("/downloads/2BYTE-scraper.zip")
@@ -2629,8 +2568,9 @@ def admin_ilearn_blocks():
         action = data.get("action")
         bid = data.get("block_id")
         setup = None
+        subject_actions = ("save_subject","remove_subject","add_class","remove_class")
         if scope:
-            if bid != scope or action not in ("rotate","remove","rekey","disconnect"):
+            if bid != scope or action not in ("rotate","remove","rekey","disconnect",*subject_actions):
                 return jsonify(error="This action requires the super admin."), 403
             if conn.execute("SELECT paused FROM ilearn_blocks WHERE id=?", (scope,)).fetchone()[0]:
                 return jsonify(error="The super admin has paused this block."), 403
@@ -2643,10 +2583,15 @@ def admin_ilearn_blocks():
                 return jsonify(error="That block name is already in use."), 409
             bid = uuid.uuid4().hex
             conn.execute("INSERT INTO ilearn_blocks(id,name,code) VALUES(?,?,?)", (bid,name,blocks.code()))
-            setup = blocks.issue_setup(conn, bid)
+            if data.get("setup_scraper") is True:
+                setup = blocks.issue_setup(conn, bid)
         elif not isinstance(bid, str) or not conn.execute(
                 "SELECT 1 FROM ilearn_blocks WHERE id=?", (bid,)).fetchone():
             return jsonify(error="Block no longer exists. Refresh and try again."), 404
+        elif action in subject_actions:
+            error = courses.change(conn,bid,action,data)
+            if error:
+                return jsonify(error=error),400
         elif action == "rekey":
             setup = blocks.issue_setup(conn, bid)
         elif action == "disconnect":
@@ -2679,6 +2624,7 @@ def admin_ilearn_blocks():
                 blocks.revoke(conn,bid)
         elif action == "delete":
             conn.execute("DELETE FROM admin_messages WHERE block_id=?", (bid,))
+            conn.execute("DELETE FROM schedule WHERE block_id=?", (bid,))
             conn.execute("DELETE FROM ilearn_blocks WHERE id=?", (bid,))
         else:
             return jsonify(error="Unknown action."), 400
@@ -2744,8 +2690,9 @@ def manage_ilearn_block():
         else:
             return jsonify(error="Only the hub administrator can manage blocks."), 403
         info, posts = ilearn_feed(conn, uid)
-        return jsonify(owner_id=uid, ilearn_block=info, tasks=posts,
-                       class_reminders=class_settings(conn, posts=posts))
+        bid = info["id"] if info else None
+        return jsonify(owner_id=uid, ilearn_block=info, tasks=posts, **courses.classroom(conn,bid,posts),
+                       class_reminders=class_settings(conn, bid=bid, posts=posts))
 
 
 @app.post("/api/ilearn/pair")
@@ -2790,8 +2737,12 @@ def ingest_from_scraper():
             conn.execute("UPDATE ilearn_blocks SET last_check=? WHERE id=?", (now_iso(),block["id"]))
             return jsonify(changed=False)
         items = data.get("tasks")
-        if not isinstance(items,list) or not 1 <= len(items) <= 500:
-            return jsonify(error="Expected 1 to 500 posts."), 400
+        labels = data.get("courses",[])
+        if (not isinstance(labels,list) or len(labels)>150 or
+                not all(isinstance(v,str) and courses.normalize(v) and len(v)<=300 for v in labels)):
+            return jsonify(error="Invalid class list."),400
+        if not isinstance(items,list) or len(items)>500 or (not items and not labels):
+            return jsonify(error="Expected selected classes or up to 500 posts."),400
         posts = {}
         for item in items:
             if not isinstance(item,dict):
@@ -2805,12 +2756,19 @@ def ingest_from_scraper():
             pid = block["id"] + ":" + hashlib.sha256(post["external_id"].encode()).hexdigest()
             post["external_id"] = pid
             posts[pid] = post
+        # New scrapers report every selected class, even those with no posts.
+        # Preserve prior work on an empty scan, but never keep an unselected class.
+        if not items:
+            selected = {courses.normalize(label) for label in labels}
+            posts = {p["external_id"]:p for p in json.loads(block["posts"])
+                     if courses.normalize(p["course_code"]) in selected}
+        imported = json.dumps(list(dict.fromkeys(labels)),ensure_ascii=False)
         snapshot = json.dumps(list(posts.values()), ensure_ascii=False)
-        changed = block["posts"] != snapshot
+        changed = block["posts"] != snapshot or block["imported_subjects"] != imported
         checked = now_iso()
         if changed:
-            conn.execute("UPDATE ilearn_blocks SET posts=?,updated_at=?,last_check=? WHERE id=?",
-                         (snapshot,checked,checked,block["id"]))
+            conn.execute("UPDATE ilearn_blocks SET posts=?,imported_subjects=?,updated_at=?,last_check=? WHERE id=?",
+                         (snapshot,imported,checked,checked,block["id"]))
         else:
             conn.execute("UPDATE ilearn_blocks SET last_check=? WHERE id=?", (checked,block["id"]))
     return jsonify(tasks_ingested=len(posts), changed=changed, code=block["code"])
@@ -2876,18 +2834,23 @@ MEET_URL = re.compile(
 )
 
 
-def class_settings(conn, today=None, *, posts=()):
+def class_settings(conn, today=None, *, bid=None, posts=None):
     row = conn.execute("SELECT * FROM class_settings WHERE id=1").fetchone()
     today = today or datetime.now(PH_TZ).date().isoformat()
     resume = row["resume_on"]
     paused = bool(row["paused"] and (not resume or today < resume))
-    overrides = json.loads(row["links"])
+    block = conn.execute("SELECT posts,paused,meet_links FROM ilearn_blocks WHERE id=?", (bid,)).fetchone()
+    if posts is None:
+        posts = json.loads(block["posts"]) if block and not block["paused"] else []
+    classroom = courses.classroom(conn,bid,posts)
+    names = {s["code"]:s["name"] or s["code"] for s in classroom["subjects"]}
+    overrides = {k:v for k,v in json.loads(block["meet_links"]).items() if k in names} if block else {}
     found = {}
     for post in posts:
         if post["kind"] != "announcement":
             continue
         code = normalize_course_code(post["course_code"])
-        if code not in IT_SUBJECTS:
+        if code not in names:
             continue
         for field in ("title", "body", "source_url"):
             for match in MEET_URL.finditer(post[field] or ""):
@@ -2896,7 +2859,7 @@ def class_settings(conn, today=None, *, posts=()):
     detected = {code: next(iter(urls)) for code, urls in found.items() if len(urls) == 1}
     return {"paused": paused, "resume_on": resume if paused else "",
             "links": {**detected, **overrides}, "overrides": overrides, "detected": detected,
-            "courses": IT_SUBJECTS}
+            "courses": names, "lessons":classroom["schedule"], "block_id":bid}
 
 
 @app.post("/api/android/device")
@@ -2982,7 +2945,7 @@ def android_reminders():
 @app.get("/api/class-reminders")
 def get_class_reminders():
     with get_db() as conn:
-        return jsonify(class_settings(conn, posts=ilearn_feed(conn, g.user["id"])[1]))
+        return jsonify(class_settings(conn,bid=block_for(conn,g.user["id"])))
 
 
 @app.post("/api/admin/class-reminders")
@@ -3003,9 +2966,13 @@ def save_class_reminders():
             conn.execute("UPDATE class_settings SET paused=?, resume_on=? WHERE id=1",
                          (int(data["paused"]), resume))
         elif isinstance(data.get("links"), dict):
+            bid = block_for(conn,g.user["id"])
+            if not bid or data.get("block_id",bid)!=bid:
+                return jsonify(error="Join a block first."),400
+            names = {s["code"] for s in courses.catalogue(conn,bid)}
             links = {}
             for code, value in data["links"].items():
-                if code not in IT_SUBJECTS or not isinstance(value, str):
+                if code not in names or not isinstance(value, str):
                     return jsonify(error="Invalid subject or link."), 400
                 value = value.strip()
                 if not value:
@@ -3014,12 +2981,14 @@ def save_class_reminders():
                 if not MEET_URL.fullmatch(link):
                     return jsonify(error=f"Enter a Google Meet link for {code}."), 400
                 links[code] = link
-            conn.execute("UPDATE class_settings SET links=? WHERE id=1", (json.dumps(links),))
+            conn.execute("UPDATE ilearn_blocks SET meet_links=? WHERE id=?", (json.dumps(links),bid))
         else:
             return jsonify(error="Missing class settings."), 400
-        return jsonify(class_settings(conn, posts=ilearn_feed(conn, g.user["id"])[1]))
+        return jsonify(class_settings(conn,bid=block_for(conn,g.user["id"])))
 
 
+@app.get("/api/join/course/<path:number>")
+@app.get("/join/course/<path:number>")
 @app.get("/api/join/<int:number>")
 @app.get("/join/<int:number>")
 def join_online_class(number):
@@ -3028,7 +2997,7 @@ def join_online_class(number):
     user = g.user if resolve else _get_session_user()
     if not user:
         return redirect("/")
-    code = f"IT {number}"
+    code = f"IT {number}" if isinstance(number,int) else number
     testing = "test" in request.args
     if testing:
         try:
@@ -3038,13 +3007,13 @@ def join_online_class(number):
         if not valid:
             return (jsonify(error="Invalid test link."), 403) if resolve else redirect("/")
     with get_db() as conn:
-        settings = class_settings(conn, posts=ilearn_feed(conn, user["id"])[1])
+        settings = class_settings(conn,bid=block_for(conn,user["id"]))
     url = settings["links"].get(code) if testing or not settings["paused"] else None
     if resolve:
         return jsonify(url=url)
     if url and request.args.get("android") == "1" and MEET_URL.fullmatch(url):
         response = app.make_response(render_template(
-            "meet.html", url=url, code=code, subject=IT_SUBJECTS[code], lookup="/lookup/" in url.lower()
+            "meet.html", url=url, code=code, subject=settings["courses"][code], lookup="/lookup/" in url.lower()
         ))
     else:
         response = redirect(url or "/")
@@ -3061,17 +3030,29 @@ def class_notification(lesson, diff, settings):
     title = f"{'Starting now' if live else 'Up next'} · {code}"
     if not live:
         title += f" · In {diff} min"
-    body = (f"{IT_SUBJECTS[code]}\n{lesson['start_time']} – {lesson['end_time']} · "
+    body = (f"{settings['courses'][code]}\n{lesson['start_time']} – {lesson['end_time']} · "
             f"{room} · {lesson['professor_name']}")
     if can_join:
         body += "\nJoin Google Meet"
-    return title, body, f"/join/{code[-4:]}" if can_join else "/"
+    path = f"/join/{code[-4:]}" if re.fullmatch(r"IT 22[0-9]{2}",code) else "/join/course/"+quote(code,safe="")
+    return title, body, path if can_join else "/"
 
 
 def _check_and_send_class_reminders(now_ph=None):
     now_ph = now_ph or datetime.now(PH_TZ)
     today = now_ph.date().isoformat()
-    for lesson in HARDCODED_SCHEDULE:
+    with get_db() as conn:
+        bids = [r[0] for r in conn.execute("SELECT DISTINCT block_id FROM schedule WHERE block_id IS NOT NULL AND day_of_week=?",
+                                         (now_ph.strftime("%a").upper(),))]
+    for bid in bids:
+        with get_db() as conn:
+            settings = class_settings(conn,today,bid=bid)
+        if not settings["paused"]:
+            _send_block_reminders(now_ph,today,bid,settings)
+
+
+def _send_block_reminders(now_ph,today,bid,settings):
+    for lesson in settings["lessons"]:
         if lesson["day_of_week"] != now_ph.strftime("%a").upper():
             continue
         start = _time_to_minutes(lesson["start_time"])
@@ -3082,11 +3063,8 @@ def _check_and_send_class_reminders(now_ph=None):
         if not live and not 1 <= diff <= CLASS_REMINDER_LEAD_MINUTES:
             continue
         code = lesson["course_code"]
-        key = f"{today}|{code}|{lesson['start_time']}"
+        key = f"{bid}|{today}|{code}|{lesson['start_time']}"
         with get_db() as conn:
-            settings = class_settings(conn, today)
-            if settings["paused"]:
-                return
             claimed = conn.execute(
                 "INSERT OR IGNORE INTO class_reminder_log (reminder_key, sent_at) VALUES (?, ?)",
                 (key + ("|live" if live else ""), now_iso()),
@@ -3099,7 +3077,7 @@ def _check_and_send_class_reminders(now_ph=None):
         expires_at = now_ph.replace(hour=expiry // 60, minute=expiry % 60, second=0, microsecond=0)
         try:
             send_push_to_all_detailed(title, body, url,
-                                      tag="class-" + key, expires_at=expires_at.timestamp())
+                                      tag="class-" + key, expires_at=expires_at.timestamp(),block_id=bid)
         except Exception as exc:
             logger.warning("Class reminder push error: %s", exc)
 

@@ -62,6 +62,14 @@ function hasIlearnFeed(data=cache) {
 function guardIlearn(data) {
   // Drop pre-migration owner details and shared codes from old offline snapshots.
   if (data.ilearn_block && !data.ilearn_block.name) data.ilearn_block=null;
+  if (!data.ilearn_block || !Array.isArray(data.subjects)) {
+    // Old snapshots contained the original timetable even for users without a block.
+    data.subjects=[];
+    data.schedule=[];
+    data.quizzes=[];
+    data.modules=[];
+    data.class_reminders=null;
+  }
   if (!hasIlearnFeed(data)) {
     data.tasks=[];
     // Never import the original block's automatically detected links from old snapshots.
@@ -74,6 +82,13 @@ function guardIlearn(data) {
 guardIlearn(cache);
 let outbox = readJson(accountKey(OUTBOX_KEY), { attempts: [], quizzes: [] });
 outbox.notes ??= [];
+for (const item of [...outbox.notes,...outbox.quizzes]) {
+  if (!Object.hasOwn(item,"block_id")) item.block_id=cache.ilearn_block?.id || null;
+}
+function inCurrentBlock(item, data=cache) {
+  return !!item.block_id && item.block_id===data.ilearn_block?.id &&
+    data.subjects?.some(s=>s.code===(item.course_code || item.course));
+}
 const draftKey = accountKey("sd2b_draft");
 const savedDraft = readJson(draftKey, {});
 let draftQuestions = savedDraft.questions || [];
@@ -162,7 +177,7 @@ function classCard(lesson, now, alert = false) {
   if (join) {
     const android = (navigator.userAgentData?.platform === "Android" || /Android/i.test(navigator.userAgent)) && /^https:\/\/meet\.google\.com\/[a-z0-9_/-]+$/i.test(url);
     const href = android
-      ? "intent://" + url.slice(8) + "#Intent;scheme=https;package=com.google.android.apps.tachyon;S.browser_fallback_url=" + encodeURIComponent(location.origin + "/join/" + subject.slice(-4) + "?android=1#manual") + ";end"
+      ? "intent://" + url.slice(8) + "#Intent;scheme=https;package=com.google.android.apps.tachyon;S.browser_fallback_url=" + encodeURIComponent(location.origin + "/join/course/" + encodeURIComponent(subject) + "?android=1#manual") + ";end"
       : url;
     return `<a class="lesson" href="${escapeHtml(href)}" target="${android?"_self":"_blank"}" rel="noopener noreferrer">${content}<span class="meet-link">Join Google Meet <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg></span></a>`;
   }
@@ -189,7 +204,7 @@ function renderNextClassBanner() {
   renderToday(today.filter(s=>s!==lesson && s.startMins>now));
   banner.classList.remove("hidden");
   banner.classList.toggle("is-live", Boolean(lesson && lesson.startMins<=now));
-  const empty = !cache.schedule?.length ? "Sync to see your timetable." : today.length ? "No more classes today" : "No classes today";
+  const empty = !cache.schedule?.length ? "No class times yet." : today.length ? "No more classes today" : "No classes today";
   banner.innerHTML = lesson ? classCard(lesson,now) : `<div class="day-finished">${empty}</div>`;
   const paused = remindersPaused(cache.class_reminders);
   document.getElementById("class-pause-note").hidden = !paused;
@@ -212,7 +227,7 @@ async function checkClassAlerts() {
   });
   if (!lesson) return;
   const live = lesson.startMins<=now;
-  const key = [date,lesson.course_code,lesson.start_time].join("|")+(live?"|live":"");
+  const key = [cache.ilearn_block?.id,date,lesson.course_code,lesson.start_time].join("|")+(live?"|live":"");
   if (readJson(CLASS_NOTIFIED_KEY,{})?.[key]) return;
   // Confirm the block-wide pause before sounding a reminder in an already open tab.
   if (navigator.onLine) {
@@ -221,7 +236,8 @@ async function checkClassAlerts() {
       const response=await fetch("/api/class-reminders");
       if (!response.ok) return;
       const settings=await response.json();
-      if (previous!==cache.ilearn_block?.id || ownerId!==getCachedUser()?.id) return;
+      if (previous!==cache.ilearn_block?.id || previous!==settings.block_id || ownerId!==getCachedUser()?.id ||
+          !settings.lessons?.some(s=>s.id===lesson.id)) return;
       cache.class_reminders=settings;
       guardIlearn(cache);
       saveLocal();
@@ -622,7 +638,8 @@ function renderProfileStats() {
   const byCourse = new Map();
   for (const a of mine) {
     const quiz = (cache.quizzes || []).find((q) => q.id === a.quiz_id);
-    const code = quiz ? getQuizFolderCode(quiz.course_code) : "SD-2B";
+    if (!quiz) continue;
+    const code = getQuizFolderCode(quiz.course_code);
     if (!byCourse.has(code)) byCourse.set(code, { score: 0, total: 0 });
     const entry = byCourse.get(code);
     entry.score += Number(a.score) || 0;
@@ -779,7 +796,7 @@ async function syncNow(manual = false) {
     await flushTasks();
     // Only retire a batch once its refreshed account snapshot is available.
     // A dropped response can safely replay the same server-deduplicated IDs.
-    const batch={attempts:[...outbox.attempts],quizzes:[...outbox.quizzes],notes:[...outbox.notes]};
+    const batch={attempts:[...outbox.attempts],quizzes:outbox.quizzes.filter(q=>inCurrentBlock(q)),notes:outbox.notes.filter(n=>inCurrentBlock(n))};
     let ack={};
     if (batch.attempts.length || batch.quizzes.length || batch.notes.length) {
       const {res,data}=await fetchJson("/api/sync/push",{
@@ -812,7 +829,7 @@ async function syncNow(manual = false) {
       };
       tracker.mergeTaskStates(serverData.task_states, trackerVersion);
       const serverQuizIds = new Set((serverData.quizzes || []).map((q) => q.id));
-      const pendingQuizzes = (outbox.quizzes || []).filter((q) => !serverQuizIds.has(q.id));
+      const pendingQuizzes = (outbox.quizzes || []).filter((q) => inCurrentBlock(q,serverData) && !serverQuizIds.has(q.id));
       const serverAttemptIds = new Set((serverData.attempts || []).map((a) => a.client_attempt_id));
       const pendingAttempts = (outbox.attempts || []).filter((a) => !serverAttemptIds.has(a.client_attempt_id));
 
@@ -887,7 +904,7 @@ function showTab(tab,scheduleView) {
   const titleEl = document.getElementById("page-title");
   if (titleEl) {
     titleEl.textContent =
-      tab === "subjects" && selectedSubjectCode ? selectedSubjectCode : TAB_TITLES[tab] || "SD - 2B";
+      tab === "subjects" && selectedSubjectCode ? selectedSubjectCode : TAB_TITLES[tab] || "2BYTE";
   }
 
   if (tab === "profile") {
@@ -903,22 +920,14 @@ function showTab(tab,scheduleView) {
 }
 
 function isHiddenCourse(raw) {
-  const s = String(raw || "").trim().replace(/^#\d+\s*-\s*/i, "");
-  return /^(GEM|PE|PATHFIT)\b/i.test(s);
+  // General and personal entries have no course. Scoped entries follow the current block.
+  return !!raw && !cache.subjects?.some(s=>s.code===getSubjectCode(raw));
 }
 
 function getSubjectCode(raw) {
-  const s = String(raw || "").trim();
-  if (!s) return "General";
-  // Extract & normalize code like "IT 2206", "IT-2211 (INTEG)" -> "IT 2211", "HCI" -> "IT 2210"
-  const stripped = s.replace(/^#\d+\s*-\s*/i, "");
-  const base = stripped.replace(/\s*\(.+\)\s*$/, "").trim();
-  const m = base.match(/^([A-Za-z]{2,})[-\s]*(\d+[A-Za-z0-9]*)/);
-  const code = m ? `${m[1].toUpperCase()} ${m[2].toUpperCase()}` : (base.toUpperCase() || "General");
-  if (/^(JAVA|OOP)$/i.test(code)) return "IT 2207";
-  if (/^(HCI|PC 2211|IT 2210)\b/i.test(code)) return "IT 2210";
-  if (/^(INTEG|IT 2211)\b/i.test(code) || /\bINTEG\b/i.test(stripped)) return "IT 2211";
-  return code;
+  // Keep this in sync with block_subjects.normalize.
+  const base = String(raw || "").trim().replace(/^#\d+\s*-\s*/, "").replace(/\s*\(.+\)\s*$/, "").trim();
+  return base.toUpperCase().replace(/\s+/g," ").replace(/^([A-Z]{2,})[-\s]*(\d)/,"$1 $2") || "General";
 }
 
 function getSubjectName(raw) {
@@ -1031,23 +1040,16 @@ function renderTasks() {
 }
 
 function buildSubjectsData() {
-  const map = new Map();
-  const ensure = (rawCode, rawName = "", prof = "") => {
-    if (!String(rawCode || "").trim() || isHiddenCourse(rawCode)) return null;
-    const code = getSubjectCode(rawCode);
-    if (isHiddenCourse(code)) return null;
-    if (!map.has(code)) {
-      map.set(code, { code, name: "", professor: "", tasks: [], quizzes: [], modules: [], schedule: [] });
+  const map = new Map((cache.subjects||[]).map(({code,name})=>[code,
+    {code, name, professor:"", tasks:[], quizzes:[], modules:[], schedule:[]}]));
+  for (const lesson of cache.schedule || []) {
+    const subject=map.get(lesson.course_code);
+    if (subject) {
+      subject.schedule.push(lesson);
+      subject.professor ||= lesson.professor_name || "";
     }
-    const entry = map.get(code);
-    const derivedName = rawName || getSubjectName(rawCode);
-    if (!entry.name && derivedName) entry.name = derivedName;
-    if (!entry.professor && prof) entry.professor = prof;
-    return entry;
-  };
-
-  (cache.schedule || []).forEach((s) => { const e = ensure(s.course_code, s.course_name, s.professor_name); if (e) e.schedule.push(s); });
-  (cache.tasks || []).forEach((t) => { const e = ensure(t.course_code, "", ""); if (e) e.tasks.push(t); });
+  }
+  for (const task of cache.tasks || []) map.get(getSubjectCode(task.course_code))?.tasks.push(task);
   // Quiz and module labels can link to subjects, never create them.
   for (const q of cache.quizzes || []) map.get(getSubjectCode(q.course_code))?.quizzes.push(q);
   for (const m of cache.modules || []) map.get(getSubjectCode(m.course_code))?.modules.push(m);
@@ -1070,7 +1072,7 @@ function populateSubjectPickers(subjects) {
     const selected = picker.value;
     const options = subjects.map(({ code, name }) =>
       new Option(name && name !== code ? code + " · " + name : code, code));
-    picker.replaceChildren(new Option(options.length ? "Choose a subject" : "Sync to load subjects", ""), ...options);
+    picker.replaceChildren(new Option(options.length ? "Choose a subject" : "No subjects yet", ""), ...options);
     if (options.some(option => option.value === selected)) picker.value = selected;
   }
 }
@@ -1089,6 +1091,9 @@ function renderSubjects() {
 
   if (countEl) countEl.textContent = `${subjects.length} subject${subjects.length === 1 ? "" : "s"}`;
 
+  const edit=document.getElementById("manage-subjects");
+  edit.hidden=!canManage() || !cache.ilearn_block || !!cache.ilearn_block.paused;
+  edit.textContent=subjects.length ? "Manage subjects" : "Add subject";
   if (!selectedSubjectCode) {
     indexEl.classList.remove("hidden");
     detailEl.classList.add("hidden");
@@ -1107,13 +1112,14 @@ function renderSubjects() {
             </button>`;
           })
           .join("")
-      : `<div class="empty-state">No subjects found yet.</div>`;
+      : `<div class="empty-state">No subjects yet. ${ilearn.emptyHint()}</div>`;
     return;
   }
 
   const subj = subjects.find((s) => s.code === selectedSubjectCode);
   if (!subj) {
     selectedSubjectCode = null;
+    if (currentTab==="subjects") document.getElementById("page-title").textContent=TAB_TITLES.subjects;
     renderSubjects();
     return;
   }
@@ -1373,7 +1379,7 @@ function renderQuizStageCard(q, idx, showCourse = true) {
       </div>
     </div>
     <h3>${copyHtml(showCourse ? q.title : shortTitle)}</h3>
-    ${showCourse ? `<div class="meta">${escapeHtml(q.course_code || "SD - 2B")}</div>` : ""}
+    ${showCourse ? `<div class="meta">${escapeHtml(q.course_code || "2BYTE")}</div>` : ""}
     <div class="quiz-actions">
       <button type="button" class="game-btn action-primary start-quiz-btn" data-quiz-id="${escapeHtml(q.id)}"><svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l12-8Z"/></svg> ${navigator.onLine?"Start quiz":planner.hasDeck(q.id)?"Practice offline":"Online only"}</button>
       ${quizShareButton(q.id)}
@@ -1397,13 +1403,12 @@ function getAvailableQuizzes() {
 }
 
 function getQuizFolderCode(raw) {
-  const code = getSubjectCode(raw);
-  return code === "General" ? "SD-2B" : code;
+  return getSubjectCode(raw);
 }
 
 // Keep folder IDs unchanged in storage, filters and admin requests.
 function quizCourseLabel(code) {
-  return code === "SD-2B" ? "SD - 2B" : code;
+  return code;
 }
 
 let pickerMode="arena";
@@ -1568,8 +1573,6 @@ function renderQuizzes() {
     if (!courseMap.has(course)) courseMap.set(course, []);
     courseMap.get(course).push(q);
   }
-  // Keep the shared class folder discoverable before its first upload.
-  if (!courseMap.has("SD-2B")) courseMap.set("SD-2B",[]);
   const courses = [...courseMap.keys()].sort((a, b) => a.localeCompare(b));
 
   if (quizCourseFilter && !courseMap.has(quizCourseFilter)) quizCourseFilter = "";
@@ -1600,7 +1603,7 @@ function renderQuizzes() {
     if (qCountEl) qCountEl.textContent = "0 folders";
     if (breadcrumbEl) breadcrumbEl.classList.add("hidden");
     listEl.className = "grid-folders";
-    listEl.innerHTML = `<div class="empty-state">No quizzes yet. Select <strong>Create quiz</strong> to get started.</div>`;
+    listEl.innerHTML = `<div class="empty-state">No quizzes yet. ${cache.subjects?.length?"Select <strong>Create quiz</strong> to get started.":ilearn.emptyHint()}</div>`;
   } else if (isFiltering) {
     const matches = quizzes.filter((q) => {
       const course = getQuizFolderCode(q.course_code);
@@ -2699,6 +2702,7 @@ function saveQuizBuilder() {
     id: makeId(),
     title,
     course_code: course,
+    block_id:cache.ilearn_block?.id,
     source: "student",
     created_by: localStorage.getItem(NAME_KEY) || "Classmate",
     questions: [...draftQuestions],
@@ -3243,7 +3247,7 @@ function setCachedUser(user) {
 function setAuthMode(mode) {
   const isRegister = mode === "register";
   document.getElementById("reset-error").classList.add("hidden");
-  document.getElementById("name-gate-title").textContent = mode === "reset" ? "Reset password" : "Welcome to SD - 2B";
+  document.getElementById("name-gate-title").textContent = mode === "reset" ? "Reset password" : "Welcome to 2BYTE";
   document.getElementById("auth-reset-form").classList.toggle("hidden", mode !== "reset");
   document.querySelector("#name-gate .auth-tabs").hidden = mode === "reset";
   const loginTab = document.getElementById("auth-tab-login");
@@ -3283,7 +3287,7 @@ async function checkNameGate() {
     const gate = document.getElementById("name-gate");
     if (gate) gate.classList.add("hidden");
     setAppLocked(false);
-  } else {
+  } else if (document.getElementById("name-gate").classList.contains("hidden")) {
     showAuthGate("login");
   }
 
@@ -3306,9 +3310,8 @@ async function checkNameGate() {
       if (gate) gate.classList.add("hidden");
       setAppLocked(false);
       renderAll();
-    } else if (!cachedUser) {
-      showAuthGate("login");
-    } else {
+    } else if (cachedUser && cachedUser.id===getCachedUser()?.id) {
+      // Leave an open registration form intact when a signed-out session check finishes.
       // Session expired on server; clear cached user so user can sign back in
       clearManagement();
       setCachedUser(null);

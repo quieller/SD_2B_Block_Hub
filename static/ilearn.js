@@ -1,6 +1,11 @@
 const ilearn = (() => {
   const el = id => document.getElementById("ilearn-"+id);
   let busy=false, shownBlock;
+  function emptyHint() {
+    if (!cache.ilearn_block) return "Join your block in Profile to see its subjects.";
+    if (canManage() && !cache.ilearn_block.paused) return "Add a subject to your block. No scraper needed.";
+    return "Your block admin can add subjects without iLearnU.";
+  }
   function render() {
     const block=cache.ilearn_block;
     const active=hasIlearnFeed();
@@ -10,6 +15,11 @@ const ilearn = (() => {
       "Find a subject, quiz, note, class, deadline or update." : "Find a subject, quiz, note or class.";
     document.getElementById("hub-search").setAttribute("aria-label",document.getElementById("search-help").textContent);
     if (shownBlock!==block?.id) {
+      if (shownBlock) {
+        selectedSubjectCode=null;
+        subjectOrigin=null;
+        if (currentTab==="subjects") document.getElementById("page-title").textContent=TAB_TITLES.subjects;
+      }
       dismissClassAlert();
       inboxMessages=inboxMessages.filter(m=>!m.block_id || m.block_id===block?.id);
       try { localStorage.setItem(accountKey("hub_inbox"),JSON.stringify(inboxMessages)); } catch {}
@@ -27,8 +37,8 @@ const ilearn = (() => {
     el("status").textContent=active ?
       name+" · Last update "+new Date(block.updated_at).toLocaleString() :
       block?.paused ? name+" · The administrator paused this feed." :
-      block ? name+" · Waiting for the first upload." :
-      "Optional. Enter the code your classmate shared to see your block’s tasks and announcements.";
+      block ? name+" · "+(cache.subjects.length || "No")+" subject"+(cache.subjects.length===1?"":"s")+" · iLearnU optional" :
+      "Enter your block code to see your subjects and timetable. iLearnU is optional.";
     el("join").hidden=!!block;
     el("leave").hidden=!block;
   }
@@ -55,7 +65,12 @@ const ilearn = (() => {
       }
       cache.ilearn_block=data.ilearn_block;
       if (isBlockAdmin && !data.ilearn_block?.admin) clearManagement();
+      cache.subjects=data.subjects||[];
+      cache.schedule=data.schedule||[];
+      cache.quizzes=[];
+      cache.modules=[];
       cache.tasks=data.tasks;
+      syncAgain=true;
       cache.class_reminders=data.class_reminders;
       guardIlearn(cache);
       el("code").value="";
@@ -74,8 +89,13 @@ const ilearn = (() => {
     }
   }
   function init() {
+    document.getElementById("manage-subjects").onclick=()=>{
+      showTab("profile");
+      showProfileView(true);
+      document.getElementById("blocks-admin")?.dispatchEvent(new Event("edit-subjects"));
+    };
     el("join").onsubmit=e=>{ e.preventDefault(); change("join"); };
     el("leave").onclick=()=>change("leave");
   }
-  return {init,render,get busy(){return busy;}};
+  return {init,render,emptyHint,get busy(){return busy;}};
 })();

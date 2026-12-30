@@ -84,14 +84,11 @@ async def monitor(origin, key, browser):
                 if not selected:
                     selected = choose(await reader.classes(page))
                 items = await reader.scrape(page, selected)
-                if items:
-                    payload = {"unchanged":True} if previous == items else {"tasks":items}
-                    await asyncio.to_thread(send, origin, payload, key)
-                    previous = items
-                    code = state["code"]
-                    print(f"Synced {len(items)} posts. Classmate code {code[:5]}-{code[5:]}. Next check in 15 minutes.")
-                else:
-                    print("No posts found. Keeping the last successful feed.")
+                payload = {"unchanged":True} if previous == items else {"tasks":items,"courses":list(selected.values())}
+                await asyncio.to_thread(send, origin, payload, key)
+                previous = items
+                code = state["code"]
+                print(f"Synced {len(selected)} classes and {len(items)} posts. Classmate code {code[:5]}-{code[5:]}. Next check in 15 minutes.")
         except HTTPError as error:
             if error.code == 401:
                 print("This scraper has been disconnected by the administrator.")

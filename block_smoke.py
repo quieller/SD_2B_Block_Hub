@@ -36,12 +36,14 @@ SAMPLE = [
 def connect_fixture(page,url):
     """Provide the shared feed for the general browser suite's temporary account."""
     import app
+    from sample_classes import populate
     assert page.is_hidden("#updates-heading")
     assert page.is_hidden("#today-strip")
     bid = uuid.uuid4().hex
     code = app.blocks.code()
     with app.get_db() as db:
         db.execute("INSERT INTO ilearn_blocks(id,name,code) VALUES(?,?,?)",(bid,bid,code))
+        populate(db,bid)
         setup = app.blocks.issue_setup(db,bid)
     key = send(url.rstrip("/"),{"setup":setup})["upload_key"]
     send(url.rstrip("/"),{"tasks":SAMPLE},key)
@@ -49,8 +51,10 @@ def connect_fixture(page,url):
     page.fill("#ilearn-code",code)
     page.click("#ilearn-join button[type=submit]")
     page.wait_for_selector("#ilearn-leave")
-    page.click("#nav-home")
+    page.click('[data-tab="home"]:visible')
     page.wait_for_selector("#updates-heading")
+    settled(page)
+    page.wait_for_selector("#daily-start:has-text('Start challenge')")
     assert page.locator("#tasks-list article").count()==2
     return code
 
@@ -105,14 +109,17 @@ def check(browser,url,server,items):
         page.fill("#login-username",name)
         page.fill("#login-password","test-password")
         page.click("#auth-login-btn")
-        page.wait_for_selector("#daily-start:has-text('Start challenge')")
+        page.wait_for_selector("#daily-start:has-text('Join a block')")
         settled(page)
+        assert not page.locator("#course-row [data-open-subject]").count()
+        assert page.evaluate("!cache.subjects.length && !cache.quizzes.length && !cache.schedule.length")
         return page
     owner=student("superuser",360,True)
     profile(owner)
     owner.click("#show-management")
     assert owner.inner_text("#show-management")=="Super admin"
     owner.fill("#block-name","SD 2B")
+    owner.check("#block-scraper")
     owner.click("#block-create button")
     owner.wait_for_selector("#block-setup")
     instructions=owner.input_value("#block-instructions")
@@ -122,37 +129,30 @@ def check(browser,url,server,items):
     assert owner.evaluate("document.documentElement.scrollWidth<=innerWidth")
     origin=url.rstrip("/")
     key=send(origin,{"setup":setup})["upload_key"]
-    assert send(origin,{"tasks":items},key)["changed"]
-    assert not send(origin,{"unchanged":True},key)["changed"]
     owner.click("#dismiss-setup")
     owner.fill("#block-name","SD 2C")
+    assert not owner.is_checked("#block-scraper")
     owner.click("#block-create button")
-    owner.wait_for_selector("#block-setup")
-    owner.click("#dismiss-setup")
+    owner.wait_for_selector(".block-controls:has-text('SD 2C') .subject-form")
+    assert owner.is_hidden("#block-setup")
     assert owner.locator(".block-controls").count()==2
     member=student("member",320)
     assert member.is_hidden("#tasks-list")
     member.click("#nav-schedule")
-    assert member.is_hidden("#show-deadlines") and member.is_visible("#weekday-links")
+    assert member.is_hidden("#show-deadlines") and member.is_hidden("#weekday-links")
     member.click("#nav-subjects")
-    member.click('#subjects-grid [data-open-subject="IT 2206"]')
-    assert member.is_hidden('[data-subj-tab="updates"]')
+    assert "No subjects yet" in member.inner_text("#subjects-grid")
+    assert member.is_hidden("#manage-subjects")
     profile(member)
     member.fill("#ilearn-code",code)
     member.click("#ilearn-join button[type=submit]")
     member.wait_for_selector("#ilearn-leave")
     assert member.is_hidden("#show-management")
     assert member.evaluate("document.documentElement.scrollWidth<=innerWidth")
-    member.click("#nav-home")
-    assert "Block gathering" in member.inner_text("#tasks-list")
-    member.click("#nav-schedule")
-    member.click("#show-deadlines")
-    assert member.is_visible("#month-grid")
-    member.evaluate("navigator.serviceWorker.ready")
-    member.context.set_offline(True)
-    member.reload()
-    member.wait_for_selector("#updates-heading")
-    member.context.set_offline(False)
+    settled(member)
+    member.click("#nav-subjects")
+    assert "No subjects yet" in member.inner_text("#subjects-grid")
+    assert member.is_hidden("#manage-subjects")
     profile(member)
     owner.click("#blocks-refresh")
     owner.wait_for_selector("[data-block-do=promote]",state="attached")
@@ -169,6 +169,52 @@ def check(browser,url,server,items):
     member.click("summary:has-text('Manage block')")
     assert member.is_visible("[data-block-do=rotate]")
     assert member.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    member.click("#nav-subjects")
+    member.click("#manage-subjects")
+    subject=".subject-form[data-action=save_subject]"
+    member.fill(subject+" [name=code]","bio101")
+    member.fill(subject+" [name=name]","Biology")
+    member.click(subject+" button[type=submit]")
+    member.wait_for_selector(".subject-entry[data-code='BIO 101']")
+    settled(member)
+    member.click("[data-block-do=edit_subject]")
+    assert member.locator(subject+" [name=code]").get_attribute("readonly") is not None
+    member.fill(subject+" [name=name]","Biology 1")
+    member.click(subject+" button[type=submit]")
+    member.wait_for_selector(".subject-entry:has-text('Biology 1')")
+    settled(member)
+    member.click("summary:has-text('Class times')")
+    slot=".subject-form[data-action=add_class]"
+    member.fill(slot+" [name=start]","08:00")
+    member.fill(slot+" [name=end]","10:00")
+    member.fill(slot+" [name=room]","Lab")
+    member.click(slot+" button[type=submit]")
+    member.wait_for_selector("[data-slot]")
+    settled(member)
+    assert member.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    member.click("#nav-subjects")
+    assert "Biology" in member.inner_text("#subjects-grid")
+    assert member.locator("#subjects-grid button").count()==1
+    member.click("#nav-schedule")
+    assert "BIO 101" in member.inner_text("#schedule-list")
+    assert member.is_hidden("#show-deadlines")
+    assert send(origin,{"tasks":items,"courses":["IT 2206","PE 4"]},key)["changed"]
+    assert not send(origin,{"unchanged":True},key)["changed"]
+    member.evaluate("syncNow()")
+    assert member.evaluate("buildSubjectsData().map(s=>s.code)") == ["BIO 101","IT 2206","PE 4"]
+    member.click("#nav-home")
+    assert "Block gathering" in member.inner_text("#tasks-list")
+    member.click("#nav-schedule")
+    member.click("#show-deadlines")
+    assert member.is_visible("#month-grid")
+    member.evaluate("navigator.serviceWorker.ready")
+    member.context.set_offline(True)
+    member.reload()
+    member.wait_for_selector("#updates-heading")
+    member.context.set_offline(False)
+    profile(member)
+    settled(member)
+    member.click("#show-management")
     owner.once("dialog",lambda dialog:dialog.accept())
     owner.click("[data-block-do=demote]")
     owner.wait_for_selector("[data-block-do=promote]")
@@ -180,12 +226,12 @@ def check(browser,url,server,items):
     member.wait_for_selector("#ilearn-join")
     member.click("#nav-home")
     assert member.is_hidden("#updates-heading")
-    assert member.evaluate("!cache.tasks.length")
+    assert member.evaluate("!cache.tasks.length && !cache.subjects.length && !cache.schedule.length && !cache.quizzes.length")
     member.click("#open-search")
     member.fill("#hub-search","Block gathering")
     assert member.locator("#hub-results button").count()==0
     assert not errors,errors
-    print("Super admin, local scraper, join, calendar, offline reload, block admin, revocation, leave and search passed")
+    print("Empty account and block, admin promotion, manual subject and schedule, scraper merge, offline, revocation and leave passed")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 """Shared iLearnU feeds. Only the hub administrator controls block provisioning."""
 from collections import defaultdict
 import hashlib
+import block_subjects as courses
 import io
 import json
 import os
@@ -82,7 +83,7 @@ def overview(db, scope=None):
         role = "super_admin" if row["role"]=="admin" else "block_admin" if row["is_admin"] else "student"
         members[row["block_id"]].append(dict(id=row["id"], username=row["username"],
                                              name=row["display_name"], role=role))
-    return [dict(row, members=members[row["id"]]) for row in db.execute("""
+    return [dict(row, members=members[row["id"]], **courses.classroom(db,row["id"])) for row in db.execute("""
         SELECT id,name,code,paused,last_check,updated_at,upload_hash IS NOT NULL AS paired,
                CASE WHEN pair_until>? THEN pair_until END AS waiting_until,
                json_array_length(posts) AS count

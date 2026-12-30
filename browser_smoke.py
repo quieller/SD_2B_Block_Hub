@@ -237,7 +237,7 @@ def check_planner(page, context):
     page.reload()
     page.wait_for_function("() => typeof tracker !== 'undefined' && taskLabel('planner-test')==='Prepared'")
     assert page.evaluate("!completedTaskIds.has('planner-test')")
-    assert page.evaluate("getSubjectCode('JAVA') === 'IT 2207' && isHiddenCourse('PE 4') && isHiddenCourse('GEM')")
+    assert page.evaluate("getSubjectCode('JAVA') === 'JAVA' && getSubjectCode('PE 4')==='PE 4' && getSubjectCode('GEM')==='GEM' ")
     print("Inbox, global search, calendar export, offline practice and reconnect passed")
 
 def check_mobile_refresh(page, context):
@@ -252,6 +252,11 @@ def check_mobile_refresh(page, context):
         for selector in (f'#subjects-grid [data-open-subject="{code}"]',
                          f'#quizzes-list [data-open-quiz-course="{code}"]',
                          f'#schedule-list [data-open-subject="{code}"]'):
+            if selector.startswith("#quizzes-list") and not page.evaluate(
+                    "code=>getAvailableQuizzes().some(q=>q.course_code===code)",code):
+                # A block can have a class with no matching quiz bank.
+                assert page.locator(selector).count()==0
+                continue
             icon=page.locator(selector+" .course-art").first
             assert icon.inner_html()==art and icon.get_attribute("stroke-width")=="1.75"
     page.click('[data-tab="modules"]:visible')
@@ -562,7 +567,7 @@ def check(browser, url, app):
     context = browser.new_context(viewport=dict(width=390, height=844), timezone_id="America/Los_Angeles", reduced_motion="no-preference")
     page = context.new_page()
     page.set_default_timeout(6500)
-    page.on("pageerror", lambda e: (errors.append(e), print(e)))
+    page.on("pageerror", lambda e: (errors.append(e), print(e.stack)))
     page.on("response", lambda res: errors.append((res.status, res.url)) if res.status >= 500 else None)
     page.route("https://**", lambda route: route.abort())
     # Start outside a class reminder window. check_class_alerts sets its own PHT times.
@@ -578,7 +583,7 @@ def check(browser, url, app):
                        ("invite", "test-invite")):
         page.fill("#reg-" + key, value)
     page.click("#auth-register-btn")
-    page.wait_for_function("() => typeof cache !== 'undefined' && cache.quizzes.length > 0")
+    page.wait_for_function("() => typeof cache !== 'undefined' && cache.owner_id===ownerId && !!ownerId")
     page.evaluate("navigator.serviceWorker.ready")
     assert not page.locator("#admin-panel").count()
     settled(page)
@@ -790,8 +795,10 @@ def check(browser, url, app):
                        ("invite", "test-invite")):
         page.fill("#reg-" + key, value)
     page.click("#auth-register-btn")
-    page.wait_for_function("""() => typeof cache!=='undefined' && cache.quizzes.length &&
+    page.wait_for_function("""() => typeof cache!=='undefined' && !cache.quizzes.length &&
         getCachedUser()?.username==='second' && cache.owner_id===ownerId""")
+    settled(page)
+    connect_fixture(page,url)
     assert page.evaluate("""() => !personalProgress().length && !taskChanges.size &&
         taskLabel('planner-test')==='Pending' && !Object.keys(_loadJsonMap(FLASHCARD_CACHE_KEY)).length &&
         !Object.keys(_loadJsonMap(MISSED_QS_KEY)).length""")
@@ -819,7 +826,7 @@ def check_study_recovery(browser, url):
     page.fill("#login-username", "recovery")
     page.fill("#login-password", "test-password")
     page.click("#auth-login-btn")
-    page.wait_for_selector("#daily-start:has-text('Start challenge')")
+    page.wait_for_selector("#daily-start:has-text('Join a block')")
     page.wait_for_function("() => !isSyncing")
     connect_fixture(page,url)
     page.tap("#nav-schedule")
@@ -1009,7 +1016,7 @@ if __name__ == "__main__":
         app.app.config["SESSION_COOKIE_SECURE"] = False
         (app.MODULES_DIR / "example.txt").write_bytes(b"Example file")
         with app.get_db() as conn:
-            conn.execute("INSERT INTO modules (id,title,file_name,updated_at) VALUES ('m','Example','example.txt','now')")
+            conn.execute("INSERT INTO modules (id,title,file_name,updated_at,course_code) VALUES ('m','Example','example.txt','now','IT 2206')")
         server = make_server("127.0.0.1", 0, app.app, threaded=True)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:

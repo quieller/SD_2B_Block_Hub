@@ -1,7 +1,7 @@
 {
-  "name": "2BYTE · SD - 2B",
+  "name": "2BYTE",
   "short_name": "2BYTE",
-  "description": "Offline-first updates, schedule, notes, and quizzes for SD - 2B.",
+  "description": "Offline-first updates, schedule, notes, and quizzes for your block.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0E0F10",

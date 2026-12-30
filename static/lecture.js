@@ -412,12 +412,12 @@ const lectureBuilder = (() => {
     }
     if (scan) return toast("Wait for the scan to finish.", true);
     if (outbox.notes.length >= 20) return toast("Sync your queued notes first.", true);
-    if (outbox.notes.some(n => n.title === title && n.course === course && n.text === text && n.term === term)) {
+    if (outbox.notes.some(n => inCurrentBlock(n) && n.title === title && n.course === course && n.text === text && n.term === term)) {
       return toast("Already queued in Notes.");
     }
     if (!confirm("Share “" + title + "” and all the lecture text with your block on the next sync?")) return;
     const id = makeId();
-    outbox.notes.push({ id, title, course, term, text });
+    outbox.notes.push({ id, title, course, term, text, block_id:cache.ilearn_block?.id });
     if (!saveLocal()) {
       outbox.notes.pop();
       return;

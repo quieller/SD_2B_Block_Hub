@@ -590,3 +590,14 @@ dialog[open],.quiz-picker-sheet,details[open]>:not(summary) { animation:bring-in
 .block-notice textarea { display:block; width:100%; margin:8px 0 }
 #blocks-admin .block-notice p { margin-top:6px }
 #profile-modes button { white-space:normal }
+
+#manage-subjects { margin:0 0 14px }
+#blocks-admin .subject-form { display:grid; gap:10px; padding:6px 0 12px; min-width:0 }
+#blocks-admin .subject-form label { display:grid; min-width:0; gap:5px; font-size:.9rem }
+#blocks-admin .subject-form :is(input,select) { min-width:0; width:100%; min-height:44px; box-sizing:border-box }
+#blocks-admin .subject-form [readonly] { opacity:.7 }
+#blocks-admin .subject-entry { display:grid; gap:5px; padding:12px 0; overflow-wrap:anywhere; border-top:1px solid var(--line) }
+#blocks-admin .subject-form p:empty { display:none }
+#subjects-grid .empty-state { grid-column:1/-1 }
+#block-create .scraper-opt-in { display:flex; gap:10px; align-items:center; min-height:42px; cursor:pointer }
+#block-create #block-scraper { width:20px; height:20px; min-height:0; accent-color:var(--accent) }

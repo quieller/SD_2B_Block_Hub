@@ -4,12 +4,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0E0F10" />
-  <title>2BYTE · SD - 2B</title>
-  <meta name="description" content="Check class schedules, save notes offline, and challenge SD - 2B classmates to live quizzes." />
+  <title>2BYTE</title>
+  <meta name="description" content="Check class schedules, save notes offline, and challenge your classmates to live quizzes." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="2BYTE" />
-  <meta property="og:title" content="2BYTE · SD - 2B" />
-  <meta property="og:description" content="Check class schedules, save notes offline, and challenge SD - 2B classmates to live quizzes." />
+  <meta property="og:title" content="2BYTE" />
+  <meta property="og:description" content="Check class schedules, save notes offline, and challenge your classmates to live quizzes." />
   <meta property="og:url" content="{{ public_url }}/" />
   <meta property="og:image" content="{{ public_url }}/static/logo.png" />
   <meta property="og:image:type" content="image/png" />
@@ -32,7 +32,7 @@
     <div class="name-gate-card">
       <div class="gate-brand">
         <span class="wordmark"><svg aria-hidden="true" viewBox="0 0 28 28" fill="currentColor"><path d="M1 7L13 1L25 7L13 13ZM1 10L12 15.5V27L1 21.5ZM15 15.5L26 10V15L15 20.5ZM15 23L26 17.5V21.5L15 27Z"/></svg>2BYTE</span>
-        <h2 id="name-gate-title">Welcome to SD - 2B</h2>
+        <h2 id="name-gate-title">Welcome to 2BYTE</h2>
       </div>
 
       <div class="auth-tabs mode-switch" role="tablist" aria-label="Account access">
@@ -41,7 +41,7 @@
       </div>
 
       <form id="auth-login-form" novalidate>
-        <p class="gate-desc">Use your SD - 2B account.</p>
+        <p class="gate-desc">Use your 2BYTE account.</p>
         <label class="field-label" for="login-username">Username</label>
         <input id="login-username" name="username" type="text" placeholder="e.g., juan.dc" maxlength="32" autocomplete="username" required />
         <label class="field-label" for="login-password">Password</label>
@@ -208,7 +208,7 @@
               </svg>
               <div class="challenge-copy">
                 <div class="challenge-tag" id="daily-code"></div>
-                <h2>Daily challenge</h2>
+                <h2>Get started</h2>
                 <strong id="daily-title"></strong>
                 <p id="daily-details"></p>
                 <button class="solid" id="daily-start" type="button"></button>
@@ -264,6 +264,7 @@
               <h2 class="section-title">Subjects</h2>
               <span id="subjects-count" class="meta count-label"></span>
             </div>
+            <button type="button" id="manage-subjects" class="secondary" hidden>Manage subjects</button>
             <div id="subjects-grid" class="grid-subjects"></div>
           </div>
           <div id="subject-detail" class="hidden"></div>
@@ -657,7 +658,7 @@
             </div>
 
             <section class="card-surface" id="ilearn-panel" aria-labelledby="ilearn-title">
-              <h2 id="ilearn-title">iLearnU</h2>
+              <h2 id="ilearn-title">My block</h2>
               <p class="meta" id="ilearn-status"></p>
               <form id="ilearn-join" hidden>
                 <label for="ilearn-code">Block code</label>

@@ -34,18 +34,19 @@ const studio = (() => {
     const seeds=pool.filter(q=>q.source==="bot");
     const options=(seeds.length?seeds:pool).slice().sort((a,b)=>a.id.localeCompare(b.id));
     daily=options.length ? options[featuredDay%options.length] : null;
-    $("daily-code").textContent=daily?getSubjectCode(daily.course_code)+" · "+(parseQuizModule(daily.title).modLabel||"Solo quiz"):"SD - 2B · Practice";
+    one(".challenge-copy h2").textContent=daily?"Daily challenge":cache.subjects?.length?"Practice":"Get started";
+    $("daily-code").textContent=daily?getSubjectCode(daily.course_code)+" · "+(parseQuizModule(daily.title).modLabel||"Solo quiz"):(cache.ilearn_block?.name || "2BYTE");
     $("daily-title").textContent=daily ? uiText(parseQuizModule(daily.title).shortTitle) : "";
     availability();
-    $("daily-start").innerHTML=(daily?"Start challenge":"Browse quizzes")+' <span aria-hidden="true">→</span>';
-    $("daily-start").title=daily?uiText(daily.title):"Open practice";
+    $("daily-start").innerHTML=(daily?"Start challenge":!cache.subjects?.length?(cache.ilearn_block?"View subjects":"Join a block"):"Browse quizzes")+' <span aria-hidden="true">→</span>';
+    $("daily-start").title=daily?uiText(daily.title):"";
   }
   const privateRun=id=>!navigator.onLine || !!(window.androidTools && syncFailed && saved.has(id));
   function availability() {
     const count=daily?.questions.length;
     $("daily-details").textContent=daily?
       count+(count===1?" question":" questions")+"  ·  "+(!privateRun(daily.id)?"Up to "+(count*100+20).toLocaleString()+" XP":"Private practice"):
-      navigator.onLine?"Choose a subject to get started.":"Save a quiz deck online to practice here.";
+      !cache.subjects?.length?ilearn.emptyHint():navigator.onLine?"Create a quiz to get started.":"Save a quiz deck online to practice here.";
     $("quick-start").textContent=privateRun($("solo-quiz-select").value)?"Practice offline":"Start quiz";
   }
   function progress(xp,streak) {
@@ -58,11 +59,11 @@ const studio = (() => {
     pool=available.filter(q=>q.questions?.length && !pending.has(q.id));
     rotate();
     $("course-row").innerHTML=subjects.map((s,i)=>{
-      const title=icons[s.code]?.[0] || s.name || s.code;
+      const title=s.name || s.code;
       return '<button type="button" data-open-subject="'+escapeHtml(s.code)+'" title="'+escapeHtml(s.name||s.code)+'" style="--n:'+i+'">'+
         '<span class="course-icon">'+courseIcon(s.code)+'</span>'+
         '<b>'+escapeHtml(title)+'</b><small>'+escapeHtml(s.code)+'</small></button>';
-    }).join("") || '<p class="meta">Sync to load your subjects.</p>';
+    }).join("") || '<p class="meta">'+ilearn.emptyHint()+'</p>';
     if (!selected()) $("solo-quiz-select").value=daily?.id || "";
     describe();
   }
@@ -123,6 +124,13 @@ const studio = (() => {
     }
     $("daily-start").onclick=()=>{
       if (daily) return startQuiz(daily.id);
+      if (!cache.subjects?.length) {
+        if (cache.ilearn_block) return one("[data-subjects]").click();
+        showTab("profile");
+        showProfileView(false);
+        $("ilearn-code").focus();
+        return;
+      }
       showTab("quizzes");
       one('[data-mode="solo"]').click();
     };

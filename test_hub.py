@@ -99,8 +99,8 @@ class HubTests(unittest.TestCase):
         row, = snapshot["progress"]
         self.assertEqual((row["runs"], row["score"], row["total"], row["best"]), (2, 12, 20, 8))
         self.assertEqual(self.admin.get("/api/sync").json["progress"][0]["runs"], 103)
-        self.assertEqual({s["course_code"] for s in snapshot["schedule"]}, set(hub.IT_SUBJECTS))
-        self.assertTrue(all(s["course_name"] for s in snapshot["schedule"]))
+        self.assertEqual(snapshot["subjects"],[])
+        self.assertEqual(snapshot["schedule"],[])
 
     def test_permissions(self):
         self.assertEqual(self.guest.post("/api/auth/register", json={}).status_code, 403)
@@ -132,6 +132,7 @@ class HubTests(unittest.TestCase):
         self.assertEqual(self.student.post("/api/auth/login", json=data).status_code, 200)
 
     def test_identity(self):
+        self.join_example_classes()
         for client, uid in ((self.student, self.sid), (self.admin, self.aid)):
             batch = dict(owner_id=uid, attempts=[dict(client_attempt_id=uid, quiz_id="q",
                          member_name="Other", score=1, total=1)])
@@ -146,6 +147,7 @@ class HubTests(unittest.TestCase):
         self.assertEqual(self.student.post(url, json=dict(player_id=self.aid)).status_code, 403)
 
     def test_mixed_quiz(self):
+        self.join_example_classes()
         quiz = dict(id="mixed", title="Mixed quiz", course_code="IT 2206", questions=[
             dict(prompt="Capital?", kind="identification", answer="New Delhi"),
             dict(prompt="Boolean?", kind="boolean", correct_index=1),
@@ -177,6 +179,7 @@ class HubTests(unittest.TestCase):
         self.assertEqual(self.admin.get("/api/leaderboard").json["leaderboard"][0]["total_score"], 3)
 
     def test_shared_lecture(self):
+        self.join_example_classes()
         note = dict(id="client-note", title="Networks", course="IT 2206", term="Prelim",
                     text="First line\nSecond line with ñ", author="fake")
         batch = dict(owner_id=self.sid, notes=[note])
@@ -199,6 +202,7 @@ class HubTests(unittest.TestCase):
         self.assertEqual(self.student.get(path).status_code, 404)
 
     def test_import_and_modules(self):
+        self.join_example_classes()
         import json
         for path in hub.SEED_QUIZZES_DIR.glob("*.json"):
             data = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -210,12 +214,13 @@ class HubTests(unittest.TestCase):
         self.assertEqual(result.status_code, 200)
         (hub.MODULES_DIR / "sample.txt").write_bytes(b"Example")
         with hub.get_db() as conn:
-            conn.execute("INSERT OR REPLACE INTO modules (id,title,file_name,updated_at) VALUES ('m','Demo','sample.txt','now')")
+            conn.execute("INSERT OR REPLACE INTO modules (id,title,file_name,updated_at,course_code) VALUES ('m','Demo','sample.txt','now','IT 2206')")
         self.assertEqual(self.admin.post("/api/admin/modules/m/term", json={"term":"Prelim"}).status_code, 200)
         module = self.student.get("/api/sync").json["modules"][0]
         self.assertEqual((module["size_bytes"], module["term"]), (7, "Prelim"))
 
     def test_class_pause_and_delivery(self):
+        self.join_example_classes()
         path = "/api/admin/class-reminders"
         with hub.get_db() as conn:
             conn.execute("DELETE FROM class_reminder_log")
@@ -260,6 +265,7 @@ class HubTests(unittest.TestCase):
         for link in ["https://meet.google.com.example.org/abc-defg-hij","javascript:alert(1)","https://meet.google.com/"]:
             self.assertEqual(self.admin.post(path,json={"links":{"IT 2206":link}}).status_code,400)
         block = self.create_block("Meet test")
+        self.join(self.admin,self.aid,block["code"])
         self.assertEqual(self.join(self.student,self.sid,block["code"]).status_code,200)
         posts = []
         def post(key, url):
@@ -292,7 +298,7 @@ class HubTests(unittest.TestCase):
 
     def create_block(self,name):
         response = self.admin.post("/api/admin/ilearn/blocks",
-            json=dict(owner_id=self.aid,action="create",name=name))
+            json=dict(owner_id=self.aid,action="create",name=name,setup_scraper=True))
         self.assertEqual(response.status_code,200)
         data = response.json
         block = next(b for b in data["blocks"] if b["id"]==data["block_id"])
@@ -304,6 +310,122 @@ class HubTests(unittest.TestCase):
 
     def join(self,client,uid,code):
         return client.post("/api/ilearn/block",json=dict(action="join",owner_id=uid,code=code))
+
+    def join_example_classes(self):
+        from sample_classes import populate
+        b = self.create_block("Timetable fixture")
+        with hub.get_db() as db:
+            populate(db,b["id"])
+        for client,uid in ((self.student,self.sid),(self.admin,self.aid)):
+            self.assertEqual(self.join(client,uid,b["code"]).status_code,200)
+        return b
+
+    def test_manual_only_timetable_and_reminders(self):
+        import json
+        route = "/api/admin/ilearn/blocks"
+        with hub.get_db() as db:
+            db.execute("""INSERT INTO schedule(course_code,day_of_week,start_time,end_time,room)
+                          VALUES('IT 2207','SAT','11:00 AM','1:00 PM','OL')""")
+            db.execute("UPDATE class_settings SET links=?",(json.dumps({"BIO 101":"https://meet.google.com/old-room-aaa"}),))
+        hub.init_db()
+        now = hub.datetime(2030,1,5,10,45,tzinfo=hub.PH_TZ)
+        with patch.object(hub,"send_push_to_all_detailed") as send:
+            hub._check_and_send_class_reminders(now)
+            send.assert_not_called()
+        def manage(action,**kwargs):
+            response = self.admin.post(route,json=dict(owner_id=self.aid,action=action,**kwargs))
+            self.assertEqual(response.status_code,200,response.json)
+            return response.json
+        created = manage("create",name="Biology")
+        self.assertIsNone(created["setup"])
+        b = created["blocks"][0]
+        self.assertFalse(b["waiting_until"])
+        self.join(self.admin,self.aid,b["code"])
+        self.join(self.student,self.sid,b["code"])
+        manage("save_subject",block_id=b["id"],code="BIO 101",name="Life science")
+        slots = manage("add_class",block_id=b["id"],code="BIO 101",day="SAT",
+                       start="11:00",end="12:00",room="Online")["blocks"][0]["schedule"]
+        self.assertEqual(len(slots),1)
+        self.assertFalse(self.student.get("/api/class-reminders").json["links"])
+        link = "https://meet.google.com/abc-defg-hij"
+        self.admin.post("/api/admin/class-reminders",json={"links":{"BIO 101":link},"block_id":b["id"]})
+        with patch.object(hub,"send_push_to_all_detailed") as send:
+            hub._check_and_send_class_reminders(now)
+            send.assert_called_once()
+            self.assertEqual(send.call_args.kwargs["block_id"],b["id"])
+            self.assertEqual(self.student.get(send.call_args.args[2]).location,link)
+        manage("remove_class",block_id=b["id"],id=slots[0]["id"])
+        self.assertFalse(self.student.get("/api/sync").json["schedule"])
+        self.assertEqual(len(self.student.get("/api/sync").json["subjects"]),1)
+
+    def test_subject_ownership(self):
+        route = "/api/admin/ilearn/blocks"
+        def change(client,uid,b,action,**data):
+            return client.post(route,json=dict(owner_id=uid,block_id=b["id"],action=action,**data))
+        def read(client):
+            return client.get("/api/sync").json
+        def codes(client):
+            return [s["code"] for s in read(client)["subjects"]]
+        other,oid = self.register("another")
+        for client in (self.student,other,self.admin):
+            data = read(client)
+            for field in ("subjects","schedule","quizzes","modules","tasks"):
+                self.assertEqual(data[field],[])
+            self.assertFalse(data["class_reminders"]["courses"])
+        a,b = self.create_block("One"),self.create_block("Two")
+        self.join(self.student,self.sid,a["code"])
+        self.join(other,oid,b["code"])
+        self.assertEqual(codes(self.student),[])
+        course=dict(code="bio101",name="Life Science")
+        self.assertEqual(change(self.student,self.sid,a,"save_subject",**course).status_code,403)
+        change(self.admin,self.aid,a,"promote",user_id=self.sid)
+        self.assertEqual(change(self.student,self.sid,b,"save_subject",**course).status_code,403)
+        self.assertEqual(change(self.student,self.sid,a,"save_subject",**course).status_code,200)
+        self.assertEqual(change(self.student,self.sid,a,"save_subject",**course).status_code,400)
+        self.assertEqual(change(self.student,self.sid,a,"save_subject",code="  ").status_code,400)
+        self.assertEqual(codes(self.student),["BIO 101"])
+        self.assertEqual(codes(other),[])
+        self.assertFalse(read(self.student)["schedule"])
+        slot=dict(day="MON",start="10:00",end="11:30",room="Lab A",code="BIO 101")
+        self.assertEqual(change(self.student,self.sid,a,"add_class",**slot).status_code,200)
+        self.assertEqual(change(self.student,self.sid,a,"add_class",**slot).status_code,400)
+        change(self.admin,self.aid,b,"save_subject",code="BIO 101",name="Different course")
+        self.assertFalse(read(other)["schedule"])
+        self.assertEqual(read(other)["subjects"][0]["name"],"Different course")
+        quiz=dict(id="biology",course_code="BIO 101",title="Cell",block_id=a["id"],
+                  questions=[dict(prompt="Question?",options=["1","2"],correct_index=1)])
+        note=dict(id="abc",title="Cell",course="BIO 101",text="Quiz",term="",block_id=a["id"])
+        def publish(client,uid):
+            return client.post("/api/sync/push",json=dict(owner_id=uid,quizzes=[quiz],notes=[note])).json
+        self.assertEqual(publish(self.student,self.sid)["accepted_quiz_ids"],["biology"])
+        self.assertFalse(publish(other,oid)["accepted_note_ids"])
+        self.assertFalse(read(other)["modules"])
+        self.assertFalse(read(other)["quizzes"])
+        path = read(self.student)["modules"][0]["file_name"]
+        self.assertEqual(other.get("/modules/"+path).status_code,404)
+        self.assertEqual(other.get("/api/quizzes/biology/flashcards").status_code,404)
+        self.assertEqual(other.post("/api/arena/create",json={"quiz_id":"biology"}).status_code,404)
+        def upload(labels):
+            return self.guest.post("/api/ilearn/ingest",json=dict(tasks=[],courses=labels),
+                                   headers={"X-Ingest-Token":a["upload_key"]})
+        self.assertEqual(upload(["BIO-101 (Imported name)","PE 4","GEM 3"]).status_code,200)
+        self.assertEqual(codes(self.student),["BIO 101","GEM 3","PE 4"])
+        self.assertEqual(read(self.student)["subjects"][0]["name"],"Life Science")
+        self.assertEqual(codes(other),["BIO 101"])
+        self.assertEqual(upload(["HCI"]).status_code,200)
+        self.assertEqual(codes(self.student),["BIO 101","HCI"])
+        change(self.student,self.sid,a,"save_subject",edit=True,code="BIO 101",name="Updated")
+        hub.init_db()
+        self.assertEqual(read(self.student)["schedule"][0]["course_name"],"Updated")
+        change(self.student,self.sid,a,"remove_subject",code="BIO 101")
+        self.assertFalse(read(self.student)["schedule"])
+        self.assertEqual(codes(self.student),["HCI"])
+        self.assertEqual(codes(other),["BIO 101"])
+        self.student.post("/api/ilearn/block",json=dict(owner_id=self.sid,action="leave",block_id=a["id"]))
+        self.assertEqual(codes(self.student),[])
+        self.join(self.student,self.sid,b["code"])
+        self.assertFalse(read(self.student)["quizzes"])
+        self.assertFalse(publish(self.student,self.sid)["accepted_quiz_ids"])
 
     def test_managed_blocks(self):
         member, mid = self.register("classmate")
@@ -455,7 +577,7 @@ class HubTests(unittest.TestCase):
             self.assertEqual(json.loads(archive.read("server.json")),{"origin":"https://blocks.example"})
             for name in ("client.py","reader.py"):
                 compile(archive.read(name),name,"exec")
-        setup=self.admin.post("/api/admin/ilearn/blocks",json=dict(owner_id=self.aid,action="create",name="Expiry")).json["setup"]
+        setup=self.admin.post("/api/admin/ilearn/blocks",json=dict(owner_id=self.aid,action="create",name="Expiry",setup_scraper=True)).json["setup"]
         with hub.get_db() as db:
             db.execute("UPDATE ilearn_blocks SET pair_until=0")
         self.assertEqual(self.guest.post("/api/ilearn/pair",json={"setup":setup}).status_code,403)
@@ -480,6 +602,7 @@ class HubTests(unittest.TestCase):
                 self.assertIsNone(db.execute("SELECT upload_hash FROM ilearn_blocks").fetchone()[0])
 
     def test_admin_push_only_on_requested_device(self):
+        self.join_example_classes()
         import json
         with hub.get_db() as conn:
             for device, uid in [("phone", self.aid), ("other", self.aid), ("student", self.sid)]:
@@ -530,6 +653,7 @@ class HubTests(unittest.TestCase):
             conn.execute("DELETE FROM push_subscriptions")
 
     def test_android_meet_reminder(self):
+        self.join_example_classes()
         data = dict(course="IT 2207", day="SAT", phase="live")
         link = "https://meet.google.com/abc-defg-hij"
         path = "/api/admin/push/test"

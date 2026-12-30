@@ -46,8 +46,8 @@ const notesReader = (() => {
   // Keep the preview tied to the visible row for that brief interval.
   const pendingRows = new WeakMap();
   function render() {
-    const pending = outbox.notes.map(n=>({...n,course_code:n.course,pending:true}));
-    const files = [...notebook.items(),...pending,...cache.modules].filter(m=>!isHiddenCourse(m.course_code));
+    const pending = outbox.notes.filter(n=>inCurrentBlock(n)).map(n=>({...n,course_code:n.course,pending:true}));
+    const files = [...notebook.items(),...pending,...cache.modules].filter(m=>m.personal || !isHiddenCourse(m.course_code));
     const picker = $("module-course"), selected=picker.value;
     const subjects = [...new Set([...buildSubjectsData().map(s=>s.code),...files.map(course)])].sort();
     picker.replaceChildren(new Option("All subjects",""),...subjects.map(c=>new Option(c,c)));

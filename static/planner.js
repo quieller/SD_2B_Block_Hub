@@ -90,7 +90,7 @@ const planner = (() => {
       const label=due?"Deadline · "+campus.format(due,{month:"short",day:"numeric"}) : (t.kind||"Task");
       add(label+" · "+getSubjectCode(t.course_code),t.title,[t.body,t.due_at,taskLabel(t.external_id)].join(" "),()=>revealTask(t.external_id));
     }
-    for (const m of [...notebook.items(),...(cache.modules || [])]) if (!isHiddenCourse(m.course_code)) {
+    for (const m of [...notebook.items(),...(cache.modules || [])]) if (m.personal || !isHiddenCourse(m.course_code)) {
       add(getSubjectCode(m.course_code)+" · Note",m.title,[m.file_name,m.term,m.course_code,m.personal?m.text:""].join(" "),()=>{
         el("module-term").value=""; el("module-course").value=""; el("note-search").value="";
         renderModules();

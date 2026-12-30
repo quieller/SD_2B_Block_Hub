@@ -161,14 +161,14 @@ const agenda = (() => {
     lastToday=today;
     const timetable=view==="timetable";
     const fullWeek=timetable || view==="week";
-    const days=timetable ? [1,2,3,4,5,6,0] : week();
+    const days=timetable ? (cache.schedule?.length ? [1,2,3,4,5,6,0] : []) : week();
     const events=eventIndex(timetable);
     const current=timetable ? campus.weekday(today) : today;
     $("deadline-list").hidden=timetable;
     if(!timetable) deadlines();
     $("plan-dates").hidden=timetable;
     $("deadline-tools").hidden=timetable;
-    $("week-picker").hidden=!timetable;
+    $("week-picker").hidden=!timetable || !days.length;
     if (!timetable) deadlineView=view;
     $("show-deadlines").setAttribute("aria-pressed",String(!timetable));
     $("show-deadlines").classList.toggle("active",!timetable);
@@ -198,7 +198,7 @@ const agenda = (() => {
       return '<section tabindex="-1" id="class-day-'+day+'" class="day-group '+(day===current?"is-today":"")+'"><div class="day-header">'+
         label+(day===current?" · Today":"")+'</div>'+
         (rows.map(row).join("")||(timetable?'<span class="meta">No classes</span>':'<div class="empty-state">No deadlines on this day.</div>'))+'</section>';
-    }).join("")||'<div class="empty-state">'+(timetable?'No schedule synced yet.':'No deadlines this week.')+'</div>';
+    }).join("")||'<div class="empty-state">'+(timetable?'No class times yet. Your block admin can add them under Subjects.':'No deadlines this week.')+'</div>';
     // Keep the focused class row mounted across background refreshes.
     if (list!==scheduleMarkup) {
       $("schedule-list").innerHTML=list;
@@ -235,7 +235,7 @@ const agenda = (() => {
     const stamp=d=>d.toISOString().replace(/[-:]/g,"").split(".")[0]+"Z";
     const text=v=>String(v).replace(/\\/g,"\\\\").replace(/[\r\n]+/g,"\\n").replace(/[,;]/g,"\\$&");
     const events=eventIndex();
-    const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//2BYTE//SD - 2B//EN"];
+    const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//2BYTE//Blocks//EN"];
     for (const day of week()) {
       for (const r of events(day)) {
         if (completedTaskIds.has(r.task.external_id)) continue;
@@ -253,7 +253,7 @@ const agenda = (() => {
     lines.push("END:VCALENDAR","");
     const link=document.createElement("a");
     link.href=URL.createObjectURL(new Blob([lines.map(fold).join("\r\n")],{type:"text/calendar;charset=utf-8"}));
-    link.download="SD-2B-"+campus.token(monday())+".ics";
+    link.download="2BYTE-"+campus.token(monday())+".ics";
     link.click();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   }
