@@ -1012,7 +1012,7 @@ def index():
 @app.get("/downloads/2BYTE-1.0.0-preview.apk")
 def android_preview():
     return send_from_directory(
-        BASE_DIR / "static" / "android", "2BYTE-14.apk", as_attachment=True,
+        BASE_DIR / "static" / "android", "2BYTE-15.apk", as_attachment=True,
         mimetype="application/vnd.android.package-archive",
     )
 
@@ -2726,7 +2726,7 @@ def manage_ilearn_block():
             return jsonify(error="Only the hub administrator can manage blocks."), 403
         info, posts = ilearn_feed(conn, uid)
         bid = info["id"] if info else None
-        return jsonify(owner_id=uid, ilearn_block=info, tasks=posts, **courses.classroom(conn,bid,posts),
+        return jsonify(owner_id=uid, ilearn_block=info, tasks=posts, synced_at=now_iso(), **courses.classroom(conn,bid,posts),
                        class_reminders=class_settings(conn, bid=bid, posts=posts))
 
 
@@ -3055,6 +3055,31 @@ def wake_android(target, *, block_id=None):
     except Exception:
         logger.warning("Android push unavailable, using background checks")
     return result
+
+
+@app.get("/api/android/today")
+def android_today():
+    """Small, read-only widget snapshot. Never send notes, post bodies, links or quiz data."""
+    uid = g.user["id"]
+    with get_db() as conn:
+        block, posts = ilearn_feed(conn, uid)
+        bid = block["id"] if block else ""
+        room = courses.classroom(conn, bid, posts)
+        states = _personal_task_states(conn, uid)
+        feed = bool(block and block["updated_at"] and not block["paused"])
+        items = []
+        for post in posts if feed else []:
+            notice = post["kind"] == "announcement"
+            date = post.get("posted_at" if notice else "due_at")
+            if not date:
+                continue
+            pid = post["external_id"]
+            items.append(dict(id=pid, title=post["title"][:180], course=courses.normalize(post["course_code"]),
+                              notice=notice, date=date[:120], done=states.get(pid) in ("done","submitted")))
+        schedule = [{k:row[k] for k in ("day_of_week","start_time","end_time","course_code","course_name","room")}
+                    for row in room["schedule"]]
+        return jsonify(owner=uid, block=bid, feed=feed, schedule=schedule, posts=items,
+                       stamp=int(time.time()*1000))
 
 
 @app.get("/api/android/reminders")

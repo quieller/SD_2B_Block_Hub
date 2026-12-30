@@ -33,6 +33,29 @@ class MainActivity : ComponentActivity() {
     private var picker: ValueCallback<Array<Uri>>? = null
     private var checkingBack = false
     private var promptingAccount: String? = null
+    private var widgetTarget: String? = null
+
+    private fun readWidget(intent: Intent) {
+        if (intent.action != TodayWidget.OPEN) return
+        val tab = intent.getIntExtra("tab",-1)
+        if (tab !in 0..2) return
+        widgetTarget = JSONObject().put("tab",tab)
+            .put("post",intent.getStringExtra("post").orEmpty().take(500)).toString()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        readWidget(intent)
+        sendWidgetTarget()
+    }
+
+    private fun sendWidgetTarget() {
+        val target = widgetTarget ?: return
+        val port = channel ?: return
+        if (web.url != page) return
+        port.postMessage(WebMessage(target))
+        widgetTarget = null
+    }
 
     private val grantCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
         val request = camera ?: return@registerForActivityResult
@@ -64,6 +87,7 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) readWidget(intent)
         enableEdgeToEdge()
         ClassReminder.createChannel(this)
         hub = Hub(this)
@@ -163,10 +187,12 @@ class MainActivity : ComponentActivity() {
                         "classTest" -> data.optJSONObject("reminder")?.let { ClassReminder.showTest(this@MainActivity,it) }
                         "tick" -> web.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                         "updates" -> updates.checkForUpdate(manual=true)
+                        "pinToday" -> TodayWidget.pin(this@MainActivity)
                         "state" -> {
                             theme(data.optBoolean("dark"))
                             hub.update(data)
                             updateSwitch()
+                            sendWidgetTarget()
                         }
                         "notificationSettings" -> openNotificationSettings()
                         "toggle" -> {

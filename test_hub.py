@@ -44,6 +44,39 @@ class HubTests(unittest.TestCase):
             db.execute("DELETE FROM ilearn_blocks WHERE id='fixture'")
         return client, res.json["user"]["id"]
 
+    def test_today_widget_is_personal_and_block_scoped(self):
+        import json
+        from sample_classes import invite
+        route = "/api/android/today"
+        self.assertEqual(self.guest.get(route).status_code, 401)
+        with hub.get_db() as db:
+            invite(db, with_classes=True)
+            db.execute("INSERT INTO ilearn_members(user_id,block_id) VALUES (?,'fixture')",(self.sid,))
+            posts = [
+                dict(external_id="hw",course_code="IT 2209",kind="task",title="Reading",
+                     due_at="January 14, 2027",body="private text",source_url="private link"),
+                dict(external_id="notice",course_code="IT 2207",kind="announcement",
+                     title="Room change",posted_at="January 14, 2027")]
+            db.execute("UPDATE ilearn_blocks SET posts=?, updated_at=? WHERE id='fixture'",
+                       (json.dumps(posts),hub.now_iso()))
+        self.student.post("/api/tasks/completed",json=dict(owner_id=self.sid,external_id="hw",state="done"))
+        result = self.student.get(route)
+        self.assertIn("no-store", result.headers["Cache-Control"])
+        data = result.json
+        self.assertEqual(data["owner"], self.sid)
+        self.assertTrue(data["schedule"])
+        self.assertTrue(data["posts"][0]["done"])
+        self.assertTrue(data["posts"][1]["notice"])
+        self.assertNotIn("private", result.get_data(as_text=True))
+        self.assertEqual(self.admin.get(route).json["posts"], [])
+        self.assertEqual(self.admin.get(route).json["schedule"], [])
+        with hub.get_db() as db:
+            db.execute("UPDATE ilearn_blocks SET paused=1 WHERE id='fixture'")
+        paused = self.student.get(route).json
+        self.assertFalse(paused["feed"])
+        self.assertEqual(paused["posts"], [])
+        self.assertTrue(paused["schedule"])
+
     def test_task_queue_ownership(self):
         change = dict(external_id="queued-test", done=True, owner_id=self.aid)
         self.assertEqual(self.student.post("/api/tasks/completed", json=change).status_code, 409)

@@ -48,6 +48,7 @@ class Hub(private val ctx: Context) {
         if (id.isEmpty() || accountChanged || cookie != null) edit.putString("cookie",cookie)
         if (state.optBoolean("migrated") || accountChanged) edit.remove("user")
         edit.apply()
+        TodayWidget.accept(ctx,id,accountChanged,state.optJSONObject("today"))
         ReminderJob.configure(ctx)
         val rows = state.optJSONArray("schedule") ?: return
         classes = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }

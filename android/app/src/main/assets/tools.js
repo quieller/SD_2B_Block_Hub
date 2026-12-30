@@ -19,9 +19,53 @@
   });
   function publish() {
     if (!port) return;
-    port.postMessage(JSON.stringify({type:"state",owner:ownerId,
-      dark:document.documentElement.dataset.theme==="dark",schedule:cache.schedule,
+    const owner = getCachedUser()?.id===ownerId ? ownerId : "";
+    const schedule = owner && cache.owner_id===owner ? cache.schedule : [];
+    const today = owner && cache.owner_id===owner ? {
+      owner,block:cache.ilearn_block?.id || "",feed:hasIlearnFeed(),schedule,
+      stamp:Date.parse(cache.block_changed_at || cache.synced_at) || 0,
+      pending:Object.fromEntries([...taskChanges.keys()].map(id=>[id,completedTaskIds.has(id)])),
+      posts:(cache.tasks || []).flatMap(t=>{
+        const notice = t.kind==="announcement";
+        const date = notice ? t.posted_at : t.due_at;
+        if (!date || isHiddenCourse(t.course_code)) return [];
+        return [{id:t.external_id,course:getSubjectCode(t.course_code),title:String(t.title||"").slice(0,180),
+          notice,date:String(date).slice(0,120),done:completedTaskIds.has(t.external_id)}];
+      })
+    } : null;
+    port.postMessage(JSON.stringify({type:"state",owner,today,
+      dark:document.documentElement.dataset.theme==="dark",schedule,
       migrated:window.androidTools.migrated}));
+  }
+  const pin = document.createElement("button");
+  pin.textContent = "Add Today widget";
+  pin.disabled = true;
+  pin.onclick = () => {
+    el("menu-sheet").close();
+    publish();
+    port.postMessage(JSON.stringify({type:"pinToday"}));
+  };
+  el("theme-toggle-btn").after(pin);
+  async function openToday({tab,post}) {
+    if (!ownerId || ownerId!==getCachedUser()?.id) return;
+    if (document.querySelector("dialog[open]") || !el("quiz-runner").classList.contains("hidden") ||
+        currentTab==="quiz-create" || arenaRoom) {
+      toast("Finish what you’re doing, then tap the widget again.");
+      return;
+    }
+    if (tab===0) {
+      showTab("schedule","timetable");
+      document.querySelector('[data-jump-day="'+campus.weekday(campus.key())+'"]')?.click();
+      return;
+    }
+    const find = () => (cache.tasks || []).find(t=>t.external_id===post && !isHiddenCourse(t.course_code));
+    if (post && !find() && !isSyncing) await syncNow();
+    if (ownerId!==getCachedUser()?.id) return;
+    if (post && find()) return planner.revealTask(post);
+    showTab("home");
+    if (!hasIlearnFeed()) return;
+    document.querySelector(tab===1 ? '[data-filter="task"]' : '[data-filter="announcement"]').click();
+    el("updates-heading").scrollIntoView({block:"start"});
   }
   const button = el("enable-push-btn");
   const settings=document.createElement("button");
@@ -62,8 +106,10 @@
     // MainActivity pins the recipient to the local top-level page.
     if (port || event.data!=="2byte" || event.source!==null || event.origin!=="" || !event.ports[0]) return;
     port = event.ports[0];
+    pin.disabled = false;
     update.disabled = false;
     port.onmessage = reply => {
+      if (reply.data.startsWith("{")) return openToday(JSON.parse(reply.data));
       const wasEnabled=reminders;
       blocked = reply.data==="blocked";
       reminders = reply.data==="enabled";
@@ -74,6 +120,22 @@
     publish();
   });
   new MutationObserver(publish).observe(document.documentElement,{attributeFilter:["data-theme"]});
+  // Include offline completions and membership changes before the next online sync.
+  const drawTasks = renderTasks;
+  let lastRevision = tracker.revision, lastBlock = cache.ilearn_block?.id;
+  renderTasks = () => {
+    drawTasks();
+    if (tracker.revision!==lastRevision || cache.ilearn_block?.id!==lastBlock) {
+      lastRevision = tracker.revision;
+      lastBlock = cache.ilearn_block?.id;
+      publish();
+    }
+  };
+  const setUser = setCachedUser;
+  setCachedUser = user => {
+    setUser(user);
+    if (!user) publish();
+  };
   const sync = syncNow;
   syncNow = async (...args) => {
     await sync(...args);

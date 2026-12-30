@@ -69,6 +69,7 @@ const ilearn = (() => {
         return;
       }
       cache.ilearn_block=data.ilearn_block;
+      cache.block_changed_at=data.synced_at;
       if (isBlockAdmin && !data.ilearn_block?.admin) clearManagement();
       cache.subjects=data.subjects||[];
       cache.schedule=data.schedule||[];

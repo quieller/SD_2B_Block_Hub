@@ -8,6 +8,12 @@ The preview APK targets the existing HTTPS Railway service. It uses the package 
 
 Private notes, offline decks and queued changes live in app storage, separate from Chrome and other installations. Use Share QR and Scan QR to copy a personal note. Sync pending changes before clearing storage or uninstalling. Installing an update requires the same application ID and signing key.
 
+## Today widget
+
+Open Profile → Add Today widget, then confirm the Android launcher prompt. You can also hold an empty area on your home screen and choose Widgets → 2BYTE Today. Each copy remembers its tab. Use the arrows to browse today’s classes, unfinished tasks due today or announcements posted today in Philippine time. Tap a card to open 2BYTE. Tasks and announcements use your block’s iLearnU feed.
+
+The widget uses the last saved data offline. Android requests a background refresh about every 30 minutes and can delay updates to conserve battery. Tap the refresh arrow to check now. Notification permission is optional. Anyone looking at your home screen can see the displayed titles. Signing out clears them.
+
 ## Build
 
 Use JDK 17 or 21, Android SDK platform 37 and build tools 36.0.0. Set ANDROID_HOME or configure the SDK in Android Studio. Run from this directory on Windows.

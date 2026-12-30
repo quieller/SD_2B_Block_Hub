@@ -1,0 +1,47 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/today_root" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:paddingHorizontal="14dp" android:paddingVertical="6dp" android:background="@drawable/today_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="40dp"
+        android:gravity="center_vertical">
+        <ImageView android:layout_width="23dp" android:layout_height="23dp"
+            android:src="@drawable/today_cube" android:contentDescription="2BYTE"/>
+        <TextView android:id="@+id/today_date" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:layout_marginStart="9dp"
+            android:textSize="16sp" android:textStyle="bold" android:textColor="@color/today_fg"
+            android:maxLines="1" android:ellipsize="end" android:text="Today"/>
+        <TextView android:id="@+id/today_refresh" android:layout_width="44dp" android:layout_height="match_parent"
+            android:text="↻" android:textSize="24sp" android:gravity="center" android:textColor="@color/today_accent"
+            android:contentDescription="Refresh today"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="40dp"
+        android:padding="3dp" android:background="@drawable/today_track">
+        <TextView android:id="@+id/today_classes" style="@style/TodayTab" android:text="Classes"
+            android:background="@drawable/today_selected" android:textColor="#0B382A"/>
+        <TextView android:id="@+id/today_tasks" style="@style/TodayTab" android:text="Tasks" android:layout_weight=".85"/>
+        <TextView android:id="@+id/today_posts" style="@style/TodayTab" android:text="Announcements" android:layout_weight="1.85"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/today_content" android:orientation="vertical"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:gravity="center_vertical" android:paddingHorizontal="4dp">
+        <TextView android:id="@+id/today_detail" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/today_accent" android:textStyle="bold" android:textSize="13sp"
+            android:maxLines="1" android:ellipsize="end" android:text="10:00 AM – 12:00 PM  ·  Online"/>
+        <TextView android:id="@+id/today_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="3dp" android:textColor="@color/today_fg" android:textStyle="bold"
+            android:textSize="18sp" android:maxLines="2" android:ellipsize="end" android:text="Today’s classes"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="13sp" android:autoSizeMaxTextSize="19sp"
+            android:autoSizeStepGranularity="1sp"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/today_status" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_marginStart="4dp" android:layout_weight="1" android:textColor="@color/today_muted"
+            android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:text="Open 2BYTE"/>
+        <TextView android:id="@+id/today_prev" android:layout_width="44dp" android:layout_height="match_parent"
+            android:gravity="center" android:text="‹" android:textSize="26sp" android:textColor="@color/today_fg" android:contentDescription="Previous item"/>
+        <TextView android:id="@+id/today_count" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="@color/today_muted" android:textSize="13sp" android:textStyle="bold" android:text="1 / 3"/>
+        <TextView android:id="@+id/today_next" android:layout_width="44dp" android:layout_height="match_parent"
+            android:gravity="center" android:text="›" android:textSize="26sp" android:textColor="@color/today_fg" android:contentDescription="Next item"/>
+    </LinearLayout>
+</LinearLayout>

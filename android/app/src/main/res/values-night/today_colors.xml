@@ -1,0 +1,7 @@
+<resources>
+    <color name="today_bg">#101514</color>
+    <color name="today_panel">#202B28</color>
+    <color name="today_fg">#F5FAF8</color>
+    <color name="today_muted">#B1C4BD</color>
+    <color name="today_accent">#8BEFC9</color>
+</resources>
