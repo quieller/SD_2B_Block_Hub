@@ -714,7 +714,8 @@ class HubTests(unittest.TestCase):
         msg="/api/admin/ilearn/message"
         with hub.get_db() as db:
             for uid in (mid,self.aid):
-                db.execute("INSERT INTO android_devices VALUES(?,?,?,?)",(uid,uid,2 if uid==self.aid else 1,hub.time.time()))
+                db.execute("INSERT INTO android_devices(token,user_id,version,updated) VALUES(?,?,?,?)",
+                           (uid,uid,2 if uid==self.aid else 1,hub.time.time()))
                 db.execute("INSERT INTO push_subscriptions(endpoint,subscription_json,member_name,user_id,created_at) VALUES(?,?,?,?,?)",
                     (uid,'{"endpoint":"'+uid+'"}',"Same Name",uid,hub.now_iso()))
         with patch.dict(os.environ,FCM_SERVICE_ACCOUNT_JSON=""), patch.object(hub,"webpush") as pushed:
@@ -925,6 +926,69 @@ class HubTests(unittest.TestCase):
             self.admin.post("/api/admin/class-reminders",json={"links":{}})
             with hub.get_db() as conn:
                 conn.execute("DELETE FROM android_class_tests")
+
+    def test_android_class_recovery(self):
+        b = self.join_example_classes()
+        link = "https://meet.google.com/abc-defg-hij"
+        settings = "/api/admin/class-reminders"
+        self.admin.post(settings,json={"paused":False})
+        self.admin.post(settings,json={"links":{"IT 2207":link}})
+        now = hub.datetime(2030,1,5,11,0,tzinfo=hub.PH_TZ)
+        path = "/api/android/reminders"
+        self.assertEqual(self.guest.get(path+"?classes=1").status_code,401)
+        def fetch(at, client=None, legacy=False):
+            with patch.object(hub,"datetime",wraps=hub.datetime) as clock:
+                clock.now.return_value = at
+                return (client or self.student).get(path if legacy else path+"?classes=1").json["alerts"]
+        self.assertFalse(fetch(now,legacy=True))
+        self.assertFalse(fetch(now-hub.timedelta(minutes=1)))
+        live, = fetch(now)
+        self.assertEqual((live["owner"],live["meet"],live["kind"]),(self.sid,link,"class"))
+        self.assertNotIn(link,live["body"])
+        self.assertIn("Starting now",live["title"])
+        delayed, = fetch(now+hub.timedelta(minutes=20))
+        self.assertEqual(delayed["id"],live["id"])
+        self.assertIn("In progress",delayed["title"])
+        self.assertFalse(fetch(now+hub.timedelta(minutes=45)))
+        self.assertNotEqual(fetch(now+hub.timedelta(days=7))[0]["id"],live["id"])
+        self.assertNotEqual(fetch(now,self.admin)[0]["id"],live["id"])
+        self.admin.post(settings,json={"paused":True})
+        try:
+            self.assertFalse(fetch(now))
+        finally:
+            self.admin.post(settings,json={"paused":False})
+        friday = now.replace(day=4,hour=9,minute=45)
+        self.assertFalse(fetch(friday-hub.timedelta(minutes=1)))
+        early, = fetch(friday)
+        self.assertIn("In 15 min",early["title"])
+        self.assertIsNone(early["meet"])
+        with hub.get_db() as db:
+            db.execute("DELETE FROM schedule WHERE block_id=? AND day_of_week='FRI'",(b["id"],))
+            db.execute("DELETE FROM ilearn_members WHERE user_id=?",(self.sid,))
+        self.assertFalse(fetch(friday,self.admin))
+        self.assertFalse(fetch(now))
+
+    def test_android_class_wakes(self):
+        b = self.join_example_classes()
+        now = hub.datetime(2030,1,5,10,45,tzinfo=hub.PH_TZ)
+        with hub.get_db() as db:
+            db.execute("DELETE FROM class_reminder_log")
+        with patch.object(hub,"send_push_to_all_detailed"), patch.object(hub,"wake_android") as wake:
+            hub._check_and_send_class_reminders(now)
+            wake.assert_not_called()
+            for minute in (15,16):
+                hub._check_and_send_class_reminders(now+hub.timedelta(minutes=minute))
+            wake.assert_called_once_with("",block_id=b["id"],classes=True)
+            wake.reset_mock()
+            hub._check_and_send_class_reminders(now.replace(day=4,hour=9))
+            wake.assert_called_once_with("",block_id=b["id"],classes=True)
+        route = "/api/android/device"
+        self.student.post(route,json={"token":"s"*60,"class_alerts":True})
+        self.admin.post(route,json={"token":"a"*60})
+        with patch.dict(os.environ,FCM_SERVICE_ACCOUNT_JSON=""):
+            self.assertEqual(hub.wake_android("",block_id=b["id"])["devices"],2)
+            self.assertEqual(hub.wake_android("",block_id=b["id"],classes=True)["devices"],1)
+            self.assertEqual(hub.wake_android("",block_id="other",classes=True)["devices"],0)
 
     def test_android_admin_messages(self):
         path = "/api/android/reminders"

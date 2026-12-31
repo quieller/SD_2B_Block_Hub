@@ -612,6 +612,9 @@ def init_db():
         original = blocks.initialize(conn)
         courses.initialize(conn)
 
+        if "class_alerts" not in {r["name"] for r in conn.execute("PRAGMA table_info(android_devices)")}:
+            conn.execute("ALTER TABLE android_devices ADD COLUMN class_alerts INTEGER NOT NULL DEFAULT 0")
+
         # Existing check marks mean done, never evidence of an official submission.
         if "state" not in {r["name"] for r in conn.execute("PRAGMA table_info(task_completions)")}:
             conn.execute("ALTER TABLE task_completions ADD COLUMN state TEXT NOT NULL DEFAULT 'done'")
@@ -1013,7 +1016,7 @@ def index():
 @app.get("/downloads/2BYTE-1.0.0-preview.apk")
 def android_preview():
     return send_from_directory(
-        BASE_DIR / "static" / "android", "2BYTE-17.apk", as_attachment=True,
+        BASE_DIR / "static" / "android", "2BYTE-18.apk", as_attachment=True,
         mimetype="application/vnd.android.package-archive",
     )
 
@@ -3085,22 +3088,25 @@ def class_settings(conn, today=None, *, bid=None, posts=None):
 
 @app.post("/api/android/device")
 def android_device():
-    token = get_json_body().get("token")
+    data = get_json_body()
+    token = data.get("token")
     if not isinstance(token, str) or not re.fullmatch(r"[a-zA-Z0-9_:-]{30,4096}", token):
         return jsonify(error="Invalid device token"), 400
     with get_db() as conn:
-        conn.execute("INSERT OR REPLACE INTO android_devices VALUES (?,?,?,?)",
-                     (token, g.user["id"], session["session_version"], int(time.time())))
+        conn.execute("""INSERT OR REPLACE INTO android_devices(token,user_id,version,updated,class_alerts)
+                        VALUES (?,?,?,?,?)""",
+                     (token, g.user["id"], session["session_version"], int(time.time()), data.get("class_alerts") is True))
     return jsonify(ok=True)
 
 
-def wake_android(target, *, block_id=None):
+def wake_android(target, *, block_id=None, classes=False):
     # Never include message contents, recipients or Meet URLs in the wake-up.
     with get_db() as conn:
         rows = conn.execute("""SELECT token FROM android_devices d JOIN users u ON u.id=d.user_id
             WHERE u.is_banned=0 AND u.session_version=d.version AND (?='' OR d.user_id=?)
             AND (? IS NULL OR d.user_id IN (SELECT user_id FROM ilearn_members WHERE block_id=?))
-            AND d.updated>?""", (target, target, block_id, block_id, time.time()-30*86400)).fetchall()
+            AND (?=0 OR d.class_alerts=1)
+            AND d.updated>?""", (target, target, block_id, block_id, classes, time.time()-30*86400)).fetchall()
     result = dict(devices=len(rows), accepted=0)
     if not rows or not os.environ.get("FCM_SERVICE_ACCOUNT_JSON"):
         return result
@@ -3160,11 +3166,54 @@ def android_today():
                        stamp=int(time.time()*1000))
 
 
+def _android_class_alerts(conn, uid, now):
+    # The alarm, FCM and JobScheduler can all wake the same phone. Recompute
+    # from the current timetable so a cancelled or paused lesson cannot replay.
+    bid = block_for(conn, uid)
+    if not bid:
+        return []
+    day = now.strftime("%a").upper()
+    minute = now.hour * 60 + now.minute
+    def window(lesson):
+        start = _time_to_minutes(lesson["start_time"])
+        due = start if lesson["room"] == "OL" else start - CLASS_REMINDER_LEAD_MINUTES
+        return due, min(due + 45, _time_to_minutes(lesson["end_time"]))
+
+    # Most background checks are between classes. Avoid reading the post feed then.
+    rows = conn.execute("""SELECT room,start_time,end_time FROM schedule
+                           WHERE block_id=? AND day_of_week=?""", (bid,day))
+    if not any(first <= minute < last for first,last in map(window,rows)):
+        return []
+    today = now.date().isoformat()
+    settings = class_settings(conn,today,bid=bid)
+    if settings["paused"]:
+        return []
+    alerts = []
+    for lesson in settings["lessons"]:
+        first,last = window(lesson)
+        if lesson["day_of_week"] != day or not first <= minute < last:
+            continue
+        code = lesson["course_code"]
+        diff = _time_to_minutes(lesson["start_time"]) - minute
+        title, body, _ = class_notification(lesson,diff,settings)
+        if diff < 0:
+            title = f"In progress · {code}"
+        meet = settings["links"].get(code) if lesson["room"] == "OL" else None
+        expires = now.replace(hour=last//60,minute=last%60,second=0,microsecond=0)
+        event = f"{uid}|{bid}|{today}|{lesson['id']}|{first}"
+        alerts.append(dict(id="class-"+hashlib.sha256(event.encode()).hexdigest(),owner=uid,
+                           kind="class",title=title,body=body,meet=meet,expires=int(expires.timestamp())))
+    return alerts
+
+
 @app.get("/api/android/reminders")
 def android_reminders():
     # Background jobs must not register closed apps as online in class presence.
     user_id = g.user["id"]
     with get_db() as conn:
+        # Older clients have a separate alarm with no shared deduplication.
+        alerts = (_android_class_alerts(conn,user_id,datetime.now(PH_TZ))
+                  if request.args.get("classes") == "1" else [])
         row = conn.execute(
             "SELECT payload FROM android_class_tests WHERE user_id=? AND expires>?",
             (user_id, time.time()),
@@ -3175,7 +3224,8 @@ def android_reminders():
             ORDER BY created_at DESC LIMIT 50""",
             (user_id, datetime.fromtimestamp(time.time()-3600,timezone.utc).isoformat(),
              g.user["created_at"],user_id)).fetchall()
-    alerts = [json.loads(row["payload"])] if row else []
+    if row:
+        alerts.append(json.loads(row["payload"]))
     for msg in messages:
         match = MEET_URL.search(msg["body"]) or MEET_URL.search(msg["title"])
         alerts.append(dict(id=msg["id"], owner=user_id, kind="message",
@@ -3299,6 +3349,7 @@ def _check_and_send_class_reminders(now_ph=None):
 
 
 def _send_block_reminders(now_ph,today,bid,settings):
+    woke_android = False
     for lesson in settings["lessons"]:
         if lesson["day_of_week"] != now_ph.strftime("%a").upper():
             continue
@@ -3319,6 +3370,14 @@ def _send_block_reminders(now_ph,today,bid,settings):
             if not claimed.rowcount:
                 continue
 
+        # One silent wake covers simultaneous lessons. Keep Android's existing
+        # timing: in-person before class, online when the meeting starts.
+        if not woke_android and (live or not online):
+            try:
+                wake_android("",block_id=bid,classes=True)
+                woke_android = True
+            except Exception:
+                logger.warning("Android class wake failed, relying on background checks")
         title, body, url = class_notification(lesson, diff, settings)
         expiry = _time_to_minutes(lesson["end_time"]) if live else start
         expires_at = now_ph.replace(hour=expiry // 60, minute=expiry % 60, second=0, microsecond=0)

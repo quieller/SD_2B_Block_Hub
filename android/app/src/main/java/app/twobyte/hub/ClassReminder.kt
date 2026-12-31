@@ -13,8 +13,8 @@ import kotlin.concurrent.thread
 
 private val campus = ZoneId.of("Asia/Manila")
 private fun JSONObject.str(key: String) = if (isNull(key)) "" else optString(key)
-internal fun reminderRequest(cookie: String, background:Boolean=false): JSONObject {
-    val endpoint = if(background) "/api/android/reminders" else "/api/class-reminders"
+internal fun reminderRequest(cookie: String): JSONObject {
+    val endpoint = "/api/android/reminders?classes=1"
     val conn = URL(BuildConfig.ORIGIN + endpoint).openConnection() as HttpURLConnection
     try {
         conn.connectTimeout = 3000
@@ -22,6 +22,7 @@ internal fun reminderRequest(cookie: String, background:Boolean=false): JSONObje
         conn.instanceFollowRedirects = false
         conn.useCaches = false
         conn.setRequestProperty("Cookie",cookie)
+        if (conn.responseCode == 401 || conn.responseCode == 403) return JSONObject()
         check(conn.responseCode == 200)
         return JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
     } finally { conn.disconnect() }
@@ -60,12 +61,16 @@ class ClassReminder: BroadcastReceiver() {
                 owner.isBlank() || owner!=prefs.getString("owner",null) || id==prefs.getString("lastTest",null)) return
             val seen=prefs.getString("seenAlerts","").orEmpty().split(",").filter { it.isNotBlank() }
             if (id in seen) return
-            val message=test.str("kind")=="message"
+            val tag=when(test.str("kind")) {
+                "message" -> "message-$id"
+                "class" -> id
+                else -> "class-test"
+            }
             val link=test.str("meet")
             val target=if (Regex("https://meet[.]google[.]com/(?:[a-z]{3}-[a-z]{4}-[a-z]{3}|lookup/[a-z0-9_-]{3,80})",RegexOption.IGNORE_CASE).matches(link))
                 Intent(Intent.ACTION_VIEW,Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE)
             else Intent(ctx,MainActivity::class.java)
-            val tap=PendingIntent.getActivity(ctx, if(message) id.hashCode() else -1, target, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val tap=PendingIntent.getActivity(ctx, tag.hashCode(), target, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val notices=ctx.getSystemService(NotificationManager::class.java)
             createChannel(ctx)
             val body=test.str("body")
@@ -74,7 +79,7 @@ class ClassReminder: BroadcastReceiver() {
                 .setStyle(Notification.BigTextStyle().bigText(body))
                 .setContentIntent(tap).setAutoCancel(true).setTimeoutAfter(remaining).build()
             try {
-                notices.notify(if(message) "message-$id" else "class-test", -1, note)
+                notices.notify(tag, -1, note)
                 prefs.edit().putString("seenAlerts",(seen+id).takeLast(128).joinToString(","))
                     .putString("lastTest",id).apply()
             } catch (_:SecurityException) { /* Permission changed while the request was in flight. */ }
@@ -86,7 +91,7 @@ class ClassReminder: BroadcastReceiver() {
             val alarm=PendingIntent.getBroadcast(ctx,0,Intent(ctx,ClassReminder::class.java),PendingIntent.FLAG_IMMUTABLE)
             if(!enabled(ctx) || classes.isEmpty()) {
                 manager.cancel(alarm)
-                prefs.edit().remove("next").remove("classes").apply()
+                prefs.edit().remove("next").remove("due").remove("classes").apply()
                 return
             }
             val now=ZonedDateTime.now(campus)
@@ -97,11 +102,10 @@ class ClassReminder: BroadcastReceiver() {
                 var target=now.with(time).with(weekday)
                 if(c.str("room")!="OL") target=target.minusMinutes(15)
                 if(!target.isAfter(now)) target=target.plusWeeks(1)
-                target.toInstant().toEpochMilli() to c
-            }.minByOrNull {it.first} ?: return
-            prefs.edit().putString("classes",JSONArray(classes).toString()).putString("next",next.second.toString())
-                .putLong("due",next.first).apply()
-            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,next.first,alarm)
+                target.toInstant().toEpochMilli()
+            }.minOrNull() ?: return
+            prefs.edit().putString("classes",JSONArray(classes).toString()).remove("next").remove("due").apply()
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,next,alarm)
         }
     }
     override fun onReceive(ctx:Context,intent:Intent) {
@@ -112,36 +116,13 @@ class ClassReminder: BroadcastReceiver() {
             if(rows.length()>0) schedule(ctx,List(rows.length()){rows.getJSONObject(it)})
             return
         }
-        val cookie=prefs.getString("cookie",null) ?: return
-        val lesson=JSONObject(prefs.getString("next",null) ?: return)
-        val elapsed=System.currentTimeMillis()-prefs.getLong("due",0)
         val list=JSONArray(prefs.getString("classes","[]")!!)
         schedule(ctx,List(list.length()){list.getJSONObject(it)})
-        if(elapsed !in 0L..(45*60000L) || !enabled(ctx)) return
+        if(!enabled(ctx)) return
         val result=goAsync()
         thread {
             try {
-                // Never announce during a block pause or on an expired session.
-                val settings=reminderRequest(cookie)
-                if(settings.optBoolean("paused",true) || !enabled(ctx) || cookie!=prefs.getString("cookie",null)) return@thread
-                val end=lesson.str("end_time")
-                val ends=runCatching { LocalTime.parse(end,DateTimeFormatter.ofPattern("h:mm a",Locale.US)) }.getOrNull()
-                if(ends!=null && LocalTime.now(campus)>=ends) return@thread
-                val online=lesson.str("room")=="OL"
-                val link=settings.optJSONObject("links")?.str(lesson.str("course_code")).orEmpty()
-                val target=if(online && link.startsWith("https://meet.google.com/"))
-                    Intent(Intent.ACTION_VIEW,Uri.parse(link)).addCategory(Intent.CATEGORY_BROWSABLE)
-                else Intent(ctx,MainActivity::class.java)
-                val tap=PendingIntent.getActivity(ctx,lesson.optInt("id"),target,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-                val notices=ctx.getSystemService(NotificationManager::class.java)
-                createChannel(ctx)
-                val note=Notification.Builder(ctx,CHANNEL).setSmallIcon(R.drawable.nav_schedule)
-                    .setContentTitle(lesson.str("course_code")+" · "+lesson.str("course_name"))
-                    .setContentText(lesson.str("start_time")+" · "+(if(online) "Online" else lesson.str("room"))+" · "+lesson.str("professor_name"))
-                    .setContentIntent(tap).setAutoCancel(true).setTimeoutAfter(45*60000L).build()
-                notices.notify(lesson.optInt("id"),note)
-            } catch (_:Exception) {
-                // Android may deny background networking or the user may revoke permission.
+                AlertService.refresh(ctx)
             } finally { result.finish() }
         }
     }

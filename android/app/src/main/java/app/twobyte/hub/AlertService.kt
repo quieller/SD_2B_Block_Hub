@@ -14,17 +14,25 @@ class AlertService : FirebaseMessagingService() {
     override fun onNewToken(token:String) = register(this,token)
 
     override fun onMessageReceived(message:RemoteMessage) {
-        if (message.data["refresh"]!="alerts") return
-        val prefs=getSharedPreferences("hub",0)
-        val cookie=prefs.getString("cookie",null) ?: return
-        if (!prefs.getBoolean("notify",false) || !ClassReminder.channelEnabled(this)) return
-        val data=runCatching { reminderRequest(cookie,true) }.getOrNull()
-        if (data!=null && cookie==prefs.getString("cookie",null)) ClassReminder.deliver(this,data)
-        else ReminderJob.configure(this,leaving=true)
+        if (message.data["refresh"]=="alerts") refresh(this)
     }
+
+    override fun onDeletedMessages() = refresh(this)
 
     companion object {
         private val executor=Executors.newSingleThreadExecutor()
+
+        fun refresh(ctx:Context) {
+            val prefs=ctx.getSharedPreferences("hub",0)
+            val cookie=prefs.getString("cookie",null) ?: return
+            if (!prefs.getBoolean("notify",false) || !ClassReminder.channelEnabled(ctx)) return
+            // Queue a network-constrained backup before doing I/O in a short-lived
+            // receiver. The same job also catches messages just after app close.
+            ReminderJob.configure(ctx,leaving=true)
+            val data=runCatching { reminderRequest(cookie) }.getOrNull() ?: return
+            if (cookie==prefs.getString("cookie",null) && data.optString("owner")==prefs.getString("owner",null))
+                ClassReminder.deliver(ctx,data)
+        }
 
         fun sync(context:Context) {
             val ctx=context.applicationContext
@@ -40,7 +48,8 @@ class AlertService : FirebaseMessagingService() {
                 }
                 return
             }
-            if (prefs.getString("owner",null)==prefs.getString("registeredFor",null) &&
+            if (prefs.getBoolean("classAlertsRegistered",false) &&
+                prefs.getString("owner",null)==prefs.getString("registeredFor",null) &&
                 System.currentTimeMillis()-prefs.getLong("registeredAt",0) in 0L..86400000L) return
             client.token.addOnSuccessListener(executor) { token -> register(ctx,token) }
         }
@@ -59,9 +68,10 @@ class AlertService : FirebaseMessagingService() {
                     conn.doOutput=true
                     conn.setRequestProperty("Cookie",cookie)
                     conn.setRequestProperty("Content-Type","application/json")
-                    conn.outputStream.use { it.write(JSONObject().put("token",token).toString().toByteArray()) }
+                    conn.outputStream.use { it.write(JSONObject().put("token",token).put("class_alerts",true).toString().toByteArray()) }
                     if (conn.responseCode==200 && cookie==prefs.getString("cookie",null) && prefs.getBoolean("notify",false))
-                        prefs.edit().putString("registeredFor",owner).putLong("registeredAt",System.currentTimeMillis()).apply()
+                        prefs.edit().putString("registeredFor",owner).putBoolean("classAlertsRegistered",true)
+                            .putLong("registeredAt",System.currentTimeMillis()).apply()
                 } finally { conn.disconnect() }
             }
         }

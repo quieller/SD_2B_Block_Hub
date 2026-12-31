@@ -89,20 +89,72 @@ def verify():
         adb("shell","input","keyevent","HOME")
         time.sleep(3)
         adb("shell","am","kill",APP)
+        assert not adb("shell", "pidof", APP, "||", "true").strip(), "App process still running"
+        # Simulate the Saturday fixture's 11 AM meeting after the app exits.
+        # Keep expiry relative to the emulator's real clock.
+        read_classes = app._android_class_alerts
+        fixture_time = app.datetime(2030,1,5,11,3,tzinfo=app.PH_TZ)
+        def due_classes(db,uid,now):
+            alerts = read_classes(db,uid,fixture_time)
+            for alert in alerts:
+                alert["expires"] += int(now.timestamp()-fixture_time.timestamp())
+            return alerts
         with app.get_db() as db:
             db.execute("UPDATE users SET role='admin' WHERE username='alexstudy'")
+            uid = db.execute("SELECT id FROM users WHERE username='alexstudy'").fetchone()[0]
+            class_tag = read_classes(db,uid,fixture_time)[0]["id"]
         with app.app.test_client() as sender, patch.object(app,"send_push_to_all_detailed",
                 return_value=dict(sent=0,total=0,errors=[])), patch.object(app,"wake_android",return_value={}):
             sender.post("/api/auth/login",json=dict(username="alexstudy", password="practice123"))
             result=sender.post("/api/admin/messages",json=dict(title="Meet demo",body="Join https://meet.google.com/abc-defg-hij"))
             assert result.status_code==200, result.status_code
         tag="message-"+result.json["message"]["id"]
-        for _ in range(45):
-            if tag in adb("shell","dumpsys","notification","--noredact"):
-                print("Closed-app broadcast posted by Android")
-                return
-            time.sleep(3)
-        raise AssertionError("Background broadcast missing")
+        requests = []
+        outage = "--outage" in sys.argv
+        def unreliable():
+            requests.append(time.monotonic())
+            if outage and len(requests)==1:
+                return {"error":"temporary outage"},503
+            return app.android_reminders()
+        def records():
+            dump = adb("shell","dumpsys","notification")
+            return {key: re.search(r"NotificationRecord\((0x[0-9a-f]+): pkg="+re.escape(APP)+
+                                   r" [^\n]*?tag="+re.escape(key)+r" ",dump) for key in (tag,class_tag)}
+        with patch.object(app,"_android_class_alerts",due_classes), patch.dict(
+                app.app.view_functions,android_reminders=unreliable):
+            if outage:
+                # Exercise Android's actual retry job without depending on when
+                # the emulator exits idle. Plain --alerts lets Android decide.
+                for attempt in (1,2):
+                    if len(requests)<attempt:
+                        adb("shell","cmd","jobscheduler","run","-f",APP,"2212")
+                    for _ in range(15):
+                        if len(requests)>=attempt:
+                            break
+                        time.sleep(1)
+                    assert len(requests)>=attempt, "Missing closed-app check or retry"
+                    time.sleep(2)
+            # A ready JobScheduler job can still wait for an Android batch.
+            deadline = time.monotonic() + (30 if outage else 300)
+            while time.monotonic() < deadline:
+                notices = records()
+                if all(notices.values()):
+                    assert len(requests)>=(2 if outage else 1)
+                    count = len(requests)
+                    adb("shell","cmd","jobscheduler","run","-f",APP,"2211")
+                    for _ in range(20):
+                        if len(requests)>count:
+                            break
+                        time.sleep(1)
+                    assert len(requests)>count, "Periodic recheck did not run"
+                    time.sleep(2)
+                    again = records()
+                    for key, match in notices.items():
+                        assert again[key] and again[key].group(1)==match.group(1), "Reposted alert"
+                    print("Both closed-app alerts delivered. Periodic recheck posted no duplicates.")
+                    return
+                time.sleep(3)
+        raise AssertionError(f"Background delivery failed after {len(requests)} checks")
     tap('Subjects')
     find('Database Management System')
     tap('Profile')

@@ -38,6 +38,7 @@ class Hub(private val ctx: Context) {
         val id = state.optString("owner")
         val accountChanged = id != owner
         if (accountChanged) {
+            classes = emptyList()
             reminders(false)
             ctx.getSystemService(NotificationManager::class.java).cancelAll()
         }

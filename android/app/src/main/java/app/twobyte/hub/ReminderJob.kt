@@ -29,7 +29,7 @@ class ReminderJob : JobService() {
             if (jobs.getPendingJob(PERIODIC)==null) {
                 jobs.schedule(job(PERIODIC).setPeriodic(15*60_000L).setPersisted(true).build())
             }
-            // Pick up tests sent just after the user leaves the app. Don't reset a pending check.
+            // Coalesce retries after a wake-up or leaving the app.
             if (leaving && jobs.getPendingJob(AFTER_CLOSE)==null && ClassReminder.channelEnabled(ctx)) {
                 jobs.schedule(job(AFTER_CLOSE).setMinimumLatency(30_000L).setOverrideDeadline(90_000L).build())
             }
@@ -44,7 +44,8 @@ class ReminderJob : JobService() {
         val user=prefs.getString("owner",null) ?: return false
         if(!prefs.getBoolean("notify",false) || !ClassReminder.channelEnabled(this)) return false
         val worker=thread(start=false,name="2byte-reminders") {
-            val response=runCatching { reminderRequest(cookie,true) }.getOrNull()
+            if (params.jobId==PERIODIC) AlertService.sync(this)
+            val response=runCatching { reminderRequest(cookie) }.getOrNull()
             val current=Thread.currentThread()
             mainExecutorCompat.post {
                 if(tasks[params.jobId] !== current) return@post
@@ -64,6 +65,6 @@ class ReminderJob : JobService() {
 
     override fun onStopJob(params:JobParameters):Boolean {
         tasks.remove(params.jobId)?.interrupt()
-        return false
+        return params.jobId==AFTER_CLOSE
     }
 }
